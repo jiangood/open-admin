@@ -29,9 +29,6 @@ public class AjaxResult {
     public static final AjaxResult FORBIDDEN = AjaxResult.err(HttpStatus.FORBIDDEN.value(), MessageConst.MSG_FORBIDDEN);
 
 
-    public static final AjaxResult UNAUTHORIZED = AjaxResult.err(HttpStatus.UNAUTHORIZED.value(), MessageConst.MSG_UNAUTHORIZED);
-
-
     boolean success;
 
     Integer code;

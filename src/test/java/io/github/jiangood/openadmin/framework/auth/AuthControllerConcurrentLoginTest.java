@@ -2,7 +2,9 @@ package io.github.jiangood.openadmin.framework.auth;
 
 import io.github.jiangood.openadmin.framework.auth.dto.LoginReq;
 import io.github.jiangood.openadmin.framework.auth.online.OnlineUserRegistry;
+import io.github.jiangood.openadmin.framework.auth.online.OnlineUserService;
 import io.github.jiangood.openadmin.framework.config.SystemProperties;
+import io.github.jiangood.openadmin.framework.config.security.LoginUser;
 import io.github.jiangood.openadmin.framework.config.security.SecurityHolder;
 import io.github.jiangood.openadmin.modules.system.service.SysUserService;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,10 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -37,14 +42,16 @@ import static org.mockito.Mockito.when;
 class AuthControllerConcurrentLoginTest {
 
     @Test
-    void shouldUseBlockedMessageWhenPreventLoginEnabled() {
+    void shouldReturnBlockedMessageAndCleanupTicketWhenPreventLoginEnabled() {
         SystemProperties properties = new SystemProperties();
         properties.setMaxSessionsPreventsLogin(true);
 
-        IllegalStateException e = assertThrows(IllegalStateException.class,
-                () -> newController(properties).login(loginReq(), new MockHttpServletRequest(), new MockHttpServletResponse()));
+        var result = newController(properties).login(loginReq(), new MockHttpServletRequest(), new MockHttpServletResponse());
 
-        assertEquals(properties.getConcurrentLoginBlockedMessage(), e.getMessage());
+        assertFalse(result.isSuccess());
+        assertEquals(AuthErrorCode.SESSION_LIMIT_BLOCKED.getCode(), result.getCode());
+        assertEquals(properties.getConcurrentLoginBlockedMessage(), result.getMessage());
+        assertNotNull(result.getData());
     }
 
     @Test
@@ -58,8 +65,24 @@ class AuthControllerConcurrentLoginTest {
         assertEquals("账号或密码错误", e.getMessage());
     }
 
+    @Test
+    void shouldInvalidateCleanupTicketAfterSuccessfulLogin() {
+        LoginSessionCleanupTicketService tickets = new LoginSessionCleanupTicketService();
+        String token = tickets.create("user-1", "admin", "127.0.0.1|JUnit Browser");
+
+        AuthController controller = newSuccessController(tickets);
+        var result = controller.login(loginReq(), new MockHttpServletRequest(), new MockHttpServletResponse());
+
+        assertTrue(result.isSuccess());
+        assertEquals("登录成功", result.getMessage());
+        // 登录成功后旧票据立即作废，不能再查看或下线会话
+        assertThrows(IllegalStateException.class, () -> tickets.verify(token, "127.0.0.1|JUnit Browser"));
+    }
+
     private AuthController newController(SystemProperties properties) {
-        Authentication authentication = new UsernamePasswordAuthenticationToken("admin", "n/a", List.of());
+        LoginUser principal = new LoginUser("admin", "n/a", List.of());
+        principal.setId("user-1");
+        Authentication authentication = new UsernamePasswordAuthenticationToken(principal, "n/a", List.of());
         AuthenticationManager authenticationManager = mock(AuthenticationManager.class);
         when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(authentication);
 
@@ -75,7 +98,31 @@ class AuthControllerConcurrentLoginTest {
         securityHolder.setSharedObjects(sharedObjects);
 
         return new AuthController(securityHolder, mock(LoginAttemptService.class), properties,
-                mock(OnlineUserRegistry.class), mock(SysUserService.class), mock(AuthOperationLogger.class));
+                mock(OnlineUserRegistry.class), mock(OnlineUserService.class),
+                new LoginSessionCleanupTicketService(),
+                mock(SysUserService.class), mock(AuthOperationLogger.class));
+    }
+
+    /**
+     * 认证与会话策略均放行的控制器，用于验证登录成功后的清理动作。
+     */
+    private AuthController newSuccessController(LoginSessionCleanupTicketService tickets) {
+        LoginUser principal = new LoginUser("admin", "n/a", List.of());
+        principal.setId("user-1");
+        Authentication authentication = new UsernamePasswordAuthenticationToken(principal, "n/a", List.of());
+        AuthenticationManager authenticationManager = mock(AuthenticationManager.class);
+        when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(authentication);
+
+        SecurityHolder securityHolder = new SecurityHolder();
+        Map<Class<?>, Object> sharedObjects = new HashMap<>();
+        sharedObjects.put(AuthenticationManager.class, authenticationManager);
+        sharedObjects.put(SessionAuthenticationStrategy.class, mock(SessionAuthenticationStrategy.class));
+        sharedObjects.put(SecurityContextRepository.class, mock(SecurityContextRepository.class));
+        securityHolder.setSharedObjects(sharedObjects);
+
+        return new AuthController(securityHolder, mock(LoginAttemptService.class), new SystemProperties(),
+                mock(OnlineUserRegistry.class), mock(OnlineUserService.class), tickets,
+                mock(SysUserService.class), mock(AuthOperationLogger.class));
     }
 
     private LoginReq loginReq() {

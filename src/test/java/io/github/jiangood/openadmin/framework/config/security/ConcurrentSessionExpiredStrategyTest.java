@@ -42,10 +42,7 @@ class ConcurrentSessionExpiredStrategyTest {
         assertEquals(Boolean.FALSE, body.get("success"));
         assertEquals(401, ((Number) body.get("code")).intValue());
         assertEquals(systemProperties.getConcurrentLoginMessage(), body.get("message"));
-        // 锁定与前端约定的线上契约（字段名字面量断言，常量改名不会让前端静默失效）
-        assertEquals("CONCURRENT_LOGIN", body.get("loginExpiredReason"));
-        assertEquals("CONCURRENT_LOGIN", ConcurrentSessionExpiredStrategy.REASON_CONCURRENT_LOGIN);
-        assertEquals("loginExpiredReason", ConcurrentSessionExpiredStrategy.EXT_KEY_REASON);
+        assertFalse(body.containsKey("loginExpiredReason"), "登录失效不再依赖原因字符串，前端直接展示 message");
     }
 
     @Test

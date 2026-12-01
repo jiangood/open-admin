@@ -49,10 +49,6 @@ public class SystemProperties {
      */
     private String concurrentLoginBlockedMessage = "该账号已在别处登录，请先退出后再登录";
     /**
-     * 会话空闲超时/未登录时的提示文案
-     */
-    private String loginExpiredMessage = "登录已过期，请重新登录";
-    /**
      * 系统标题
      */
     @NotBlank(message = "请配置系统标题")

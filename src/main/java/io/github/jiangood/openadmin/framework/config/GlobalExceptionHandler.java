@@ -1,6 +1,7 @@
 package io.github.jiangood.openadmin.framework.config;
 
 import cn.hutool.core.text.CharSequenceUtil;
+import io.github.jiangood.openadmin.framework.auth.AuthErrorCode;
 import io.github.jiangood.openadmin.util.dto.AjaxResult;
 import io.github.jiangood.openadmin.util.ExceptionToMessageTool;
 import io.github.jiangood.openadmin.util.HttpServletTool;
@@ -35,7 +36,6 @@ import java.io.FileNotFoundException;
 import java.sql.SQLException;
 
 import static io.github.jiangood.openadmin.framework.MessageConst.MSG_FORBIDDEN;
-import static io.github.jiangood.openadmin.framework.MessageConst.MSG_UNAUTHORIZED;
 
 /**
  * 全局异常处理器
@@ -63,9 +63,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public AjaxResult handleAuthenticationException(AuthenticationException ex) {
         if (systemProperties.isPrintGlobalException()) {
-            log.error(MSG_UNAUTHORIZED, ex);
+            log.error("身份验证失败", ex);
         }
-        return AjaxResult.UNAUTHORIZED;
+        return AuthErrorCode.UNAUTHORIZED.result();
     }
 
     /**

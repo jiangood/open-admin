@@ -1,6 +1,7 @@
 package io.github.jiangood.openadmin.framework.config.security;
 
 import cn.hutool.core.collection.CollUtil;
+import io.github.jiangood.openadmin.framework.auth.AuthErrorCode;
 import io.github.jiangood.openadmin.framework.auth.online.OnlineUserRegistry;
 import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import io.github.jiangood.openadmin.util.ArrayTool;
@@ -118,7 +119,7 @@ public class SecurityConfig {
             cfg.accessDeniedHandler((request, response, e) -> ResponseTool.response(response, AjaxResult.FORBIDDEN))
                     .authenticationEntryPoint((request, response, e) -> {
                         response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                        ResponseTool.response(response, AjaxResult.UNAUTHORIZED);
+                        ResponseTool.response(response, AuthErrorCode.UNAUTHORIZED.result());
                     });
         });
 

@@ -2,6 +2,7 @@ package io.github.jiangood.openadmin.framework.auth.online;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.text.CharSequenceUtil;
+import io.github.jiangood.openadmin.framework.auth.AuthErrorCode;
 import io.github.jiangood.openadmin.modules.system.service.SysLogService;
 import io.github.jiangood.openadmin.modules.system.service.SysLogService.LatestOperation;
 import io.github.jiangood.openadmin.util.FriendlyTool;
@@ -76,11 +77,21 @@ public class OnlineUserService {
      * 当前账号的全部活动会话（个人中心「登录设备」）。仅返回指定用户的记录。
      */
     public List<OnlineUser> listByUser(String userId) {
+        return listByUser(userId, currentSessionId());
+    }
+
+    /**
+     * 登录页自助清理会话用：当前请求尚未登录，不能把任何会话标记为“当前会话”。
+     */
+    public List<OnlineUser> listByUserForCleanup(String userId) {
+        return listByUser(userId, null);
+    }
+
+    private List<OnlineUser> listByUser(String userId, String currentSessionId) {
         if (userId == null) {
             return List.of();
         }
 
-        String currentSessionId = currentSessionId();
         List<OnlineUser> active = new ArrayList<>();
         for (OnlineUser item : onlineUserRegistry.list()) {
             if (!Objects.equals(userId, item.getUserId())) {
@@ -120,11 +131,27 @@ public class OnlineUserService {
      */
     public void kickOwn(String id, String userId) {
         OnlineUser target = onlineUserRegistry.findById(id);
-        Assert.notNull(target, "该登录设备已下线");
-        Assert.state(Objects.equals(target.getUserId(), userId), "无权操作该登录设备");
+        Assert.notNull(target, AuthErrorCode.SESSION_ALREADY_OFFLINE.getMessage());
+        Assert.state(Objects.equals(target.getUserId(), userId), AuthErrorCode.SESSION_NOT_OWNED.getMessage());
 
         String currentSessionId = currentSessionId();
         Assert.state(!Objects.equals(target.getSessionId(), currentSessionId), "不能下线当前登录设备");
+
+        expire(target);
+    }
+
+    /**
+     * 登录页自助清理会话用：只按会话归属校验，不依赖“当前登录会话”。
+     * 调用方必须先验证短时清理票据。
+     */
+    public void kickForUser(String id, String userId) {
+        OnlineUser target = onlineUserRegistry.findById(id);
+        if (target == null) {
+            throw AuthErrorCode.SESSION_ALREADY_OFFLINE.exception();
+        }
+        if (!Objects.equals(target.getUserId(), userId)) {
+            throw AuthErrorCode.SESSION_NOT_OWNED.exception();
+        }
 
         expire(target);
     }

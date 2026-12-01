@@ -8,7 +8,7 @@ import {
 import axios from "axios";
 import qs from 'qs';
 import type {AxiosProgressEvent, AxiosRequestConfig, AxiosResponse} from "axios";
-import {EventBus} from "../../utils/EventBus";
+import {emitLoginExpired, isLoginExpired} from "../../utils/AuthUtils";
 
 const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_SERVER_SERVLET_CONTEXT_PATH,
@@ -266,8 +266,8 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
         msg = error.message;
       }
       // 登录失效：交由全局登录失效弹窗提示，避免在此显示「Request failed with status code 401」
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        EventBus.emit('loginExpired');
+      if (axios.isAxiosError(error) && isLoginExpired(error.response?.status)) {
+        emitLoginExpired();
         this.setState({open: false, status: ''});
         return;
       }

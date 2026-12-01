@@ -1,5 +1,6 @@
 package io.github.jiangood.openadmin.framework.config.security;
 
+import io.github.jiangood.openadmin.framework.auth.AuthErrorCode;
 import io.github.jiangood.openadmin.util.dto.AjaxResult;
 import io.github.jiangood.openadmin.util.ResponseTool;
 import jakarta.servlet.FilterChain;
@@ -82,7 +83,7 @@ public class PermissionRefreshFilter extends OncePerRequestFilter {
             if (session != null) {
                 session.invalidate();
             }
-            ResponseTool.response(response, AjaxResult.UNAUTHORIZED);
+            ResponseTool.response(response, AuthErrorCode.UNAUTHORIZED.result());
             return false;
         } catch (Exception e) {
             logger.error("用户 [" + username + "] 权限刷新失败", e);

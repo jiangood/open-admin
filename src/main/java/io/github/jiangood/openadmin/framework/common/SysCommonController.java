@@ -54,7 +54,6 @@ public class SysCommonController {
         data.put("loginBoxBottomTip", sysConfigService.getString(CoreConfigKeys.LOGIN_BOX_BOTTOM_TIP));
         data.put("title", sysConfigService.getString(CoreConfigKeys.TITLE));
         data.put("shortTitle", sysConfigService.getString(CoreConfigKeys.SHORT_TITLE));
-        data.put("loginExpiredMessage", systemProperties.getLoginExpiredMessage());
 
         data.put("waterMark", sysConfigService.getBool(CoreConfigKeys.WATER_MARK));
         // 公共配置项统一放在 config 中，业务前端可读取自己声明的 publicVisible 配置

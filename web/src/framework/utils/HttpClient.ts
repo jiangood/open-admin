@@ -1,7 +1,7 @@
 import axios from "axios";
 import type {AxiosProgressEvent, AxiosRequestConfig} from "axios";
 import qs from 'qs';
-import {EventBus} from "./EventBus";
+import {AuthErrorCode, emitLoginExpired, isLoginExpired, resolveLoginExpiredMessage} from "./AuthUtils";
 import {getMessageApi} from "./MessageApi";
 import {BROWSER_FINGERPRINT_HEADER, getBrowserFingerprint} from "./BrowserFingerprint";
 
@@ -9,13 +9,13 @@ import {BROWSER_FINGERPRINT_HEADER, getBrowserFingerprint} from "./BrowserFinger
  * 单一 Promise 风格 HTTP 工具类（所有请求方法均返回 Promise，无 success/error 回调）
  *
  * 核心规则：
- * - 请求方法返回 Promise<AjaxBody<T>>：成功 resolve 整个 AjaxResult 响应体，失败 reject(AjaxError {code, message})
+ * - 请求方法返回 Promise<AjaxBody<T>>：成功 resolve 整个 AjaxResult 响应体，失败 reject(AjaxError {code, message, data?})
  * - 成功 resolve 的是原始响应体 {success, code, data, message, traceId, ...}（extData 等附加字段在顶层），
  *   业务取数据用 rs.data，取提示文案用 rs.message；成功提示由业务自行决定（可使用 rs.message）
  * - 失败默认自动 console.warn + message.error，并 reject(AjaxError)；传 {autoShowErrorMessage: false} 可关闭自动提示（完全静默，仅 reject）
  * - 返回值被忽略也安全：内部已对返回的 Promise 挂 no-op catch，不会产生 unhandled rejection
  * - reject 的 AjaxError {code, message}：业务失败 code 为后端业务码，网络异常 code 为 HTTP 状态码，message 始终为人类可读提示
- * - HTTP 401 或业务 code=401 均广播 loginExpired，载荷为 {message, reason}，交由全局登录失效弹窗统一提示（不再单独弹错）
+ * - HTTP 401 或业务 code=401 均广播 loginExpired，载荷为 {message}（后端下发的提示文案），交由全局登录失效弹窗统一提示（不再单独弹错）
  * - 非 AjaxResult 响应体（如纯文本、HTML 错误页）一律按失败处理，不再当成功 resolve，避免掩盖登录失效
  *
  * 用法：
@@ -45,8 +45,8 @@ import {BROWSER_FINGERPRINT_HEADER, getBrowserFingerprint} from "./BrowserFinger
 export interface AjaxError {
     code?: number | string;
     message: string;
-    /** 登录失效原因（仅 code=401 时可能携带），见 LOGIN_EXPIRED_REASON_CONCURRENT_LOGIN */
-    loginExpiredReason?: string;
+    /** 响应体 data；失败时也可能携带附加数据，如登录清理票据 */
+    data?: unknown;
 }
 
 /** 后端统一响应结构 AjaxResult；putExtData 附加字段在顶层，data 为业务数据 */
@@ -56,23 +56,8 @@ export interface AjaxBody<T = unknown> {
     data: T;
     message?: string;
     traceId?: string;
-    /** 登录失效原因（框架在 401 响应中透传，如并发登录被顶下线） */
-    loginExpiredReason?: string;
+    /** 其余为后端 extData 扩展字段，按需读取，不逐个声明 */
     [key: string]: unknown;
-}
-
-/**
- * 登录失效原因：同一账号并发登录被顶下线（后端扩展字段 loginExpiredReason 的取值之一）。
- * 全局登录失效弹窗据此使用后端下发的定制文案，而非站点级默认文案。
- */
-export const LOGIN_EXPIRED_REASON_CONCURRENT_LOGIN = 'CONCURRENT_LOGIN';
-
-/** loginExpired 事件载荷 */
-export interface LoginExpiredPayload {
-    /** 提示文案，来自后端 401 响应体的 message */
-    message?: string;
-    /** 原因标识，来自后端 401 响应体的扩展字段 loginExpiredReason */
-    reason?: string;
 }
 
 /** 请求选项：headers 自定义请求头；autoShowErrorMessage=false 时失败不自动弹出错误提示（完全静默，仅 reject） */
@@ -241,8 +226,12 @@ export class HttpClient {
     /** 把任意异常（AxiosError / Error / AjaxError / 业务消息）统一包装成 AjaxError */
     private static toAjaxError(e: unknown, defaultMsg = '操作失败'): AjaxError {
         if (e && typeof e === 'object' && typeof (e as {message?: unknown}).message === 'string') {
-            const ajaxErr = e as {code?: number | string; message: string};
-            return {code: ajaxErr.code, message: ajaxErr.message};
+            const ajaxErr = e as AjaxError;
+            return {
+                code: ajaxErr.code,
+                message: ajaxErr.message,
+                data: ajaxErr.data,
+            };
         }
         return {message: HttpClient.errToMsg(e, defaultMsg)};
     }
@@ -282,7 +271,7 @@ export class HttpClient {
                 if (body == null || typeof body !== 'object' || body.success === undefined) {
                     HttpClient.fail(url, autoShowErrorMessage, reject, {
                         code: response.status,
-                        message: response.status === 401 ? '登录过期' : `响应格式错误（HTTP ${response.status}）`,
+                        message: isLoginExpired(response.status) ? '登录过期' : `响应格式错误（HTTP ${response.status}）`,
                     }, '请求失败', response.status);
                     return;
                 }
@@ -291,8 +280,8 @@ export class HttpClient {
                     HttpClient.fail(url, autoShowErrorMessage, reject, {
                         code: body.code,
                         message: body.message || '操作失败',
-                        loginExpiredReason: body.loginExpiredReason,
-                    }, '请求失败', body.code === 401 ? 401 : undefined);
+                        data: body.data,
+                    }, '请求失败', isLoginExpired(body.code) ? AuthErrorCode.UNAUTHORIZED : undefined);
                     return;
                 }
                 resolve(body);
@@ -306,15 +295,6 @@ export class HttpClient {
         return promise;
     }
 
-    /** 从 axios 异常 / AjaxResult / AjaxError 中提取登录失效文案与原因 */
-    private static loginExpiredInfo(e: unknown): {message: string; loginExpiredReason?: string} {
-        const data = (axios.isAxiosError(e) ? e.response?.data : e) as AjaxError | undefined;
-        return {
-            message: typeof data?.message === 'string' && data.message ? data.message : '登录过期',
-            loginExpiredReason: typeof data?.loginExpiredReason === 'string' ? data.loginExpiredReason : undefined,
-        };
-    }
-
     /**
      * 统一的失败处理：
      * - HTTP 401 / 业务 code=401：广播 loginExpired（载荷含后端文案与原因），由全局登录失效弹窗统一提示，
@@ -323,12 +303,11 @@ export class HttpClient {
      */
     private static fail(url: string, autoShowErrorMessage: boolean, reject: (reason?: unknown) => void, e: unknown, label = '请求失败', httpStatus?: number): void {
         const status = httpStatus ?? (axios.isAxiosError(e) ? e.response?.status : undefined);
-        if (status === 401) {
-            const {message, loginExpiredReason} = HttpClient.loginExpiredInfo(e);
-            const payload: LoginExpiredPayload = {message, reason: loginExpiredReason};
-            EventBus.emit('loginExpired', payload);
-            const err: AjaxError = {code: 401, message, loginExpiredReason};
-            reject(err);
+        if (isLoginExpired(status)) {
+            // 文案直接取后端 401 响应
+            const message = resolveLoginExpiredMessage(e);
+            emitLoginExpired(message);
+            reject({code: AuthErrorCode.UNAUTHORIZED, message: message ?? '登录过期'});
             return;
         }
         const err = HttpClient.toAjaxError(e);

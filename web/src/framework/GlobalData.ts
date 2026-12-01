@@ -10,8 +10,6 @@ export interface SiteInfo {
     /** 系统简称，用于侧栏、浏览器标题等空间受限处；未配置时前端回退到 title */
     shortTitle?: string;
     waterMark?: boolean;
-    /** 登录失效（空闲超时/未登录）时全局弹窗的提示文案，对应 sys.login-expired-message */
-    loginExpiredMessage?: string;
     /** 后端声明为 publicVisible 的参数项，key → value */
     config?: Record<string, unknown>;
     [key: string]: unknown;

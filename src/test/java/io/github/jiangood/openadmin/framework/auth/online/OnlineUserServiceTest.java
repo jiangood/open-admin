@@ -192,6 +192,32 @@ class OnlineUserServiceTest {
     }
 
     @Test
+    void shouldListSessionsForCleanupWithoutCurrentSession() {
+        OnlineUserRegistry registry = new OnlineUserRegistry();
+        SessionRegistryImpl sessionRegistry = new SessionRegistryImpl();
+        OnlineUserService service = newService(registry, sessionRegistry);
+
+        MockHttpServletRequest first = recordSession(registry, sessionRegistry, "user-1", "admin");
+        recordSession(registry, sessionRegistry, "user-1", "admin");
+        recordSession(registry, sessionRegistry, "user-2", "other");
+
+        // 登录页尚未登录，即使请求上下文里有会话也不能标记“当前会话”
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(first));
+
+        List<OnlineUser> sessions = service.listByUserForCleanup("user-1");
+        assertEquals(2, sessions.size());
+        assertTrue(sessions.stream().noneMatch(OnlineUser::isCurrent));
+
+        // 已过期的会话不再出现在清理列表，并顺带从登记表移除
+        sessionRegistry.getSessionInformation(first.getSession().getId()).expireNow();
+        List<OnlineUser> remaining = service.listByUserForCleanup("user-1");
+        assertEquals(1, remaining.size());
+        assertNull(registry.findBySessionId(first.getSession().getId()));
+
+        assertTrue(service.listByUserForCleanup(null).isEmpty());
+    }
+
+    @Test
     void shouldKickOwnSessionsOnly() {
         OnlineUserRegistry registry = new OnlineUserRegistry();
         SessionRegistryImpl sessionRegistry = new SessionRegistryImpl();
@@ -214,6 +240,27 @@ class OnlineUserServiceTest {
         assertThrows(IllegalStateException.class, () -> service.kickOwn(currentId, "user-1"));
         assertThrows(IllegalStateException.class, () -> service.kickOwn(strangerId, "user-1"));
         assertThrows(IllegalArgumentException.class, () -> service.kickOwn("missing", "user-1"));
+    }
+
+    @Test
+    void shouldKickForUserWithoutCurrentRequestSession() {
+        OnlineUserRegistry registry = new OnlineUserRegistry();
+        SessionRegistryImpl sessionRegistry = new SessionRegistryImpl();
+        OnlineUserService service = newService(registry, sessionRegistry);
+
+        MockHttpServletRequest mine = recordSession(registry, sessionRegistry, "user-1", "admin");
+        MockHttpServletRequest stranger = recordSession(registry, sessionRegistry, "user-2", "other");
+
+        String mineId = registry.findBySessionId(mine.getSession().getId()).getId();
+        String strangerId = registry.findBySessionId(stranger.getSession().getId()).getId();
+
+        // 登录页清理会话时没有当前登录会话，不能依赖 RequestContext 中的 session
+        RequestContextHolder.resetRequestAttributes();
+        service.kickForUser(mineId, "user-1");
+        assertTrue(sessionRegistry.getSessionInformation(mine.getSession().getId()).isExpired());
+        assertNull(registry.findBySessionId(mine.getSession().getId()));
+
+        assertThrows(IllegalStateException.class, () -> service.kickForUser(strangerId, "user-1"));
     }
 
     private MockHttpServletRequest recordSession(OnlineUserRegistry registry,
