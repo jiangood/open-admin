@@ -80,11 +80,11 @@ public class SystemParamService {
                 blankToDash(systemProperties.getDataDir()));
         add(items, SystemParamView.GROUP_STARTUP, "logging.file.path", "日志目录",
                 blankToDash(environment.getProperty("logging.file.path")));
-        // 版本信息：系统版本在前（部署方最关心自己的项目），打包运行附带构建时间，开发模式只有版本号
+        // 版本信息：系统版本在前（部署方最关心自己的项目）
         add(items, SystemParamView.GROUP_VERSION, "sys.app-version", "系统版本",
-                withBuildTime(VersionTool.getApplicationVersion(), VersionTool.getApplicationBuildTime()));
+                VersionTool.getApplicationVersion());
         add(items, SystemParamView.GROUP_VERSION, "sys.framework-version", "框架版本",
-                withBuildTime(VersionTool.getFrameworkVersion(), VersionTool.getFrameworkBuildTime()));
+                VersionTool.getFrameworkVersion());
         return items;
     }
 
@@ -135,13 +135,5 @@ public class SystemParamService {
 
     private static String blankToDash(String value) {
         return value == null || value.isBlank() ? "-" : value;
-    }
-
-    /** 版本号附构建时间（精确到秒）：拿不到构建时间（开发模式）时只显示版本号 */
-    private static String withBuildTime(String version, String buildTime) {
-        if (version == null || version.isBlank()) {
-            return null;
-        }
-        return buildTime == null || buildTime.isBlank() ? version : version + "（" + buildTime + "）";
     }
 }

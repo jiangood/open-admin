@@ -31,14 +31,4 @@ class VersionToolTest {
         String v = VersionTool.getApplicationVersion();
         assertTrue(v == null || !v.isBlank());
     }
-
-    @Test
-    void buildTimeShouldBeNullOrFormatted() {
-        String frameworkTime = VersionTool.getFrameworkBuildTime();
-        String applicationTime = VersionTool.getApplicationBuildTime();
-        for (String t : new String[]{frameworkTime, applicationTime}) {
-            assertTrue(t == null || t.matches("\\d{4}/\\d{1,2}/\\d{1,2} \\d{2}:\\d{2}"),
-                    "构建时间格式错误：" + t);
-        }
-    }
 }

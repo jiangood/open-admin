@@ -5,10 +5,6 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Enumeration;
 import java.util.Map;
 import java.util.Optional;
@@ -44,14 +40,9 @@ public final class VersionTool {
     private static final String FRAMEWORK_POM_PROPERTIES =
             "META-INF/maven/io.github.jiangood/open-admin/pom.properties";
 
-    /** 构建时间展示格式（斜杠格式，不补零） */
-    private static final DateTimeFormatter BUILD_TIME = DateTimeFormatter.ofPattern("yyyy/M/d HH:mm");
-
     private static final ReentrantLock LOCK = new ReentrantLock();
     private static String frameworkVersion;
     private static String applicationVersion;
-    private static String frameworkBuildTime;
-    private static String applicationBuildTime;
 
     private VersionTool() {
     }
@@ -92,46 +83,6 @@ public final class VersionTool {
             }
         }
         return applicationVersion;
-    }
-
-    /**
-     * 框架（open-admin 库）构建时间。打包运行取框架 jar 内 MANIFEST 条目的打包时刻
-     * （fat jar 中为嵌套 jar 条目的时间，即框架构建产物的落盘时间）。
-     *
-     * @return {@code yyyy-MM-dd HH:mm:ss}，开发模式（classes 目录）返回 null
-     */
-    public static String getFrameworkBuildTime() {
-        if (frameworkBuildTime == null) {
-            LOCK.lock();
-            try {
-                if (frameworkBuildTime == null) {
-                    frameworkBuildTime = resolveFrameworkBuildTime();
-                }
-            } finally {
-                LOCK.unlock();
-            }
-        }
-        return frameworkBuildTime;
-    }
-
-    /**
-     * 业务项目（宿主应用）构建时间。打包运行取 fat jar 内 MANIFEST 条目的打包时刻，
-     * 拿不到时回退 jar 文件修改时间。
-     *
-     * @return {@code yyyy-MM-dd HH:mm:ss}，开发模式（classes 目录）返回 null
-     */
-    public static String getApplicationBuildTime() {
-        if (applicationBuildTime == null) {
-            LOCK.lock();
-            try {
-                if (applicationBuildTime == null) {
-                    applicationBuildTime = resolveApplicationBuildTime();
-                }
-            } finally {
-                LOCK.unlock();
-            }
-        }
-        return applicationBuildTime;
     }
 
     private static String resolveFrameworkVersion() {
@@ -209,87 +160,6 @@ public final class VersionTool {
         String tail = rest.substring(i + 1);
         int j = tail.indexOf('!');
         return new SourceParts(rest.substring(0, i), j >= 0 ? tail.substring(0, j) : "");
-    }
-
-    /** 框架构建时间：fat jar 中取嵌套 jar 条目时间，普通 classpath / 独立 jar 取框架 jar 的 MANIFEST 条目时间 */
-    private static String resolveFrameworkBuildTime() {
-        URL loc = codeSourceUrl(VersionTool.class);
-        if (loc == null) {
-            return null;
-        }
-        // file: 直指 jar（普通 classpath）取 MANIFEST 条目时间；classes 目录（开发模式）无构建产物
-        if ("file".equals(loc.getProtocol())) {
-            Path path = codeSourceDir(VersionTool.class);
-            if (path == null || Files.isDirectory(path)) {
-                return null;
-            }
-            return readJarBuildTime(path, "META-INF/MANIFEST.MF");
-        }
-        SourceParts parts = parseSourceUrl(loc.toString());
-        Path jarPath = toLocalPath(parts.filePart());
-        if (jarPath == null || !Files.isRegularFile(jarPath)) {
-            return null;
-        }
-        // fat jar：框架 jar 是外层 jar 的嵌套条目，条目时间即框架构建产物落盘时间
-        return readJarBuildTime(jarPath,
-                parts.innerPrefix().isBlank() ? "META-INF/MANIFEST.MF" : parts.innerPrefix());
-    }
-
-    /** 应用构建时间：java -jar 直接取 fat jar，其他启动形态经主类 CodeSource 定位外层 jar */
-    private static String resolveApplicationBuildTime() {
-        String cmd = System.getProperty("sun.java.command");
-        if (cmd != null && !cmd.isBlank()) {
-            String first = cmd.trim().split("\\s+")[0];
-            if (first.endsWith(".jar")) {
-                Path jarPath = Path.of(first);
-                if (Files.isRegularFile(jarPath)) {
-                    return readJarBuildTime(jarPath, "META-INF/MANIFEST.MF");
-                }
-            }
-        }
-        Class<?> mainClass = findMainClass();
-        if (mainClass == null) {
-            return null;
-        }
-        URL loc = codeSourceUrl(mainClass);
-        if (loc == null) {
-            return null;
-        }
-        String url = loc.toString();
-        // fat jar 中主类来自 BOOT-INF/classes，构建时间在外层 jar 的 MANIFEST 条目上；
-        // 普通 classpath 直指 jar 的取 jar 自身 MANIFEST 条目时间；classes 目录（开发模式）返回 null
-        if ("file".equals(loc.getProtocol())) {
-            Path path = codeSourceDir(mainClass);
-            if (path == null || Files.isDirectory(path)) {
-                return null;
-            }
-            return readJarBuildTime(path, "META-INF/MANIFEST.MF");
-        }
-        Path jarPath = toLocalPath(parseSourceUrl(url).filePart());
-        if (jarPath == null || !Files.isRegularFile(jarPath)) {
-            return null;
-        }
-        return readJarBuildTime(jarPath, "META-INF/MANIFEST.MF");
-    }
-
-    /** jar 内条目时间（打包时刻），无效时回退 jar 文件修改时间 */
-    private static String readJarBuildTime(Path jarPath, String entryName) {
-        try (JarFile jar = new JarFile(jarPath.toFile())) {
-            JarEntry entry = jar.getJarEntry(entryName);
-            if (entry != null && entry.getTime() > 0) {
-                return formatTime(entry.getTime());
-            }
-        } catch (Exception ignored) {
-        }
-        try {
-            return formatTime(Files.getLastModifiedTime(jarPath).toMillis());
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static String formatTime(long millis) {
-        return BUILD_TIME.format(LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()));
     }
 
     /** jar:file:/…/ nested:/…/ file:/… 形态的文件部分转本地路径 */
