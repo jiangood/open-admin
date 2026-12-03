@@ -79,24 +79,6 @@ public class SysLog extends BaseEntity {
     @Column(length = 64)
     private String fingerprint;
 
-    /**
-     * 指纹备注记录 id，仅用于页面展示与取消标记，不落库。
-     */
-    @Transient
-    private String fingerprintRemarkId;
-
-    /**
-     * 指纹备注名，来自 sys_browser_fingerprint，仅用于页面展示，不落库。
-     */
-    @Transient
-    private String fingerprintName;
-
-    /**
-     * 指纹备注说明，来自 sys_browser_fingerprint，仅用于页面展示，不落库。
-     */
-    @Transient
-    private String fingerprintRemark;
-
     private LocalDateTime operationTime;
 
 }

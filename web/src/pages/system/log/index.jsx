@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button, Descriptions, Drawer, Form, Input, Modal, Popconfirm, Space, Tag, Tooltip, Typography} from "antd";
+import {Button, Descriptions, Drawer, Form, Input, Tag, Tooltip, Typography} from "antd";
 import {
     ViewText,
     FieldDateRange,
@@ -7,7 +7,6 @@ import {
     getMessageApi,
     Page,
     PageUtils,
-    PermUtils,
     ProTable
 } from "../../../framework";
 
@@ -15,12 +14,9 @@ export default class LogPage extends React.Component {
 
     state = {
         detailRecord: null,
-        fingerprintRecord: null,
-        fingerprintSaving: false,
     };
 
     actionRef = React.createRef();
-    fingerprintFormRef = React.createRef();
 
     columns = [
         {
@@ -51,7 +47,7 @@ export default class LogPage extends React.Component {
             ),
             dataIndex: 'fingerprint',
             width: 190,
-            render: (v, record) => this.renderFingerprint(v, record),
+            render: (v) => this.renderFingerprint(v),
         },
         {
             title: '时间',
@@ -89,38 +85,14 @@ export default class LogPage extends React.Component {
         return Object.keys(params).length ? params : undefined;
     };
 
-    canEditFingerprint = () => PermUtils.hasPermission('sys-log:write');
-
-    renderFingerprint = (fingerprint, record) => {
+    renderFingerprint = (fingerprint) => {
         if (!fingerprint) {
             return '-';
         }
-        const name = record.fingerprintName;
-        const label = name || fingerprint;
-        const tooltip = [
-            name ? `指纹：${fingerprint}` : fingerprint,
-            record.fingerprintRemark,
-            this.canEditFingerprint() ? '点击编辑备注' : null,
-        ].filter(Boolean).join('\n');
-        const textStyle = name
-            ? undefined
-            : {fontFamily: 'monospace', fontSize: 12};
-        const copyable = {text: fingerprint, tooltips: ['复制指纹', '已复制']};
-        const tooltipTitle = <span style={{whiteSpace: 'pre-line'}}>{tooltip}</span>;
-
-        if (this.canEditFingerprint()) {
-            return (
-                <Tooltip title={tooltipTitle}>
-                    <Typography.Link copyable={copyable} style={textStyle}
-                                     onClick={() => this.setState({fingerprintRecord: record})}>
-                        {label}
-                    </Typography.Link>
-                </Tooltip>
-            );
-        }
         return (
-            <Tooltip title={tooltipTitle}>
-                <Typography.Text copyable={copyable} style={textStyle}>{label}</Typography.Text>
+            <Tooltip title={fingerprint}>
+                <Typography.Text copyable={{text: fingerprint, tooltips: ['复制指纹', '已复制']}}
+                                 style={{fontFamily: 'monospace', fontSize: 12}}>{fingerprint}</Typography.Text>
             </Tooltip>
         );
     };
@@ -135,117 +107,8 @@ export default class LogPage extends React.Component {
         }
     };
 
-    saveFingerprintRemark = (values) => {
-        const record = this.state.fingerprintRecord;
-        if (!record) {
-            return;
-        }
-        this.setState({fingerprintSaving: true});
-        HttpClient.post('admin/sys-browser-fingerprint/save', {
-            fingerprint: record.fingerprint,
-            name: values.name,
-            remark: values.remark,
-        }).then((rs) => {
-            const saved = rs.data;
-            const name = saved?.name ?? null;
-            const remark = saved?.remark ?? null;
-            this.setState(({detailRecord}) => ({
-                fingerprintRecord: null,
-                fingerprintSaving: false,
-                detailRecord: detailRecord && detailRecord.fingerprint === record.fingerprint
-                    ? {
-                        ...detailRecord,
-                        fingerprintRemarkId: saved?.id ?? null,
-                        fingerprintName: name,
-                        fingerprintRemark: remark,
-                    }
-                    : detailRecord,
-            }));
-            this.actionRef.current?.reload();
-            getMessageApi().success(rs?.message || '保存成功');
-        }).catch(() => {
-            this.setState({fingerprintSaving: false});
-        });
-    };
-
-    cancelFingerprintMark = (record) => {
-        if (!record?.fingerprintRemarkId) {
-            return;
-        }
-        this.setState({fingerprintSaving: true});
-        HttpClient.post('admin/sys-browser-fingerprint/delete', {id: record.fingerprintRemarkId}).then((rs) => {
-            const updated = {
-                ...record,
-                fingerprintRemarkId: null,
-                fingerprintName: null,
-                fingerprintRemark: null,
-            };
-            this.setState(({detailRecord}) => ({
-                fingerprintRecord: null,
-                fingerprintSaving: false,
-                detailRecord: detailRecord && detailRecord.fingerprint === record.fingerprint ? updated : detailRecord,
-            }));
-            this.actionRef.current?.reload();
-            getMessageApi().success(rs?.message || '已取消标记');
-        }).catch(() => {
-            this.setState({fingerprintSaving: false});
-        });
-    };
-
-    renderFingerprintModal = () => {
-        const record = this.state.fingerprintRecord;
-        return (
-            <Modal title='标记浏览器指纹'
-                   open={!!record}
-                   destroyOnHidden
-                   footer={
-                       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                           <div>
-                               {record?.fingerprintRemarkId && (
-                                   <Popconfirm title='取消后该指纹将恢复显示原始指纹，确定取消标记？'
-                                               okText='取消标记'
-                                               cancelText='返回'
-                                               onConfirm={() => this.cancelFingerprintMark(record)}>
-                                       <Button danger type='link' style={{paddingLeft: 0}}>取消标记</Button>
-                                   </Popconfirm>
-                               )}
-                           </div>
-                           <Space>
-                               <Button onClick={() => this.setState({fingerprintRecord: null})}>取消</Button>
-                               <Button type='primary'
-                                       loading={this.state.fingerprintSaving}
-                                       onClick={() => this.fingerprintFormRef.current?.submit()}>保存</Button>
-                           </Space>
-                       </div>
-                   }>
-                {record && (
-                    <Form ref={this.fingerprintFormRef}
-                          layout='vertical'
-                          initialValues={{name: record.fingerprintName, remark: record.fingerprintRemark}}
-                          onFinish={this.saveFingerprintRemark}>
-                        <Form.Item label='指纹'>
-                            <Typography.Text copyable={{tooltips: ['复制指纹', '已复制']}}
-                                             style={{fontFamily: 'monospace'}}>
-                                {record.fingerprint}
-                            </Typography.Text>
-                        </Form.Item>
-                        <Form.Item label='备注名' name='name' extra='例如：张三的办公电脑-Chrome'>
-                            <Input maxLength={100} allowClear placeholder='留空则显示原始指纹'/>
-                        </Form.Item>
-                        <Form.Item label='说明' name='remark'
-                                   extra='备注名和说明都留空保存，等同于取消标记'>
-                            <Input.TextArea maxLength={500} rows={3} allowClear
-                                            placeholder='可补充使用者、部门、位置等信息'/>
-                        </Form.Item>
-                    </Form>
-                )}
-            </Modal>
-        );
-    };
-
     renderDetailDrawer = () => {
         const record = this.state.detailRecord;
-        const hasRemark = record && (record.fingerprintName || record.fingerprintRemark);
         return (
             <Drawer title='操作日志详情'
                     size={720}
@@ -263,32 +126,6 @@ export default class LogPage extends React.Component {
                                 ? <Typography.Text copyable={{tooltips: ['复制', '已复制']}}
                                                    style={{fontFamily: 'monospace'}}>{record.fingerprint}</Typography.Text>
                                 : '-'}
-                        </Descriptions.Item>
-                        <Descriptions.Item label='指纹备注'>
-                            <Space size='small' wrap>
-                                {hasRemark
-                                    ? <Space direction='vertical' size={0}>
-                                        {record.fingerprintName &&
-                                            <Typography.Text strong>{record.fingerprintName}</Typography.Text>}
-                                        {record.fingerprintRemark &&
-                                            <Typography.Text type='secondary'>{record.fingerprintRemark}</Typography.Text>}
-                                    </Space>
-                                    : <Typography.Text type='secondary'>未标记</Typography.Text>}
-                                {record.fingerprint && this.canEditFingerprint() && (
-                                    <Button type='link' size='small'
-                                            onClick={() => this.setState({fingerprintRecord: record})}>
-                                        {hasRemark ? '编辑' : '标记'}
-                                    </Button>
-                                )}
-                                {hasRemark && record.fingerprintRemarkId && this.canEditFingerprint() && (
-                                    <Popconfirm title='取消后该指纹将恢复显示原始指纹，确定取消标记？'
-                                                okText='取消标记'
-                                                cancelText='返回'
-                                                onConfirm={() => this.cancelFingerprintMark(record)}>
-                                        <Button type='link' size='small' danger>取消标记</Button>
-                                    </Popconfirm>
-                                )}
-                            </Space>
                         </Descriptions.Item>
                         <Descriptions.Item label='耗时'>
                             {record.duration == null ? '-' : `${record.duration} ms`}
@@ -359,7 +196,7 @@ export default class LogPage extends React.Component {
                             <Input allowClear/>
                         </Form.Item>
                         <Form.Item label='浏览器指纹' name='fingerprint'>
-                            <Input allowClear placeholder='完整指纹或备注名'/>
+                            <Input allowClear placeholder='完整指纹'/>
                         </Form.Item>
                         <Form.Item label='时间' name='dateRange'>
                             <FieldDateRange/>
@@ -368,7 +205,6 @@ export default class LogPage extends React.Component {
                 )}
             />
             {this.renderDetailDrawer()}
-            {this.renderFingerprintModal()}
         </Page>
     }
 
