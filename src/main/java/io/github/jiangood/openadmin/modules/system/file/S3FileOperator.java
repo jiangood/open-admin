@@ -52,12 +52,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-/**
- * S3 协议对象存储实现（AWS SDK v2），可对接 AWS S3、RustFS、阿里云 OSS、腾讯云 COS、Ceph 等。
- */
 @Slf4j
 public class S3FileOperator implements FileOperator, AutoCloseable {
-
     private static final String DEFAULT_REGION = "us-east-1";
 
     private final S3Client s3Client;
@@ -92,7 +88,6 @@ public class S3FileOperator implements FileOperator, AutoCloseable {
         if (hasAccessKey || hasSecretKey) {
             log.warn("S3 access-key / secret-key 只配置了一个，将忽略并使用默认凭证链");
         }
-        // 未配置密钥时走默认凭证链：环境变量 / IAM Role / 实例角色
         return DefaultCredentialsProvider.create();
     }
 
@@ -141,7 +136,6 @@ public class S3FileOperator implements FileOperator, AutoCloseable {
             return;
         }
 
-        // S3 协议要求请求体长度已知，未知长度（如网络流）先落临时文件再上传
         File temp = File.createTempFile("open-admin-s3-", ".tmp");
         try {
             FileUtil.writeFromStream(inputStream, temp);

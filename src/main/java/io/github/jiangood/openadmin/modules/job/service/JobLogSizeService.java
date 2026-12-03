@@ -13,23 +13,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 任务日志文件占用统计
- * <p>
- * 日志写在 {@code ${logging.file.path}/job/{logId}.log}，这里只读扫描该目录，并做短时缓存
- * （默认 30 秒），避免管理页轮询时反复 stat 大量文件。文件名与 {@code sys_job_log.id} 一一对应，
- * 因此不需要额外索引即可按任务汇总。
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class JobLogSizeService {
-
     private static final String JOB_LOG_DIR = "job";
 
-    /**
-     * 统计结果缓存时长，清理/删除后调用 {@link #invalidate()} 可立即失效
-     */
     private static final long CACHE_MILLIS = 30_000L;
 
     private static final long BYTES_PER_MB = 1024L * 1024L;
@@ -40,9 +29,6 @@ public class JobLogSizeService {
 
     private volatile Snapshot cached;
 
-    /**
-     * 全部任务日志的占用情况
-     */
     public LogSizeStat total() {
         Snapshot snapshot = snapshot();
 
@@ -58,9 +44,6 @@ public class JobLogSizeService {
         return stat;
     }
 
-    /**
-     * 单个任务的日志占用：按该任务的执行记录 ID 关联文件
-     */
     public LogSizeStat forJob(String jobId) {
         Snapshot snapshot = snapshot();
 
@@ -81,9 +64,6 @@ public class JobLogSizeService {
         return stat;
     }
 
-    /**
-     * 清理或删除日志文件后主动失效缓存，让下次统计立即反映磁盘变化
-     */
     public void invalidate() {
         cached = null;
     }
@@ -119,7 +99,6 @@ public class JobLogSizeService {
     }
 
     private static final class Snapshot {
-
         private final long createdAt;
         private final long totalBytes;
         private final Map<String, Long> sizeByLogId;

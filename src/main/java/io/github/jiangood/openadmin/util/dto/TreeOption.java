@@ -13,9 +13,7 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @NoArgsConstructor
 public class TreeOption {
-
     private String key;
-    /** 选择值，恒等于 key（antd TreeSelect 等组件依赖 value 字段） */
     private String value;
     private String title;
     private Boolean checkable;

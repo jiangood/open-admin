@@ -10,7 +10,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PathPatternToolTest {
-
     @Test
     void multiSegmentObjectName() {
         PathPatternParser parser = new PathPatternParser();

@@ -62,7 +62,6 @@ import { resetUserTheme } from './themeConfig'
 import { resetLayoutMode } from './layoutConfig'
 import { resetMenuMode } from './menuConfig'
 
-/** 一键恢复全部界面设置：主题（颜色/明暗/密度/圆角）+ 布局 + 菜单模式 */
 export function resetAllSettings() {
     resetUserTheme()
     resetLayoutMode()

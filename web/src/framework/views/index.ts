@@ -1,4 +1,3 @@
-// 查看组件，主要是value 属性
 export * from './types';
 export * from './ViewPassword';
 export * from './ViewBoolean';

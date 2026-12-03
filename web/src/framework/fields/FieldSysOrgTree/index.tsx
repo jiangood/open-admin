@@ -1,6 +1,3 @@
-/**
- * 组织机构树
- */
 import React from "react";
 import {FieldRemoteTree} from "../FieldRemoteTree";
 import {orgTreeUrl} from '../orgTree';
@@ -19,5 +16,4 @@ export class FieldSysOrgTree extends React.Component<FieldSysOrgTreeProps> {
     const {type, ...rest} = this.props;
     return <FieldRemoteTree url={orgTreeUrl(type)} {...rest} />;
   }
-
 }

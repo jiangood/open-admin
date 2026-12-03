@@ -10,11 +10,9 @@ import java.util.Optional;
 
 @Repository
 public interface SysOrgRepository extends BaseRepository<SysOrg, String> {
-
     Optional<SysOrg> findByThirdId(String thirdId);
 
     List<SysOrg> findByPid(String pid, Sort sort);
 
     List<SysOrg> findByPidIsNull(Sort sort);
-
 }

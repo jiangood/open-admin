@@ -10,20 +10,10 @@ import org.springframework.stereotype.Component;
 
 import static io.github.jiangood.openadmin.framework.MessageConst.MSG_FORBIDDEN;
 
-/**
- * 任务日志（{@code task/{logId}}）动态权限：按任务记录的 permission 字段鉴权。
- * <p>
- * 与定时任务日志等静态前缀权限不同，每条任务记录可要求不同的查看权限，
- * 且必须存在对应记录才能查看（防止猜日志文件名）。
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class TaskLogKeyPermissionProvider implements LogKeyPermissionProvider {
-
-    /**
-     * 任务日志 key 前缀，对应 logviewer key {@code task/{logId}}。
-     */
     public static final String KEY_PREFIX = "task";
 
     private final SysTaskLogRepository taskLogRepository;
@@ -48,7 +38,6 @@ public class TaskLogKeyPermissionProvider implements LogKeyPermissionProvider {
             throw new AccessDeniedException(MSG_FORBIDDEN + "：任务记录不存在");
         }
         String permission = task.getPermission();
-        // 为空表示仅需登录用户即可查看
         if (permission == null || permission.isBlank()) {
             return LOGIN_REQUIRED;
         }

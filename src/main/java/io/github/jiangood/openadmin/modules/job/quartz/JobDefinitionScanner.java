@@ -19,17 +19,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 扫描定时任务类：{@link BaseJob} 子类，或带 {@link JobDescription} 的 {@link Job} 实现。
- *
- * <p>只返回可实例化的具体类；抽象类、接口、局部/匿名类会被忽略。
- * 扫描范围：框架包 + 业务 {@code @SpringBootApplication} / {@code @ComponentScan} 包。</p>
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class JobDefinitionScanner {
-
     private final ApplicationContext applicationContext;
 
     public List<Class<?>> scan() {

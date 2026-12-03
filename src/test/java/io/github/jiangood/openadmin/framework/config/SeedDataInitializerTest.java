@@ -16,14 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-/**
- * 种子数据中「单位 / 部门」必须是两个不同节点，管理员挂在部门下。
- * 否则在线用户、用户列表等位置的「单位 / 机构」会显示成「默认单位 / 默认单位」。
- * 另验证管理员初始密码不使用开源框架的固定默认值，且首登强制改密。
- */
 @SpringBootTest
 class SeedDataInitializerTest {
-
     @Autowired
     private SeedDataInitializer seedDataInitializer;
 
@@ -59,9 +53,6 @@ class SeedDataInitializerTest {
                 "初始密码不应是开源框架的固定默认密码");
     }
 
-    /**
-     * 存量升级自愈：admin 仍是旧版内置默认密码时，重启应被标记为下次登录强制改密。
-     */
     @Test
     void legacyDefaultAdminPasswordShouldForceChangeOnStartup() {
         SysUser admin = sysUserRepository.findById("1").orElseThrow();
@@ -82,5 +73,4 @@ class SeedDataInitializerTest {
             sysUserRepository.save(admin);
         }
     }
-
 }

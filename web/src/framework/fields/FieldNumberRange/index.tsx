@@ -5,13 +5,11 @@ import type {FieldProps} from '../types';
 
 const SP = StringUtils.ISO_SPLITTER;
 
-/** 数字范围值，形如 "1/100"（起止以 / 分隔） */
 export type FieldNumberRangeValue = string;
 
 export type RangePartValue = number | string | null;
 
 export interface FieldNumberRangeProps extends FieldProps<FieldNumberRangeValue> {
-    /** 默认值（形如 "1/100"），value 为空时挂载后回填 */
     defaultValue?: string;
 }
 
@@ -59,5 +57,4 @@ export class FieldNumberRange extends React.Component<FieldNumberRangeProps> {
             <InputNumber value={a} onChange={this.onChangeA}/> - <InputNumber value={b} onChange={this.onChangeB}/>
         </div>;
     }
-
 }

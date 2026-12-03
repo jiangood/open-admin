@@ -7,10 +7,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-// 审计者实现, @CreatedBy 等字段才会生效
 @Component
 public class AuditorAwareImpl implements AuditorAware<String> {
-
     @Override
     public Optional<String> getCurrentAuditor() {
         LoginUser user = LoginTool.getUser();

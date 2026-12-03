@@ -19,21 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * 对真实 S3 兼容服务（RustFS / MinIO / AWS S3）的冒烟测试。
- * <p>
- * 未设置 {@code S3_TEST_ENDPOINT} 时自动跳过，因此常规 {@code mvn test} 不受影响。
- * 本地启动 RustFS 后执行：
- * <pre>
- * S3_TEST_ENDPOINT=http://localhost:9000 \
- * S3_TEST_ACCESS_KEY=rustfsadmin \
- * S3_TEST_SECRET_KEY=rustfsadmin \
- * mvn test -Dtest=S3FileOperatorIntegrationTest
- * </pre>
- */
 @EnabledIfEnvironmentVariable(named = "S3_TEST_ENDPOINT", matches = ".+")
 class S3FileOperatorIntegrationTest {
-
     private static final String BUCKET = System.getenv().getOrDefault("S3_TEST_BUCKET", "openadmin-it");
     private static final String PREFIX = "it/" + UUID.randomUUID() + "/";
 
@@ -52,7 +39,6 @@ class S3FileOperatorIntegrationTest {
         try {
             operator.getClient().createBucket(b -> b.bucket(BUCKET));
         } catch (S3Exception e) {
-            // 已存在（409）则忽略
             if (e.statusCode() != 409) {
                 throw e;
             }
@@ -71,7 +57,6 @@ class S3FileOperatorIntegrationTest {
         String key = PREFIX + "hello.txt";
         byte[] content = "hello open-admin s3".getBytes(StandardCharsets.UTF_8);
 
-        // 未知长度的流（ByteArrayInputStream）走临时文件中转
         operator.save(key, new ByteArrayInputStream(content));
 
         assertTrue(operator.exist(key));
@@ -104,7 +89,6 @@ class S3FileOperatorIntegrationTest {
         try {
             Files.write(source.toPath(), content);
 
-            // 先消费掉前 100 字节，验证上传的是剩余部分（channel.size - position）
             int consumed = 100;
             try (FileInputStream fis = new FileInputStream(source)) {
                 assertEquals(consumed, fis.read(new byte[consumed]));

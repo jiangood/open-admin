@@ -20,7 +20,6 @@ import java.util.List;
 
 @Slf4j
 public class IpTool {
-
     private static final String LOCAL_IP = "127.0.0.1";
     private static final String LOCAL_REMOTE_HOST = "0:0:0:0:0:0:0:1";
 
@@ -35,7 +34,6 @@ public class IpTool {
             new IpInfoProvider(),
     };
 
-    /** 外网 IP 缓存：系统信息页会轮询，公网查询只需偶尔刷新；失败也短暂缓存避免阻塞请求 */
     public static volatile String cachedPublicIp;
     public static volatile long publicIpFetchedAt;
     static final long PUBLIC_IP_TTL_MS = 60 * 60 * 1000L;
@@ -50,23 +48,12 @@ public class IpTool {
         }
     }
 
-    /**
-     * 根据ip地址定位
-     *
-     * @param request 请求
-     * @return 定位
-     */
     public static String getAddress(HttpServletRequest request) {
         String ip = getIp(request);
 
         return getLocation(ip);
     }
 
-    /**
-     * 是否为内网 IP（10/8、172.16/12、192.168/16、127/8 等）。
-     * <p>
-     * IPv6 等无法解析的地址按非内网处理，避免列表展示时抛异常。
-     */
     public static boolean isInnerIp(String ip) {
         if (CharSequenceUtil.isBlank(ip)) {
             return false;
@@ -78,11 +65,6 @@ public class IpTool {
         }
     }
 
-    /**
-     * 本机 IPv4：优先取默认出站网卡地址，避免列出 docker/veth 等虚拟网卡。
-     *
-     * @return IPv4 地址，获取失败返回 "-"
-     */
     public static String getLocalIpv4() {
         try (DatagramSocket socket = new DatagramSocket()) {
             socket.connect(InetAddress.getByName("223.5.5.5"), 10002);
@@ -112,11 +94,6 @@ public class IpTool {
         return "-";
     }
 
-    /**
-     * 外网 IPv4：公网查询有延迟且调用方可能轮询，结果缓存 1 小时，失败短暂缓存避免反复阻塞。
-     *
-     * @return 公网 IPv4 地址，获取失败返回 "-"
-     */
     public static String getPublicIpv4() {
         long now = System.currentTimeMillis();
         String cached = cachedPublicIp;
@@ -158,7 +135,6 @@ public class IpTool {
     }
 
     public static String getLocation(String ip) {
-        //如果是本地ip或局域网ip，则直接不查询
         if (ObjectUtil.isEmpty(ip) || isInnerIp(ip)) {
             return "内网";
         }
@@ -199,9 +175,6 @@ public class IpTool {
         String query(String ip);
     }
 
-    /**
-     * ip-api.com — 支持中文，JSON 格式，免费 45次/分钟
-     */
     static class IpApiProvider implements IpProvider {
         @Override
         public String name() {
@@ -235,9 +208,6 @@ public class IpTool {
         }
     }
 
-    /**
-     * cip.cc — 原本的查询服务
-     */
     static class CipCcProvider implements IpProvider {
         @Override
         public String name() {
@@ -268,9 +238,6 @@ public class IpTool {
         }
     }
 
-    /**
-     * ipinfo.io — 免费 5万次/月，JSON 格式
-     */
     static class IpInfoProvider implements IpProvider {
         @Override
         public String name() {

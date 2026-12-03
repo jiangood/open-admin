@@ -13,8 +13,6 @@ import java.util.function.Function;
 @Getter
 @Setter
 public class PageExt<T> extends org.springframework.data.domain.PageImpl<T> {
-
-
     private Map<String, Object> extData = new HashMap<>();
 
     private PageExt(List<T> content, Pageable pageable, long total) {
@@ -29,9 +27,6 @@ public class PageExt<T> extends org.springframework.data.domain.PageImpl<T> {
         return new PageExt<>(page);
     }
 
-    /**
-     * @param summary 总结栏数据
-     */
     public static <T> PageExt<T> of(Page<T> page, String summary) {
         return of(page, "summary", summary);
     }
@@ -49,9 +44,6 @@ public class PageExt<T> extends org.springframework.data.domain.PageImpl<T> {
         return pageExt;
     }
 
-    /**
-     * 调整 Page的内容为另外一个类型
-     */
     public <R> PageExt<R> convert(Function<T, R> fn) {
         List<R> content = this.getContent().stream().map(fn).toList();
         return new PageExt<>(content, this.getPageable(), this.getTotalElements());
@@ -61,6 +53,4 @@ public class PageExt<T> extends org.springframework.data.domain.PageImpl<T> {
         extData.put(key, value);
         return this;
     }
-
-
 }

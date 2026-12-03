@@ -23,24 +23,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 框架内置种子数据初始化（幂等）：写入默认字典类型、机构、管理员角色与用户、默认文章和定时任务。
- * <p>
- * 每条记录先按 id 判断是否已存在，存在则跳过，不覆盖用户后续修改；不存在才插入。
- * 不依赖任何数据库方言（H2 / MySQL 均可），因此无需 Flyway 等版本化迁移工具。
- * 原实现为 {@code db/migration/V10000__framework__seed_data.sql}。
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class SeedDataInitializer {
-
-    /** 旧版内置管理员默认密码（已废弃）。框架开源后为公开信息，仅用于检测存量部署，不再作为种子密码写入。 */
     private static final String LEGACY_DEFAULT_ADMIN_PASSWORD = "Open@1234";
 
-    /** 默认单位（机构树根节点） */
     private static final String SEED_UNIT_ID = "1";
-    /** 默认部门（挂在默认单位下，用户归属节点） */
     private static final String SEED_DEPT_ID = "2";
 
     private final SysDictTypeRepository dictTypeRepository;
@@ -50,7 +39,6 @@ public class SeedDataInitializer {
     private final ArticleRepository articleRepository;
     private final SysJobRepository jobRepository;
 
-    /** 本次启动是否刚创建了管理员（用于避免启动时重复打印首启密码横幅） */
     private boolean adminCreatedThisRun;
 
     public void initialize() {
@@ -75,9 +63,6 @@ public class SeedDataInitializer {
         dictTypeRepository.save(type);
     }
 
-    /**
-     * 单位是机构树根节点，部门挂在单位下；两者不能是同一个节点，否则「单位 / 机构」会显示成重复名称。
-     */
     private void seedOrg() {
         seedOrg(SEED_UNIT_ID, null, "默认单位", 1, 0);
         seedOrg(SEED_DEPT_ID, SEED_UNIT_ID, "默认部门", 2, 0);
@@ -105,11 +90,9 @@ public class SeedDataInitializer {
         SysUser user = new SysUser("1");
         user.setAccount("admin");
         user.setName("管理员");
-        // 用户归属到部门节点，单位取其上级单位（与 SysUserService#resolveUnitId 的推导规则一致）
         user.setUnitId(SEED_UNIT_ID);
         user.setOrgId(SEED_DEPT_ID);
         // 初始密码随机生成并打印到启动日志，避免开源框架的固定默认密码被业务项目沿用；
-        // lastPasswordChangeTime 置空使前端在首次登录后强制修改密码（SysCommonController#checkLogin 的 needUpdatePwd）
         String initPassword = PasswordTool.random();
         user.setPassword(PasswordTool.encode(initPassword));
         user.setDataPermType(DataPermType.ALL);
@@ -118,22 +101,14 @@ public class SeedDataInitializer {
         user.setRoles(new HashSet<>(Set.of(role)));
         userRepository.save(user);
         adminCreatedThisRun = true;
-        // 密码随启动日志（WARN，同时写入日志文件）输出一次；之后每次启动只打印「密码未修改」提醒，不再重复输出密码
         log.warn(PasswordConsoleBanner.renderPasswordBlock(
                 "[INITIAL-ADMIN-PASSWORD]", "ADMIN ACCOUNT CREATED", user.getAccount(), initPassword));
     }
 
-    /**
-     * 本次启动是否刚创建了管理员账号
-     */
     public boolean isAdminCreatedThisRun() {
         return adminCreatedThisRun;
     }
 
-    /**
-     * 存量升级自愈：admin 仍在使用已废弃的旧版内置默认密码时，将其标记为「须强制改密」，
-     * 下次登录由前端引导修改。密码已改过的项目校验不通过，不受影响。
-     */
     private void forceLegacyDefaultAdminPasswordChange() {
         userRepository.findById("1")
                 .filter(user -> PasswordTool.getEncoder().matches(LEGACY_DEFAULT_ADMIN_PASSWORD, user.getPassword()))

@@ -2,10 +2,7 @@ import React from 'react';
 import {Carousel, Empty} from 'antd';
 import {UrlUtils} from '../../utils';
 
-
 export class ViewFile extends React.Component {
-
-
     render() {
         const value = this.props.value
 
@@ -28,7 +25,6 @@ export class ViewFile extends React.Component {
             />
         }
 
-        // 多个文件则用走马灯
         const iframeList = urlList.map((url) => {
             return <div key={url} style={{height}}>
                 <iframe

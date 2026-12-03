@@ -24,15 +24,8 @@ import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * 校验 SecurityConfig 真的把 401 JSON 策略接线到了 ConcurrentSessionFilter。
- * <p>
- * 单测 {@link ConcurrentSessionExpiredStrategyTest} 只覆盖策略本身，本测试防止
- * 「策略写对了但忘记 / 被误删 registration」类回归。
- */
 @SpringBootTest
 class SecurityConfigConcurrentSessionTest {
-
     @Autowired
     @Qualifier("securityFilterChain")
     private SecurityFilterChain securityFilterChain;
@@ -59,7 +52,7 @@ class SecurityConfigConcurrentSessionTest {
         }
         try {
             MockHttpServletRequest request = new MockHttpServletRequest();
-            request.getSession(true); // ChangeSessionIdAuthenticationStrategy 需要已有会话
+            request.getSession(true);
             MockHttpServletResponse response = new MockHttpServletResponse();
             Authentication authentication = new UsernamePasswordAuthenticationToken(principal, "n/a");
 

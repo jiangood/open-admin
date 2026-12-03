@@ -1,5 +1,4 @@
 export class StringUtils {
-
     static readonly ISO_SPLITTER: string = "/";
 
     static removePrefix(str: string | null | undefined, ch: string): string {

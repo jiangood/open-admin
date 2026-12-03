@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SysConfigRepository extends BaseRepository<SysConfig, String> {
-
     Optional<SysConfig> findByConfigKey(String configKey);
 
     List<SysConfig> findByConfigKeyIn(Collection<String> configKeys);

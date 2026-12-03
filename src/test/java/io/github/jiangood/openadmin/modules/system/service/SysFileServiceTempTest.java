@@ -26,7 +26,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SysFileServiceTempTest {
-
     @Mock
     private SystemProperties systemProperties;
     @Mock
@@ -183,7 +182,6 @@ class SysFileServiceTempTest {
         verify(sysFileRepository).updateStatusByObjectNames(List.of(htmlFile), FileStatus.PENDING_DELETE);
     }
 
-    /** 按请求的 objectName 集合过滤返回文件池，模拟按 objectName 查询 */
     private void stubFilePool(List<SysFile> pool) {
         when(sysFileRepository.findByObjectNameIn(any())).thenAnswer(invocation -> {
             Collection<String> names = invocation.getArgument(0);
@@ -244,7 +242,6 @@ class SysFileServiceTempTest {
         verify(sysFileRepository, never()).updateStatusByObjectNames(any(), any());
     }
 
-    /** 无 @Table 注解的实体，验证 joinTable 回退为类名驼峰转下划线 */
     static class NoTableDoc implements org.springframework.data.domain.Persistable<String> {
         @jakarta.persistence.Id
         private String id;

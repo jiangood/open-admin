@@ -13,15 +13,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
-/**
- * jackson 的配置
- * 自定义一些关于时间的 格式
- *
- * @author jiangtao
- */
 @Configuration
 public class JacksonConfig {
-
     @Bean
     public JsonMapperBuilderCustomizer jsonMapperBuilderCustomizer() {
         return builder -> {
@@ -32,5 +25,4 @@ public class JacksonConfig {
             builder.addModule(dateModule);
         };
     }
-
 }

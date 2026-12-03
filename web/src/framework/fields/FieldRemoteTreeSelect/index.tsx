@@ -8,7 +8,6 @@ export class FieldRemoteTreeSelect extends BaseRemoteSelect {
         treeDefaultExpandAll: true,
     };
 
-    /** 树形接口不需要请求参数 */
     getLoadParams() {
         return undefined;
     }

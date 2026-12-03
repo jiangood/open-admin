@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Transactional
 class DictSeedSyncIntegrationTest {
-
     @Autowired
     private SysDictTypeRepository typeRepository;
     @Autowired

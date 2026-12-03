@@ -20,7 +20,6 @@ import java.util.concurrent.ThreadPoolExecutor;
 @EnableAsync
 @EnableScheduling
 public class OpenAdminConfiguration {
-
     public static final String PKG =  "io.github.jiangood.openadmin";
 
     @Bean("operationLogExecutor")
@@ -34,9 +33,6 @@ public class OpenAdminConfiguration {
         return executor;
     }
 
-    /**
-     * 邮件发送线程池：IO 阻塞型任务，使用有界队列，队列满时由调用线程执行，避免丢任务或无限堆积。
-     */
     @Bean("mailExecutor")
     public Executor mailExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();

@@ -31,11 +31,6 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
     return <div style={{ margin: '20px 0 12px', fontWeight: 600 }}>{children}</div>;
 }
 
-/**
- * 界面设置面板：布局模式、菜单模式、主题色、界面密度、圆角。
- * 明暗模式由顶栏的太阳/月亮按钮切换，此处不再重复提供。
- * 所有变更即时生效并持久化到 localStorage。
- */
 export function ThemeSettings({ open, onClose }: ThemeSettingsProps) {
     const [activeKey, setActiveKey] = React.useState(getActivePresetKey());
     const [density, setDensity] = React.useState<ThemeDensity>(getActiveDensityKey());

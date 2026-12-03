@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Transactional
 class SysRoleRepositoryTest {
-
     @Autowired
     private SysRoleRepository sysRoleRepository;
 

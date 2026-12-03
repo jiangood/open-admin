@@ -7,19 +7,8 @@ import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.ValueSerializer;
 
-
-/***
- * 前后端交互式，分页从1开始
- *
- *
- * @gendoc
- */
 @JacksonComponent
 public class PageJsonSerializer<T> extends ValueSerializer<Page<T>> {
-
-    /**
-     * 前后端交互时，分页是否从1开始的算的
-     */
     private static final boolean ONE_INDEXED = true;
 
     @Override

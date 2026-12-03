@@ -14,14 +14,6 @@ public class RequestTool {
     private RequestTool() {
     }
 
-
-    /**
-     * 获取基础URL， 如http://127.0.0.1
-     * 注意：末尾不含斜杠
-     *
-     * @param request 请求
-     * @return 基础URL
-     */
     public static String getBaseUrl(HttpServletRequest request) {
         if (request == null) {
             return "/";
@@ -30,12 +22,10 @@ public class RequestTool {
         String host = request.getServerName();
         int port = request.getServerPort();
 
-        // 判断请求头是否指定了协议
         String xForwardedProto = request.getHeader("x-forwarded-proto");
         if (CharSequenceUtil.isNotEmpty(xForwardedProto)) {
             scheme = xForwardedProto;
         }
-
 
         StringBuilder sb = new StringBuilder();
         sb.append(scheme).append("://").append(host);
@@ -43,7 +33,6 @@ public class RequestTool {
         if (port != 80 && port != 443) {
             sb.append(":").append(port);
         }
-
 
         return sb.toString();
     }
@@ -79,6 +68,4 @@ public class RequestTool {
         }
         return headers;
     }
-
-
 }

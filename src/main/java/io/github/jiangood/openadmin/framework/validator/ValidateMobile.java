@@ -11,14 +11,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 手机号码
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateMobile.MyValidator.class)
 public @interface ValidateMobile {
-
     String message() default "手机号码错误";
 
     Class<?>[] groups() default {};
@@ -26,8 +22,6 @@ public @interface ValidateMobile {
     Class<? extends Payload>[] payload() default {};
 
     class MyValidator implements ConstraintValidator<ValidateMobile, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {
@@ -35,7 +29,5 @@ public @interface ValidateMobile {
             }
             return true;
         }
-
-
     }
 }

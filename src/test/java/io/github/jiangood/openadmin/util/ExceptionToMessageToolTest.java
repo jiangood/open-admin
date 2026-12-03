@@ -7,21 +7,15 @@ import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * ExceptionToMessageTool工具类的单元测试
- */
 class ExceptionToMessageToolTest {
-
     @Test
     void testConvertWithNull() {
-        // 测试null值
         String message = ExceptionToMessageTool.convert(null);
         assertNull(message);
     }
 
     @Test
     void testConvertWithGeneralException() {
-        // 测试一般异常（无中文消息）
         Exception exception = new Exception("Internal server error");
         String message = ExceptionToMessageTool.convert(exception);
         assertNotNull(message);
@@ -30,7 +24,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithChineseException() {
-        // 测试包含中文的异常
         Exception exception = new Exception("测试异常消息");
         String message = ExceptionToMessageTool.convert(exception);
         assertNotNull(message);
@@ -39,11 +32,10 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithDataIntegrityViolationException() {
-        // 测试数据完整性异常 - 数据长度超过限制
         SQLIntegrityConstraintViolationException sqlException = new SQLIntegrityConstraintViolationException("Data too long for column 'name'");
         Exception causeException = new Exception(sqlException);
         DataIntegrityViolationException exception = new DataIntegrityViolationException("Data integrity violation", causeException);
-        
+
         String message = ExceptionToMessageTool.convert(exception);
         assertNotNull(message);
         assertEquals("字段name长度超过限制，请修改！", message);
@@ -51,11 +43,10 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithDuplicateDataException() {
-        // 测试数据完整性异常 - 数据重复
         SQLIntegrityConstraintViolationException sqlException = new SQLIntegrityConstraintViolationException("Duplicate entry 'test' for key 'name'");
         Exception causeException = new Exception(sqlException);
         DataIntegrityViolationException exception = new DataIntegrityViolationException("Data integrity violation", causeException);
-        
+
         String message = ExceptionToMessageTool.convert(exception);
         assertNotNull(message);
         assertTrue(message.contains("重复"));
@@ -63,11 +54,10 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithNullColumnException() {
-        // 测试数据完整性异常 - 列不能为空
         SQLIntegrityConstraintViolationException sqlException = new SQLIntegrityConstraintViolationException("Column 'name' cannot be null");
         Exception causeException = new Exception(sqlException);
         DataIntegrityViolationException exception = new DataIntegrityViolationException("Data integrity violation", causeException);
-        
+
         String message = ExceptionToMessageTool.convert(exception);
         assertNotNull(message);
         assertEquals("字段name不能为空", message);
@@ -85,7 +75,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithUnknownSqlException() {
-        // 测试无法识别的 SQL 异常，不应再误导为「数据已被引用」
         SQLException sqlException = new SQLException("Unknown database error", "HY000", 1105);
         DataIntegrityViolationException exception = new DataIntegrityViolationException("Data integrity violation", sqlException);
 
@@ -96,7 +85,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithMysql1364MissingDefaultValue() {
-        // MySQL 1364：旧列仍为 NOT NULL 且无默认值，Field 'enabled' doesn't have a default value
         SQLException sqlException = new SQLException("Field 'enabled' doesn't have a default value", "HY000", 1364);
         DataIntegrityViolationException exception = new DataIntegrityViolationException("Data integrity violation", sqlException);
 
@@ -107,7 +95,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithMultiLayerCauseWrapping() {
-        // 根因不在固定的两层包装里，也应能沿 cause 链找到
         SQLException sqlException = new SQLException("Field 'enabled' doesn't have a default value", "HY000", 1364);
         RuntimeException layer2 = new RuntimeException("could not execute statement", sqlException);
         Exception layer1 = new Exception("nested exception", layer2);
@@ -120,7 +107,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithForeignKeyChildRow() {
-        // 外键子行：插入的关联数据不存在
         SQLException sqlException = new SQLException(
                 "Cannot add or update a child row: a foreign key constraint fails "
                         + "(`demo`.`t_order`, CONSTRAINT `fk_order_user` FOREIGN KEY (`user_id`) REFERENCES `t_user` (`id`))",
@@ -134,7 +120,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithForeignKeyParentRow() {
-        // 外键父行：数据仍被子表引用，无法删除
         SQLException sqlException = new SQLException(
                 "Cannot delete or update a parent row: a foreign key constraint fails "
                         + "(`demo`.`t_order`, CONSTRAINT `fk_order_user` FOREIGN KEY (`user_id`) REFERENCES `t_user` (`id`))",
@@ -148,7 +133,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithH2DuplicateKey() {
-        // H2 2.x：主键/唯一索引冲突
         SQLException sqlException = new SQLException(
                 "Unique index or primary key violation: \"PUBLIC.CONSTRAINT_4 PRIMARY KEY ON PUBLIC.T_PARENT(ID) "
                         + "( /* key:1 */ 1, 'abc')\"; SQL statement:\nINSERT INTO t_parent (id, name) VALUES (1, 'x') [23505-252]",
@@ -162,7 +146,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithH2NullColumn() {
-        // H2 2.x：NOT NULL 列未提供值（表结构与实体可能不一致，与 MySQL 1364 等价场景）
         SQLException sqlException = new SQLException(
                 "NULL not allowed for column \"ENABLED\"; SQL statement:\nINSERT INTO t_notnull (id) VALUES (1) [23502-252]",
                 "23502", 23502);
@@ -175,7 +158,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithH2ValueTooLong() {
-        // H2 2.x：字段长度超限
         SQLException sqlException = new SQLException(
                 "Value too long for column \"NAME CHARACTER VARYING(3)\": \"'abcd' (4)\"; SQL statement:\n"
                         + "INSERT INTO t_parent (id, name) VALUES (2, 'abcd') [22001-252]",
@@ -189,7 +171,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithH2ForeignKeyChildRow() {
-        // H2 2.x：子行引用的父行不存在（23506）
         SQLException sqlException = new SQLException(
                 "Referential integrity constraint violation: \"FK_CHILD_PARENT: PUBLIC.T_CHILD FOREIGN KEY(PARENT_ID) "
                         + "REFERENCES PUBLIC.T_PARENT(ID) (999)\"; SQL statement:\n"
@@ -204,7 +185,6 @@ class ExceptionToMessageToolTest {
 
     @Test
     void testConvertWithH2ForeignKeyParentRow() {
-        // H2 2.x：父行仍被子行引用（23503）
         SQLException sqlException = new SQLException(
                 "Referential integrity constraint violation: \"FK_CHILD_PARENT: PUBLIC.T_CHILD FOREIGN KEY(PARENT_ID) "
                         + "REFERENCES PUBLIC.T_PARENT(ID) (1)\"; SQL statement:\n"
@@ -232,11 +212,9 @@ class ExceptionToMessageToolTest {
     void testConvertWithTransactionSystemException() {
         // 测试事务系统异常 - 不包含ConstraintViolationException
         TransactionSystemException exception = new TransactionSystemException("Transaction system exception");
-        
+
         String message = ExceptionToMessageTool.convert(exception);
         assertNotNull(message);
         assertEquals("服务器忙", message);
     }
-
-
 }

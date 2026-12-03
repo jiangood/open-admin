@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "test_entity")
 public class TestEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -18,7 +17,6 @@ public class TestEntity {
 
     private Boolean active;
 
-    // Getters and Setters
     public Long getId() {
         return id;
     }
@@ -59,7 +57,6 @@ public class TestEntity {
         this.active = active;
     }
 
-    // Constructors
     public TestEntity() {
     }
 

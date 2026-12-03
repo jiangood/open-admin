@@ -10,14 +10,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 包含中文字符
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateContainsChinese.MyChineseValidator.class)
 public @interface ValidateContainsChinese {
-
     String message() default "必须包含中文字符";
 
     Class<?>[] groups() default {};
@@ -25,8 +21,6 @@ public @interface ValidateContainsChinese {
     Class<? extends Payload>[] payload() default {};
 
     class MyChineseValidator implements ConstraintValidator<ValidateContainsChinese, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {

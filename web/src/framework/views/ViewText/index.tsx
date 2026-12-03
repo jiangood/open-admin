@@ -3,7 +3,6 @@ import {Typography, Tooltip, Modal} from "antd";
 import {StringUtils} from "../../utils";
 
 export class ViewText extends React.Component {
-
     state = {
         modalOpen: false,
     };

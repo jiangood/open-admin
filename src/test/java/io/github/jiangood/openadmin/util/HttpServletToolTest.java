@@ -11,11 +11,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/**
- * HttpServletTool工具类的单元测试
- */
 class HttpServletToolTest {
-
     private MockedStatic<RequestContextHolder> requestContextHolderMock;
     private ServletRequestAttributes requestAttributes;
     private HttpServletRequest request;
@@ -23,19 +19,14 @@ class HttpServletToolTest {
 
     @BeforeEach
     void setUp() {
-        // 模拟RequestContextHolder
         requestContextHolderMock = mockStatic(RequestContextHolder.class);
-        // 模拟ServletRequestAttributes
         requestAttributes = mock(ServletRequestAttributes.class);
-        // 模拟HttpServletRequest
         request = mock(HttpServletRequest.class);
-        // 模拟HttpServletResponse
         response = mock(HttpServletResponse.class);
     }
 
     @AfterEach
     void tearDown() {
-        // 关闭模拟
         if (requestContextHolderMock != null) {
             requestContextHolderMock.close();
         }
@@ -43,15 +34,12 @@ class HttpServletToolTest {
 
     @Test
     void testGetRequestWithNullAttributes() {
-        // 测试当RequestAttributes为null时的情况
         requestContextHolderMock.when(RequestContextHolder::getRequestAttributes).thenReturn(null);
-        // 当RequestAttributes为null时，应该抛出IllegalStateException异常
         assertThrows(IllegalStateException.class, HttpServletTool::getRequest);
     }
 
     @Test
     void testGetRequestWithValidAttributes() {
-        // 测试当RequestAttributes为非null时的情况
         requestContextHolderMock.when(RequestContextHolder::getRequestAttributes).thenReturn(requestAttributes);
         when(requestAttributes.getRequest()).thenReturn(request);
         HttpServletRequest result = HttpServletTool.getRequest();
@@ -61,15 +49,12 @@ class HttpServletToolTest {
 
     @Test
     void testGetResponseWithNullAttributes() {
-        // 测试当RequestAttributes为null时的情况
         requestContextHolderMock.when(RequestContextHolder::getRequestAttributes).thenReturn(null);
-        // 当RequestAttributes为null时，应该抛出IllegalStateException异常
         assertThrows(IllegalStateException.class, HttpServletTool::getResponse);
     }
 
     @Test
     void testGetResponseWithValidAttributes() {
-        // 测试当RequestAttributes为非null时的情况
         requestContextHolderMock.when(RequestContextHolder::getRequestAttributes).thenReturn(requestAttributes);
         when(requestAttributes.getResponse()).thenReturn(response);
         HttpServletResponse result = HttpServletTool.getResponse();

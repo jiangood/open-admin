@@ -21,12 +21,10 @@ const baseConfigProps = {
 };
 
 export interface HeaderExtraContext {
-    /** 当前激活的顶部一级菜单；侧边菜单模式或移动端为 null（默认顶部菜单模式下通常非 null，使用前请判空） */
     activeTopMenu: { key: string; label: string } | null;
     loginInfo: { id: string; name: string; account: string };
 }
 
-/** 将 App 上下文的 message / modal 实例注入框架，使提示与弹窗跟随 ConfigProvider 主题（含暗色） */
 function AppBridge() {
     const {message, modal} = App.useApp();
     React.useEffect(() => {
@@ -42,13 +40,8 @@ function AppBridge() {
 
 interface LayoutsProps {
     headerExtra?: (context: HeaderExtraContext) => React.ReactNode;
-    /**
-     * headerExtra 是否撑满顶栏剩余空间。
-     * 默认 false = 现有行为：headerExtra 固定在 HeaderRight 左侧。
-     */
     headerExtraStretch?: boolean;
     showOrgSwitcher?: (context: HeaderExtraContext) => boolean;
-    /** 主题颜色覆盖，不传使用框架默认主题 */
     colors?: Partial<ThemeColors>;
 }
 
@@ -80,7 +73,6 @@ export class Layouts extends React.Component<LayoutsProps> {
         this.setState({location});
     };
 
-    /** 处理登录失效事件：直接展示后端 401 响应下发的文案 */
     onLoginExpired = (payload?: LoginExpiredPayload) => {
         this.setState({
             loginExpiredVisible: true,
@@ -92,10 +84,6 @@ export class Layouts extends React.Component<LayoutsProps> {
         this.setState({loginExpiredVisible: false});
     };
 
-    /**
-     * 解析页面登录与布局要求：
-     * 优先使用页面文件导出的 pageMeta；未匹配的路由按目录约定兜底
-     */
     getPageMeta(pathname: string): {requiresAuth: boolean; layout: PageLayout} {
         const meta = matchRoute(pathname)?.meta;
         const isLogin = pathname === LOGIN_PATH;
@@ -106,7 +94,6 @@ export class Layouts extends React.Component<LayoutsProps> {
         return {requiresAuth, layout};
     }
 
-    /** blank 布局页用 pageMeta.title；admin 页由 TabLayout / SinglePageLayout 设置 */
     syncDocumentTitle() {
         const {pathname, search} = this.state.location;
         if (search && new URLSearchParams(search).has('_label')) {
@@ -173,7 +160,6 @@ export class Layouts extends React.Component<LayoutsProps> {
             }));
         });
         this.unsubscribeSiteInfo = EventBus.on('siteInfoChange', () => {
-            // 系统参数保存后，未自定义用户即时跟随新的默认主题/页签模式
             applyServerUiDefaults(GlobalData.getSiteInfo().config);
             refreshDocumentTitle();
         });
@@ -209,9 +195,6 @@ export class Layouts extends React.Component<LayoutsProps> {
         }
     }
 
-    /**
-     * 解析登录失效弹窗文案：优先用后端 401 响应文案，后端未返回 JSON 时用默认文案兜底。
-     */
     resolveLoginExpiredMessage(payload?: LoginExpiredPayload): string {
         return payload?.message || DEFAULT_LOGIN_EXPIRED_MESSAGE;
     }
@@ -221,7 +204,6 @@ export class Layouts extends React.Component<LayoutsProps> {
         const {pathname, search} = location;
         const ready = siteInfoLoaded && loginChecked;
         const {requiresAuth, layout} = this.getPageMeta(pathname);
-        // 免登录页直接渲染；需登录的 blank 布局页登录校验后渲染；admin 页交给后台布局
         const showPageFrame = !requiresAuth || (layout === 'blank' && ready);
 
         return (

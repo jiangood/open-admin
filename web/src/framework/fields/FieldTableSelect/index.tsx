@@ -6,11 +6,8 @@ import {HttpClient} from "../../utils";
 import type {FieldProps} from '../types';
 
 export interface FieldTableSelectProps extends FieldProps<string> {
-    /** 数据加载地址 */
     url: string;
-    /** 表格列配置（操作列由组件自动追加） */
     columns: TableColumnsType<Record<string, unknown>>;
-    /** 占位文本，默认 请搜索选择 */
     placeholder?: string;
 }
 
@@ -19,13 +16,7 @@ interface FieldTableSelectState {
     label: string;
 }
 
-/**
- * 下拉表格
- *
- * 后端参考接口：
- */
 export class FieldTableSelect extends React.Component<FieldTableSelectProps, FieldTableSelectState> {
-
     static readonly defaultProps = {
         placeholder: '请搜索选择',
     };

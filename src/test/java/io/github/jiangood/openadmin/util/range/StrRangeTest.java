@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StrRangeTest {
-
     @Test
     void testConstructorWithNoArgs() {
         StrRange range = new StrRange();
@@ -15,7 +14,6 @@ class StrRangeTest {
 
     @Test
     void testConstructorWithValidString() {
-        // 测试有效的字符串范围（使用 "/" 作为分隔符）
         String rangeStr = "a/z";
         StrRange range = new StrRange(rangeStr);
         assertEquals("a", range.getStart());
@@ -24,7 +22,6 @@ class StrRangeTest {
 
     @Test
     void testConstructorWithEmptyString() {
-        // 测试空字符串
         String emptyStr = "";
         StrRange range = new StrRange(emptyStr);
         assertNull(range.getStart());
@@ -42,20 +39,16 @@ class StrRangeTest {
 
     @Test
     void testInheritedMethods() {
-        // 测试 isEmpty
         StrRange emptyRange = new StrRange();
         assertTrue(emptyRange.isEmpty());
-        
-        // 测试 isSame
+
         StrRange sameRange = new StrRange();
         sameRange.setStart("test");
         sameRange.setEnd("test");
         assertTrue(sameRange.isSame());
-        
-        // 测试非相同值
+
         StrRange differentRange = new StrRange("a/z");
         assertFalse(differentRange.isSame());
         assertFalse(differentRange.isEmpty());
     }
-
 }

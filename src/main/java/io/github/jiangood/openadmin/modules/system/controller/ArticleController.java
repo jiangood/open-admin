@@ -21,7 +21,6 @@ import java.util.List;
 @RequestMapping("admin/article")
 @RequiredArgsConstructor
 public class ArticleController {
-
     private final ArticleService articleService;
 
     @HasPermission("article:read")

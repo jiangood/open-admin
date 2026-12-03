@@ -1,6 +1,5 @@
 package io.github.jiangood.openadmin.util.tree;
 
-
 import cn.hutool.core.collection.CollUtil;
 import io.github.jiangood.openadmin.util.dto.TreeOption;
 
@@ -10,24 +9,14 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/**
- * 树工具类，提供树构建、遍历、查询等静态方法
- */
 public class TreeTool {
     private TreeTool() {
     }
 
-
-    /**
-     * 判断节点是否为叶子
-     */
     public static <E> boolean isLeaf(E node, Function<E, List<E>> getChildren) {
         return node == null || CollUtil.isEmpty(getChildren.apply(node));
     }
 
-    /**
-     * 从平铺列表中获取某个节点的所有子孙节点
-     */
     public static <E> List<E> getAllChildren(List<E> list, String id, Function<E, String> keyFn, Function<E, String> pkeyFn) {
         if (CollUtil.isEmpty(list)) {
             return Collections.emptyList();
@@ -54,9 +43,6 @@ public class TreeTool {
         }
     }
 
-    /**
-     * 从 map 中查找父节点
-     */
     public static <E> E getParent(Map<String, E> map, E node, Function<E, String> pkeyFn) {
         if (node == null) {
             return null;
@@ -65,9 +51,6 @@ public class TreeTool {
         return pid == null ? null : map.get(pid);
     }
 
-    /**
-     * 向上查找匹配 predicate 的祖先节点
-     */
     public static <E> E getParent(Map<String, E> map, E node, Function<E, String> pkeyFn, Predicate<E> predicate) {
         E parent = getParent(map, node, pkeyFn);
         while (parent != null) {
@@ -79,9 +62,6 @@ public class TreeTool {
         return null;
     }
 
-    /**
-     * 从树构建层级 Map（根节点 level = 1）
-     */
     public static <E> Map<String, Integer> buildLevelMap(List<E> tree, Function<E, String> keyFn, Function<E, List<E>> getChildren) {
         Map<String, Integer> levelMap = new HashMap<>();
         if (CollUtil.isEmpty(tree)) {
@@ -125,15 +105,6 @@ public class TreeTool {
         return map;
     }
 
-    /**
-     * 构造树
-     *
-     * @param list
-     * @param keyFn
-     * @param pkeyFn
-     * @param <E>
-     * @return
-     */
     public static <E> List<E> buildTree(List<E> list, Function<E, String> keyFn, Function<E, String> pkeyFn, Function<E, List<E>> getChildren, BiConsumer<E, List<E>> setChildren) {
         Map<String, E> keyMap = new HashMap<>();
         for (E e : list) {
@@ -151,7 +122,7 @@ public class TreeTool {
                 continue;
             }
 
-            List<E> parentChildren = getChildren.apply(parent); // 父节点的children字段
+            List<E> parentChildren = getChildren.apply(parent);
             if (parentChildren == null) {
                 parentChildren = new ArrayList<>();
                 setChildren.accept(parent, parentChildren);
@@ -163,7 +134,6 @@ public class TreeTool {
         return tree;
     }
 
-
     public static <E> void cleanEmptyChildren(List<E> list, Function<E, List<E>> getChildren, BiConsumer<E, List<E>> setChildrenFn) {
         walk(list, getChildren, e -> {
             List<E> children = getChildren.apply(e);
@@ -173,12 +143,6 @@ public class TreeTool {
         });
     }
 
-
-    /**
-     * 递归树并处理子树下的节点
-     *
-     * @param consumer 节点处理器
-     */
     public static <E> void walk(List<E> list, Function<E, List<E>> getChildren, Consumer<E> consumer) {
         if (CollUtil.isEmpty(list)) {
             return;
@@ -190,12 +154,6 @@ public class TreeTool {
         }
     }
 
-
-    /**
-     * 递归树并处理子树下的节点
-     *
-     * @param consumer 节点处理器, 两个参数，分别是节点，节点的父节点
-     */
     public static <E> void walk(List<E> list, Function<E, List<E>> getChildren, BiConsumer<E, E> consumer) {
         walk(null, list, getChildren, consumer);
     }
@@ -211,12 +169,6 @@ public class TreeTool {
         }
     }
 
-    /**
-     * 获取一棵树的叶子
-     *
-     * @param <E>
-     * @return
-     */
     public static <E> List<E> getLeafs(List<E> list, Function<E, List<E>> getChildren) {
         List<E> result = new ArrayList<>();
         walk(list, getChildren, e -> {
@@ -230,21 +182,12 @@ public class TreeTool {
         return result;
     }
 
-
     public static <E> List<E> treeToList(List<E> tree, Function<E, List<E>> getChildren) {
         List<E> list = new ArrayList<>();
         walk(tree, getChildren, e -> list.add(e));
         return list;
     }
 
-
-    /**
-     * 获取节点的父节点列表
-     *
-     * @param <E>
-     * @param list 注意不是树，而是列表
-     * @return 从根节点到父节点的顺序
-     */
     public static <E> List<String> getPids(String nodeId, List<E> list, Function<E, String> keyFn, Function<E, String> pkeyFn) {
         Map<String, E> idMap = new HashMap<>();
         for (E e : list) {
@@ -265,10 +208,8 @@ public class TreeTool {
             parent = idMap.get(pid);
         }
 
-        // 反转列表，使根节点在前
         Collections.reverse(pids);
         return pids;
-
     }
 
     public static <E> void removeIf(List<E> list, Function<E, List<E>> getChildren, Predicate<? super E> filter) {

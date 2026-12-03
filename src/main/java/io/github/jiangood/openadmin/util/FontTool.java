@@ -6,16 +6,9 @@ import java.awt.*;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * window下优先使用黑体，
- * <p>
- * linux 下优先使用 思源黑体（版权问题）， https://github.com/adobe-fonts/source-han-sans/releases 下载中文简体版，Language打头的那个
- * 也可以命令行安装 sudo yum install google-noto-sans-cjk-ttc-fonts 或者 sudo apt install fonts-noto-cjk
- */
 public class FontTool {
     private FontTool() {
     }
-
 
     private static final String[] PATHS = {
             "C:/Windows/Fonts/simhei.ttf",
@@ -49,7 +42,6 @@ public class FontTool {
         return null;
     }
 
-
     public static Set<String> getAllFontName() {
         Font[] allFonts = GraphicsEnvironment
                 .getLocalGraphicsEnvironment()
@@ -58,11 +50,8 @@ public class FontTool {
         Set<String> names = new HashSet<>();
 
         for (Font font : allFonts) {
-
             names.add(font.getName());
-
         }
         return names;
     }
-
 }

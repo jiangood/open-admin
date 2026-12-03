@@ -8,7 +8,6 @@ import java.util.Map;
 @Getter
 @Setter
 public class Field {
-
     String label;
     String name;
 
@@ -21,6 +20,4 @@ public class Field {
     String valueType;
 
     Map<String, Object> componentProps;
-
-
 }

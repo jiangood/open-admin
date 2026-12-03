@@ -28,22 +28,13 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * 在线用户查询与强制下线。
- */
 @Service
 @RequiredArgsConstructor
 public class OnlineUserService {
-
     private final OnlineUserRegistry onlineUserRegistry;
     private final SessionRegistry sessionRegistry;
     private final SysLogService sysLogService;
 
-    /**
-     * 内存分页。在线会话数量很小，直接在内存中过滤与分页即可。
-     *
-     * @param keyword 账号 / 姓名 / IP 模糊搜索
-     */
     public Page<OnlineUser> page(String keyword, Pageable pageable) {
         String kw = CharSequenceUtil.trim(keyword);
         String currentSessionId = currentSessionId();
@@ -73,16 +64,10 @@ public class OnlineUserService {
         return result;
     }
 
-    /**
-     * 当前账号的全部活动会话（个人中心「登录设备」）。仅返回指定用户的记录。
-     */
     public List<OnlineUser> listByUser(String userId) {
         return listByUser(userId, currentSessionId());
     }
 
-    /**
-     * 登录页自助清理会话用：当前请求尚未登录，不能把任何会话标记为“当前会话”。
-     */
     public List<OnlineUser> listByUserForCleanup(String userId) {
         return listByUser(userId, null);
     }
@@ -106,16 +91,10 @@ public class OnlineUserService {
         return active;
     }
 
-    /**
-     * 按对外会话 id 查找在线用户，找不到返回 null。
-     */
     public OnlineUser findById(String id) {
         return onlineUserRegistry.findById(id);
     }
 
-    /**
-     * 强制下线：标记会话过期，用户下一次请求会收到 401 并提示重新登录。
-     */
     public void kick(String id) {
         OnlineUser target = onlineUserRegistry.findById(id);
         Assert.notNull(target, "该用户已下线");
@@ -126,9 +105,6 @@ public class OnlineUserService {
         expire(target);
     }
 
-    /**
-     * 个人中心下线自己的其他设备：只能操作当前账号的会话，且不能下线当前会话。
-     */
     public void kickOwn(String id, String userId) {
         OnlineUser target = onlineUserRegistry.findById(id);
         Assert.notNull(target, AuthErrorCode.SESSION_ALREADY_OFFLINE.getMessage());
@@ -140,10 +116,6 @@ public class OnlineUserService {
         expire(target);
     }
 
-    /**
-     * 登录页自助清理会话用：只按会话归属校验，不依赖“当前登录会话”。
-     * 调用方必须先验证短时清理票据。
-     */
     public void kickForUser(String id, String userId) {
         OnlineUser target = onlineUserRegistry.findById(id);
         if (target == null) {
@@ -164,9 +136,6 @@ public class OnlineUserService {
         onlineUserRegistry.remove(target.getSessionId());
     }
 
-    /**
-     * 校验会话仍然有效；已销毁或已过期的会话顺带从内存登记表移除。
-     */
     private SessionInformation activeInformation(OnlineUser item) {
         SessionInformation information = sessionRegistry.getSessionInformation(item.getSessionId());
         if (information == null || information.isExpired()) {
@@ -192,11 +161,6 @@ public class OnlineUserService {
         return value != null && value.toLowerCase().contains(keyword);
     }
 
-    /**
-     * 为当前页的在线用户补充「最近操作」：按用户 + IP 批量取操作日志的最新一条，避免逐行查库。
-     * <p>
-     * 必须同时匹配 userId 与 ip：同一账号可能从多个 IP 登录，只显示当前会话 IP 下的操作。
-     */
     private void fillLastOperation(List<OnlineUser> rows) {
         if (rows.isEmpty()) {
             return;
@@ -250,5 +214,4 @@ public class OnlineUserService {
         HttpSession session = request.getSession(false);
         return session == null ? null : session.getId();
     }
-
 }

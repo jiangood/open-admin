@@ -40,35 +40,28 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-
 @RestController
 @RequestMapping("admin/sys-user")
 @RequiredArgsConstructor
 public class SysUserController {
-
     private final SysUserService sysUserService;
 
-
     private final SysOrgService sysOrgService;
-
 
     @HasPermission("sys-user:read")
     @GetMapping("page")
     public AjaxResult page(String orgId, String roleId, String name, String account, String phone, Boolean enabled,
                            @PageableDefault(sort = "updateTime", direction = Sort.Direction.DESC) Pageable pageable) {
-
         Page<UserVO> page = sysUserService.getAll(orgId, roleId, name, account, phone, enabled, pageable);
 
         return AjaxResult.ok().data(page);
     }
-
 
     @HasPermission("sys-user:read")
     @GetMapping("by-ids")
     public AjaxResult listByIds(@RequestParam(value = "ids", required = false) List<String> ids) {
         return AjaxResult.ok().data(sysUserService.findVOByIds(ids));
     }
-
 
     @Log(value = "用户-创建", detail = "新增用户「${#input.name}（${#input.account}）」")
     @HasPermission("sys-user:create")
@@ -104,10 +97,6 @@ public class SysUserController {
         return AjaxResult.ok().msg("删除用户成功");
     }
 
-
-    /**
-     * 检查密码强度
-     */
     @GetMapping("pwd-strength")
     public AjaxResult pwdStrength(String password) {
         if (CharSequenceUtil.isEmpty(password)) {
@@ -129,7 +118,6 @@ public class SysUserController {
         return AjaxResult.ok().data(level);
     }
 
-
     @Log("用户-重置密码")
     @HasPermission("sys-user:reset-password")
     @PostMapping("reset-pwd")
@@ -144,7 +132,6 @@ public class SysUserController {
         return AjaxResult.ok().msg("重置成功");
     }
 
-
     @GetMapping("options")
     public AjaxResult options(DropdownReq dropdownRequest) {
         String searchText = dropdownRequest.getSearchText();
@@ -154,18 +141,15 @@ public class SysUserController {
             query.like("name", "%" + searchText.trim() + "%");
         }
 
-        // 权限过滤
         Collection<String> orgIds = LoginTool.getOrgPermissions();
         if (CollUtil.isNotEmpty(orgIds)) {
             query.or(
                     Spec.<SysUser>of().in(SysUser.Fields.unitId, orgIds),
                     Spec.<SysUser>of().in(SysUser.Fields.orgId, orgIds)
             );
-
         }
 
         Page<SysUser> page = sysUserService.findAll(query, PageRequest.of(0, 200));
-
 
         Map<String, SysOrg> dict = sysOrgService.dict();
         List<Option> options = Option.convertList(page.getContent(), BaseEntity::getId, t -> {
@@ -173,21 +157,15 @@ public class SysUserController {
                 SysOrg sysOrg = dict.get(t.getOrgId());
                 if (sysOrg != null) {
                     return t.getName() + " (" + sysOrg.getName() + ")";
-
                 }
             }
 
             return t.getName();
         });
 
-
         return AjaxResult.ok().data(options);
     }
 
-
-    /**
-     * 拥有数据
-     */
     @HasPermission("sys-user:grant-permission")
     @GetMapping("get-perm-info")
     public AjaxResult getPermInfo(String id) {
@@ -195,10 +173,6 @@ public class SysUserController {
         return AjaxResult.ok().data(permInfo);
     }
 
-
-    /**
-     * 授权数据
-     */
     @Log("用户-授权数据")
     @HasPermission("sys-user:grant-permission")
     @PostMapping("grant-perm")
@@ -210,10 +184,6 @@ public class SysUserController {
         return AjaxResult.ok().msg("授权成功");
     }
 
-    /**
-     * 用户树
-     * 机构刷下面增加用户节点
-     */
     @GetMapping("tree")
     public AjaxResult tree() {
         List<SysOrg> orgList = sysOrgService.findByLoginUserEnabled();
@@ -231,6 +201,4 @@ public class SysUserController {
         List<TreeOption> tree = TreeTool.buildTree(allOptions);
         return AjaxResult.ok().data(tree);
     }
-
-
 }

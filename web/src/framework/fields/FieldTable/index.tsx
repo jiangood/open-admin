@@ -4,27 +4,16 @@ import {DeleteOutlined, PlusOutlined} from "@ant-design/icons";
 import type {FieldProps} from '../types';
 import './styles.less'
 
-/**
- * 可编辑表格的列配置。
- * render 返回的组件元素会被注入 value / onChange，用于编辑单元格。
- */
 export interface FieldTableColumn {
-    /** 列标题 */
     title?: React.ReactNode;
-    /** 字段名 */
     dataIndex?: string;
-    /** 列宽 */
     width?: number | string;
-    /** 自定义渲染（返回的组件会被注入 value/onChange） */
     render?: (value: unknown, record: Record<string, unknown>, index: number) => React.ReactElement;
-    /** 其余 antd Table 列属性 */
     [key: string]: unknown;
 }
 
 export interface FieldTableProps extends FieldProps<Record<string, unknown>[]> {
-    /** 列配置（操作列由组件自动追加） */
     columns: FieldTableColumn[];
-    /** 容器样式 */
     style?: React.CSSProperties;
 }
 
@@ -32,11 +21,7 @@ interface FieldTableState {
     dataSource: Record<string, unknown>[];
 }
 
-/**
- * 可编辑表格
- */
 export class FieldTable extends React.Component<FieldTableProps, FieldTableState> {
-
     columns: FieldTableColumn[] = [];
 
     constructor(props: FieldTableProps) {
@@ -77,7 +62,6 @@ export class FieldTable extends React.Component<FieldTableProps, FieldTableState
         this.state = {
             dataSource: this.props.value || []
         };
-
     }
 
     state = {
@@ -129,7 +113,6 @@ export class FieldTable extends React.Component<FieldTableProps, FieldTableState
             >
 
             </Table>
-
 
         </div>;
     }

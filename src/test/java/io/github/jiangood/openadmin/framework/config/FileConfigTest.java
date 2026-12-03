@@ -7,11 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
-/**
- * 文件存储配置分发测试：验证 FileConfig 根据 store-type 选择正确的 FileOperator 实现。
- */
 class FileConfigTest {
-
     @Test
     void shouldCreateLocalOperatorByDefault() {
         SystemProperties sp = new SystemProperties();

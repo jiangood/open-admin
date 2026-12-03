@@ -2,14 +2,7 @@ package io.github.jiangood.openadmin.modules.mail;
 
 import java.io.File;
 
-/**
- * 邮件内联图片：CID + 文件或字节数组二选一。
- *
- * <p>HTML 正文里用 {@code <img src="cid:cid">} 引用，客户端会直接显示图片而不是作为附件。
- * {@code cid} 可以写成 {@code logo}、{@code cid:logo} 或 {@code <logo>}，框架会统一成 {@code logo}。</p>
- */
 public record MailInline(String cid, File file, byte[] bytes, String contentType) {
-
     public MailInline {
         cid = normalizeCid(cid);
     }

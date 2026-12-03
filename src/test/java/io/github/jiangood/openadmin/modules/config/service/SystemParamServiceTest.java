@@ -21,7 +21,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class SystemParamServiceTest {
-
     @BeforeEach
     void setUp() {
         // 避免单测触发真实公网查询；外网 IP 缓存为静态字段，需在用例间清理
@@ -58,7 +57,6 @@ class SystemParamServiceTest {
 
         assertEquals("sys.start-time", items.get(0).key());
         assertEquals("运行时长", items.get(0).label());
-        // 只显示运行时长，不再拼接启动时刻
         String uptime = valueOf(items, "sys.start-time");
         assertFalse(uptime.isBlank());
         assertFalse(uptime.contains("-"));
@@ -110,7 +108,6 @@ class SystemParamServiceTest {
 
         List<SystemParamView> items = new SystemParamService(new SystemProperties(), new MockEnvironment(), provider(dataSource)).items();
 
-        // 运行时状态排在最前，页面据此分组并定时刷新
         assertEquals("sys.start-time", items.get(0).key());
         assertEquals(SystemParamView.GROUP_RUNTIME, items.get(0).group());
         assertEquals(SystemParamView.GROUP_RUNTIME, groupOf(items, "sys.network.ipv4"));

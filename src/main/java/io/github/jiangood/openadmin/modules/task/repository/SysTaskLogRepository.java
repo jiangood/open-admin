@@ -8,7 +8,5 @@ import java.util.Optional;
 
 @Repository
 public interface SysTaskLogRepository extends BaseRepository<SysTaskLog, String> {
-
     Optional<SysTaskLog> findByLogId(String logId);
-
 }

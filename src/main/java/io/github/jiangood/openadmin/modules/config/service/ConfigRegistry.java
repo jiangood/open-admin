@@ -19,15 +19,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * 汇总所有 {@link ConfigProvider} 声明的配置项，并做启动期校验。
- *
- * <p>重复 key、非法 key、敏感项同时公开等声明错误会直接让应用启动失败，
- * 避免运行到一半才发现配置不可用。</p>
- */
 @Component
 public class ConfigRegistry {
-
     private static final Pattern KEY_PATTERN = Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$");
     private static final Pattern TIME_PATTERN = Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
 
@@ -114,9 +107,6 @@ public class ConfigRegistry {
                 .toList();
     }
 
-    /**
-     * 已下线的配置键，启动时用于清理 {@code sys_config} 残留行
-     */
     public List<String> deprecatedKeys() {
         return deprecatedKeys;
     }
@@ -160,7 +150,6 @@ public class ConfigRegistry {
             if (!dynamic && spec.options().isEmpty()) {
                 throw new IllegalStateException("下拉配置项 " + spec.key() + " 必须声明 options");
             }
-            // 动态选项启动期不求值，无法也不应校验默认值是否在选项中
             if (!dynamic && spec.defaultValue() != null && !containsOption(spec, String.valueOf(spec.defaultValue()))) {
                 throw new IllegalStateException("配置项 " + spec.key() + " 的默认值不在 options 中");
             }

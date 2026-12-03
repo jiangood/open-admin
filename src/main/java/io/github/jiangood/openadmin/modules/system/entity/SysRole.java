@@ -13,7 +13,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-
 @Remark("系统角色")
 @Entity
 @Table(name = "sys_role")
@@ -21,7 +20,6 @@ import java.util.Set;
 @Setter
 @FieldNameConstants
 public class SysRole extends BaseEntity {
-
     @JsonIgnore
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "sys_user_role",
@@ -52,13 +50,11 @@ public class SysRole extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private List<String> menus;
 
-
     public SysRole(String id) {
         this.setId(id);
     }
 
     public SysRole() {
-
     }
 
     @Transient

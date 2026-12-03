@@ -7,12 +7,7 @@ import java.util.List;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * TreeTool工具类的单元测试
- */
 class TreeToolTest {
-
-    // 测试用的树节点类
     static class TestNode {
         private String id;
         private String parentId;
@@ -42,7 +37,6 @@ class TreeToolTest {
 
     @Test
     void testBuildTree() {
-        // 构建测试数据
         List<TreeOption> options = new ArrayList<>();
         TreeOption option1 = new TreeOption();
         option1.setKey("1");
@@ -59,7 +53,6 @@ class TreeToolTest {
         option3.setParentKey("1");
         options.add(option3);
 
-        // 测试构建树
         List<TreeOption> tree = TreeTool.buildTree(options);
         assertNotNull(tree);
         assertEquals(1, tree.size());
@@ -71,7 +64,6 @@ class TreeToolTest {
 
     @Test
     void testTreeToMap() {
-        // 构建测试数据
         List<TreeOption> options = new ArrayList<>();
         TreeOption option1 = new TreeOption();
         option1.setKey("1");
@@ -83,10 +75,8 @@ class TreeToolTest {
         option2.setParentKey("1");
         options.add(option2);
 
-        // 构建树
         List<TreeOption> tree = TreeTool.buildTree(options);
 
-        // 测试树转Map
         Map<String, TreeOption> map = TreeTool.treeToMap(tree);
         assertNotNull(map);
         assertEquals(2, map.size());
@@ -96,7 +86,6 @@ class TreeToolTest {
 
     @Test
     void testTreeToMapWithCustomFunctions() {
-        // 构建测试数据
         List<TestNode> nodes = new ArrayList<>();
         TestNode node1 = new TestNode("1", null);
         nodes.add(node1);
@@ -104,10 +93,8 @@ class TreeToolTest {
         TestNode node2 = new TestNode("2", "1");
         nodes.add(node2);
 
-        // 构建树
         List<TestNode> tree = TreeTool.buildTree(nodes, TestNode::getId, TestNode::getParentId, TestNode::getChildren, TestNode::setChildren);
 
-        // 测试树转Map
         Map<String, TestNode> map = TreeTool.treeToMap(tree, TestNode::getId, TestNode::getChildren);
         assertNotNull(map);
         assertEquals(2, map.size());
@@ -117,7 +104,6 @@ class TreeToolTest {
 
     @Test
     void testCleanEmptyChildren() {
-        // 构建测试数据
         List<TestNode> nodes = new ArrayList<>();
         TestNode node1 = new TestNode("1", null);
         nodes.add(node1);
@@ -125,23 +111,18 @@ class TreeToolTest {
         TestNode node2 = new TestNode("2", "1");
         nodes.add(node2);
 
-        // 构建树
         List<TestNode> tree = TreeTool.buildTree(nodes, TestNode::getId, TestNode::getParentId, TestNode::getChildren, TestNode::setChildren);
 
-        // 确保子节点列表存在
         assertNotNull(tree.get(0).getChildren());
 
-        // 测试清理空的子节点列表
         TreeTool.cleanEmptyChildren(tree, TestNode::getChildren, TestNode::setChildren);
 
-        // 验证清理结果
         assertNotNull(tree.get(0).getChildren());
         assertNull(tree.get(0).getChildren().get(0).getChildren());
     }
 
     @Test
     void testWalk() {
-        // 构建测试数据
         List<TestNode> nodes = new ArrayList<>();
         TestNode node1 = new TestNode("1", null);
         nodes.add(node1);
@@ -152,10 +133,8 @@ class TreeToolTest {
         TestNode node3 = new TestNode("3", "2");
         nodes.add(node3);
 
-        // 构建树
         List<TestNode> tree = TreeTool.buildTree(nodes, TestNode::getId, TestNode::getParentId, TestNode::getChildren, TestNode::setChildren);
 
-        // 测试遍历树
         List<String> traversalResult = new ArrayList<>();
         TreeTool.walk(tree, TestNode::getChildren, node -> traversalResult.add(node.getId()));
 
@@ -168,7 +147,6 @@ class TreeToolTest {
 
     @Test
     void testWalkWithParent() {
-        // 构建测试数据
         List<TestNode> nodes = new ArrayList<>();
         TestNode node1 = new TestNode("1", null);
         nodes.add(node1);
@@ -176,10 +154,8 @@ class TreeToolTest {
         TestNode node2 = new TestNode("2", "1");
         nodes.add(node2);
 
-        // 构建树
         List<TestNode> tree = TreeTool.buildTree(nodes, TestNode::getId, TestNode::getParentId, TestNode::getChildren, TestNode::setChildren);
 
-        // 测试带父节点的遍历
         List<String> traversalResult = new ArrayList<>();
         TreeTool.walk(tree, TestNode::getChildren, (node, parent) -> {
             if (parent != null) {
@@ -197,7 +173,6 @@ class TreeToolTest {
 
     @Test
     void testGetLeafs() {
-        // 构建测试数据
         List<TestNode> nodes = new ArrayList<>();
         TestNode node1 = new TestNode("1", null);
         nodes.add(node1);
@@ -211,10 +186,8 @@ class TreeToolTest {
         TestNode node4 = new TestNode("4", "2");
         nodes.add(node4);
 
-        // 构建树
         List<TestNode> tree = TreeTool.buildTree(nodes, TestNode::getId, TestNode::getParentId, TestNode::getChildren, TestNode::setChildren);
 
-        // 测试获取叶子节点
         List<TestNode> leafs = TreeTool.getLeafs(tree, TestNode::getChildren);
         assertNotNull(leafs);
         assertEquals(2, leafs.size());
@@ -224,7 +197,6 @@ class TreeToolTest {
 
     @Test
     void testTreeToList() {
-        // 构建测试数据
         List<TestNode> nodes = new ArrayList<>();
         TestNode node1 = new TestNode("1", null);
         nodes.add(node1);
@@ -232,10 +204,8 @@ class TreeToolTest {
         TestNode node2 = new TestNode("2", "1");
         nodes.add(node2);
 
-        // 构建树
         List<TestNode> tree = TreeTool.buildTree(nodes, TestNode::getId, TestNode::getParentId, TestNode::getChildren, TestNode::setChildren);
 
-        // 测试树转列表
         List<TestNode> list = TreeTool.treeToList(tree, TestNode::getChildren);
         assertNotNull(list);
         assertEquals(2, list.size());
@@ -245,13 +215,11 @@ class TreeToolTest {
 
     @Test
     void testGetPids() {
-        // 构建测试数据
         List<TestNode> nodes = new ArrayList<>();
         nodes.add(new TestNode("1", null));
         nodes.add(new TestNode("2", "1"));
         nodes.add(new TestNode("3", "2"));
 
-        // 测试获取父节点ID列表
         List<String> pids = TreeTool.getPids("3", nodes, TestNode::getId, TestNode::getParentId);
         assertNotNull(pids);
         assertEquals(2, pids.size());
@@ -274,7 +242,6 @@ class TreeToolTest {
 
     @Test
     void testRemoveIf() {
-        // 构建测试数据
         List<TestNode> nodes = new ArrayList<>();
         TestNode node1 = new TestNode("1", null);
         nodes.add(node1);
@@ -285,10 +252,8 @@ class TreeToolTest {
         TestNode node3 = new TestNode("3", "1");
         nodes.add(node3);
 
-        // 构建树
         List<TestNode> tree = TreeTool.buildTree(nodes, TestNode::getId, TestNode::getParentId, TestNode::getChildren, TestNode::setChildren);
 
-        // 测试移除节点
         TreeTool.removeIf(tree, TestNode::getChildren, node -> "2".equals(node.getId()));
 
         assertNotNull(tree);

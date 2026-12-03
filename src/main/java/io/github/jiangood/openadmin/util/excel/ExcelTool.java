@@ -22,21 +22,15 @@ import java.lang.reflect.Field;
 import java.util.*;
 import java.util.function.Consumer;
 
-/***
- * excel 导入导出
- * 推荐构造单独的 bean用于导入导出
- */
 public class ExcelTool {
     private ExcelTool() {
     }
 
-
     public static <T> List<T> importExcel(Class<T> cls, InputStream is) throws IOException, ReflectiveOperationException {
         try (XSSFWorkbook wb = new XSSFWorkbook(is)) {
-
             XSSFSheet sheet = wb.getSheetAt(0);
 
-            removeEmptyRows(sheet);         // 删除空行
+            removeEmptyRows(sheet);
 
             Map<String, String> labelField = buildLabelFieldMap(cls);
             Map<Integer, String> indexField = buildIndexFieldMap(sheet.getRow(0), labelField);
@@ -44,7 +38,7 @@ public class ExcelTool {
             List<T> list = new ArrayList<>(sheet.getLastRowNum() + 1);
             for (Row row : sheet) {
                 if (row.getRowNum() == 0) {
-                    continue; // 忽略表头
+                    continue;
                 }
                 T t = cls.getConstructor().newInstance();
                 list.add(t);
@@ -59,7 +53,7 @@ public class ExcelTool {
         for (Field field : FieldUtils.getAllFields(cls)) {
             ExcelColumn ann = field.getAnnotation(ExcelColumn.class);
             if (ann != null) {
-                labelField.put(ann.value(), field.getName()); //  eg 年龄，age
+                labelField.put(ann.value(), field.getName());
             }
         }
         return labelField;
@@ -103,7 +97,6 @@ public class ExcelTool {
 
             writeHeaderRow(sheet, fieldList);
 
-            // 表体
             for (int i = 0; i < list.size(); i++) {
                 int rowIndex = i + 1;
                 XSSFRow row = sheet.createRow(rowIndex);
@@ -145,12 +138,6 @@ public class ExcelTool {
         }
     }
 
-
-    /**
-     * 获取单元格中租后一列的index ,  包含合并单元格
-     *
-     * @param sheet
-     */
     public static int getMaxCol(XSSFSheet sheet) {
         Iterator<Row> iterator = sheet.rowIterator();
 
@@ -173,7 +160,6 @@ public class ExcelTool {
             }
         }
 
-
         return max;
     }
 
@@ -188,10 +174,8 @@ public class ExcelTool {
             }
         }
 
-
         return max;
     }
-
 
     public static void forEachCell(XSSFSheet sheet, Consumer<XSSFCell> fn) {
         Iterator<Row> rowIterator = sheet.rowIterator();
@@ -218,14 +202,6 @@ public class ExcelTool {
         return null;
     }
 
-
-    /**
-     * 根据表元的列名转换为列号
-     *
-     * @param coords 列名, 从A开始
-     * @return A1-》0; B1-》1...AA1-》26
-     * @since 4.1.20
-     */
     public static int coordsToColIndex(String coords) {
         int length = coords.length();
         char c;
@@ -233,20 +209,18 @@ public class ExcelTool {
         for (int i = 0; i < length; i++) {
             c = Character.toUpperCase(coords.charAt(i));
             if (Character.isDigit(c)) {
-                break;// 确定指定的char值是否为数字
+                break;
             }
             index = (index + 1) * 26 + c - 'A';
         }
         return index;
     }
 
-
     public static int coordsToRowIndex(String coords) {
         String index = coords.replaceAll("[A-Z]", "");
         return Integer.parseInt(index) - 1;
     }
 
-    // copy hutool
     public static String indexToColName(int index) {
         if (index < 0) {
             return null;
@@ -263,12 +237,10 @@ public class ExcelTool {
         return colName.reverse().toString();
     }
 
-
     public static String indexToCoords(int row, int col) {
         String colName = indexToColName(col);
         return colName + (row + 1);
     }
-
 
     public static Object getCellValue(XSSFCell cell) {
         if (cell == null) {
@@ -303,11 +275,9 @@ public class ExcelTool {
         throw new IllegalStateException("Excel格式错误" + cellType);
     }
 
-
     public static int getColWidth(XSSFSheet sheet, int i) {
         return poiWidthToPixels(sheet.getColumnWidth(i));
     }
-
 
     public static int poiWidthToPixels(final double widthUnits) {
         if (widthUnits <= 256) {
@@ -317,20 +287,12 @@ public class ExcelTool {
         }
     }
 
-
     public static Integer getRowHeight(Row row) {
-        //  高度 转px, poi:twips excel: pt
-
-        //  1pt = 20twips
-        //   1px = 0.75pt
-        //  1px = 15twips
-
         if (row == null) {
             return null;
         }
 
         short h = row.getHeight();
-
 
         return h / 15;
     }
@@ -343,9 +305,7 @@ public class ExcelTool {
         if (rowIndex == lastRowNum) {
             Row removingRow = sheet.getRow(rowIndex);
             if (removingRow != null) {
-
-
-                sheet.removeRow(removingRow);  // does not always work
+                sheet.removeRow(removingRow);
             }
         }
     }
@@ -367,7 +327,6 @@ public class ExcelTool {
         });
 
         return coordsList;
-
     }
 
     public static void setValue(XSSFSheet sheet, String coords, Object value) {
@@ -384,14 +343,12 @@ public class ExcelTool {
         setCellMerged(sheet, startCoords, endCoords);
     }
 
-
     public static void setValue(XSSFSheet sheet, int rowIndex, int colIndex, Object value) {
         XSSFRow row = sheet.getRow(rowIndex);
         if (row == null) {
             row = sheet.createRow(rowIndex);
         }
         XSSFCell cell = row.getCell(colIndex, Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
-
 
         setValue(cell, value);
     }
@@ -403,12 +360,10 @@ public class ExcelTool {
         }
         XSSFCell cell = row.getCell(colIndex, Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
 
-
         setValue(cell, value);
 
         setCellMerged(sheet, rowIndex, lastRowIndex, colIndex, lastColIndex);
     }
-
 
     public static void setValue(XSSFCell cell, Object value) {
         if (value == null) {
@@ -423,15 +378,11 @@ public class ExcelTool {
             } else {
                 cell.setCellValue(Double.parseDouble(value.toString()));
             }
-
-
         } else {
             cell.setCellValue(value.toString());
         }
-
     }
 
-    // 单元格合并
     public static void setCellMerged(XSSFSheet sheet, String leftTop, String rightBottom) {
         int leftTopRow = coordsToRowIndex(leftTop);
         int leftTopCol = coordsToColIndex(leftTop);
@@ -440,19 +391,11 @@ public class ExcelTool {
         sheet.addMergedRegion(new CellRangeAddress(leftTopRow, rightBottomRow, leftTopCol, rightBottomCol));
     }
 
-    // 单元格合并
     public static void setCellMerged(XSSFSheet sheet, int firstRow, int lastRow, int firstCol, int lastCol) {
-
         sheet.addMergedRegion(new CellRangeAddress(firstRow, lastRow, firstCol, lastCol));
     }
 
-    /**
-     * 删除空行
-     *
-     * @param sheet
-     */
     public static void removeEmptyRows(Sheet sheet) {
-        // 删除空行
         List<Row> emptyRows = new ArrayList<>();
         for (Row row : sheet) {
             boolean empty = isEmpty(row);
@@ -464,15 +407,8 @@ public class ExcelTool {
         for (Row row : emptyRows) {
             sheet.removeRow(row);
         }
-
-
     }
 
-    /**
-     * 判断一行是否有值
-     *
-     * @param row
-     */
     public static boolean isEmpty(Row row) {
         for (Cell cell : row) {
             if (cell == null) {
@@ -491,7 +427,6 @@ public class ExcelTool {
                     }
                 }
                 case _NONE, BLANK, ERROR -> {
-                    // 空值单元格继续扫描
                 }
             }
         }

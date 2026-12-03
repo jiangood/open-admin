@@ -4,13 +4,9 @@ import React from 'react';
 import type {FieldProps} from '../types';
 
 export interface FieldPercentProps extends Omit<InputNumberProps, 'value' | 'onChange'>, FieldProps<number> {
-    /** 小数位数，默认 2 */
     precision?: number;
 }
 
-/**
- * 数字的百分数输入框
- */
 export class FieldPercent extends React.Component<FieldPercentProps> {
     static readonly defaultProps = {
         precision: 2,

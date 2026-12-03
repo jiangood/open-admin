@@ -28,11 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 登录页自助清理会话接口：票据校验与账号归属校验。
- */
 class AuthControllerLoginSessionCleanupTest {
-
     private static final String UA = "JUnit Browser";
     private static final String OTHER_UA = "Other Browser";
 
@@ -141,9 +137,6 @@ class AuthControllerLoginSessionCleanupTest {
         return request;
     }
 
-    /**
-     * 票据与客户端绑定，这里按接口同样的规则计算 clientKey。
-     */
     private String ticketFor(String userId, MockHttpServletRequest request) {
         String clientKey = IpTool.getIp(request) + "|" + request.getHeader("User-Agent");
         return tickets.create(userId, "admin", clientKey);

@@ -14,7 +14,6 @@ interface RoleTreeState {
 }
 
 export class RoleTree extends React.Component<RoleTreeProps, RoleTreeState> {
-
     state = {
         treeDataLoading: true,
         treeData: [],
@@ -26,7 +25,6 @@ export class RoleTree extends React.Component<RoleTreeProps, RoleTreeState> {
             this.setState({treeData: tree.data, treeDataLoading: false})
         }).catch(() => {
             // 失败时结束 loading 并置空（组件会显示空状态提示），避免一直停留在骨架屏；
-            // 401 由 HttpClient 广播 loginExpired（全局弹窗提示），其余错误仍按 autoShowErrorMessage 自动弹错
             this.setState({treeData: [], treeDataLoading: false})
         })
     }

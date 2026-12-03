@@ -17,24 +17,14 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * 后台任务记录：任务开始时落库（status=RUNNING），结束时补全结果。
- */
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class SysTaskLogService extends BaseService<SysTaskLog> {
-
-    /**
-     * 失败原因过长时截断，避免超出列长度导致记录写不进去。
-     */
     private static final int MAX_ERROR_LENGTH = 1000;
 
     private final SysTaskLogRepository taskLogRepository;
 
-    /**
-     * 当前触发人（登录用户名）；定时任务等非请求线程返回 SYSTEM。
-     */
     public String currentTriggerUser() {
         try {
             LoginUser user = LoginTool.getUser();
@@ -48,9 +38,6 @@ public class SysTaskLogService extends BaseService<SysTaskLog> {
         return taskLogRepository.findByLogId(logId).orElse(null);
     }
 
-    /**
-     * 开始一个任务：先落库 RUNNING 记录。
-     */
     @Transactional
     public SysTaskLog start(String logId, String type, String title, String permission, String triggerUser) {
         SysTaskLog task = new SysTaskLog();
@@ -63,11 +50,6 @@ public class SysTaskLogService extends BaseService<SysTaskLog> {
         return taskLogRepository.saveAndFlush(task);
     }
 
-    /**
-     * 结束一个任务：写入结果与耗时。任务不存在或已结束时不处理。
-     * <p>
-     * 必须先写库再从运行注册表移除：日志 WS/轮询检测到结束后前端刷新列表要能直接拿到终态。
-     */
     @Transactional
     public void finish(String logId, boolean success, String errorMessage) {
         SysTaskLog task = taskLogRepository.findByLogId(logId).orElse(null);
@@ -86,9 +68,6 @@ public class SysTaskLogService extends BaseService<SysTaskLog> {
         taskLogRepository.saveAndFlush(task);
     }
 
-    /**
-     * 更新进度快照 JSON。失败只记 debug：进度展示是锦上添花，不能影响任务本身。
-     */
     @Transactional
     public void progress(String logId, String progressJson) {
         try {
@@ -103,10 +82,6 @@ public class SysTaskLogService extends BaseService<SysTaskLog> {
         }
     }
 
-    /**
-     * 平台重启清扫：进程内正在跑的任务都已消失，把遗留 RUNNING 行标记为失败。
-     * 日志文件还在，用户仍可通过后台任务回看中断前的输出。
-     */
     @Transactional
     public int markInterrupted() {
         List<SysTaskLog> running = findAll(

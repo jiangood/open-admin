@@ -16,14 +16,10 @@ import org.springframework.util.Assert;
 
 import java.util.*;
 
-/**
- * 系统角色service接口实现类
- */
 @Slf4j
 @RequiredArgsConstructor
 @Service
 public class SysRoleService extends BaseService<SysRole> {
-
     private static final String MSG_ROLE_NOT_EXIST = "角色不存在";
 
     private final SysRoleRepository roleRepository;
@@ -34,14 +30,12 @@ public class SysRoleService extends BaseService<SysRole> {
         return roleRepository.findByCode(code);
     }
 
-
     @Override
     @Transactional
     public void deleteById(String id) {
         roleRepository.findById(id).orElseThrow(() -> new IllegalArgumentException(MSG_ROLE_NOT_EXIST));
         roleRepository.deleteById(id);
     }
-
 
     public List<SysRole> findValid() {
         return roleRepository.findAllByEnabled(true);
@@ -76,21 +70,17 @@ public class SysRoleService extends BaseService<SysRole> {
             menuList.addAll(menus);
         }
 
-
         return menuList.stream().distinct().sorted(Comparator.comparing(MenuDefinition::getSeq)).toList();
     }
-
 
     public List<SysUser> findUsers(String roleId) {
         SysRole role = roleRepository.findById(roleId).orElseThrow(() -> new IllegalArgumentException(MSG_ROLE_NOT_EXIST));
         return new ArrayList<>(role.getUsers());
     }
 
-
     public List<SysRole> findAllByCode(Collection<String> roles) {
         return roleRepository.findAllByCodeIn(roles);
     }
-
 
     @Transactional
     public SysRole initDefaultAdmin() {
@@ -124,10 +114,8 @@ public class SysRoleService extends BaseService<SysRole> {
         return role;
     }
 
-
     @Transactional
     public SysRole savePerms(String id, List<String> perms, List<String> menus) {
-        // 菜单的目录也加进来
         List<MenuDefinition> list = sysMenuRepository.findAll();
         List<String> finalMenus = new ArrayList<>();
         for (String menu : menus) {

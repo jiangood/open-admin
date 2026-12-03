@@ -29,7 +29,6 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 @EqualsAndHashCode(of = "id", callSuper = false)
 public abstract class BaseEntity implements Persistable<String>, Serializable {
-
     @Id
     @Column(length = DBConstants.LEN_ID)
     private String id;
@@ -61,5 +60,4 @@ public abstract class BaseEntity implements Persistable<String>, Serializable {
     public boolean isNew() {
         return null == getId();
     }
-
 }

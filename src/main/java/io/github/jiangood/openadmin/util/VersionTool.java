@@ -18,25 +18,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
-/**
- * 纯 Java 获取框架版本与业务项目版本，无需任何配置注入或构建插件支持。
- * <p>
- * 版本来源（按优先级回退）：
- * <ul>
- *   <li>框架版本：框架 jar 内 Maven 自动生成的
- *       {@code META-INF/maven/io.github.jiangood/open-admin/pom.properties}
- *       → MANIFEST 的 {@code Implementation-Version} → 开发模式兜底：从框架 classes
- *       目录向上找 {@code pom.xml}</li>
- *   <li>业务项目版本：主启动类 CodeSource（fat jar 的
- *       {@code BOOT-INF/classes/META-INF/maven/&lt;任意模块&gt;/pom.properties} 或 classes 目录同路径）
- *       → MANIFEST 的 {@code Implementation-Version} → 开发模式兜底：从 classes
- *       目录向上找 {@code pom.xml}</li>
- * </ul>
- * 注意：IDE 直接 run（未执行过 {@code mvn package}）时 classes 目录下没有
- * pom.properties，走 pom.xml 兜底；解析失败返回 null 而非抛异常。
- */
 public final class VersionTool {
-
     private static final String FRAMEWORK_POM_PROPERTIES =
             "META-INF/maven/io.github.jiangood/open-admin/pom.properties";
 
@@ -47,11 +29,6 @@ public final class VersionTool {
     private VersionTool() {
     }
 
-    /**
-     * 框架（open-admin 库）版本。
-     *
-     * @return 版本号，解析失败返回 null
-     */
     public static String getFrameworkVersion() {
         if (frameworkVersion == null) {
             LOCK.lock();
@@ -66,11 +43,6 @@ public final class VersionTool {
         return frameworkVersion;
     }
 
-    /**
-     * 业务项目（宿主应用）版本。
-     *
-     * @return 版本号，解析失败返回 null
-     */
     public static String getApplicationVersion() {
         if (applicationVersion == null) {
             LOCK.lock();
@@ -99,7 +71,6 @@ public final class VersionTool {
     }
 
     private static String resolveApplicationVersion() {
-        // 1) java -jar 启动：sun.java.command 首个 token 即 fat jar 路径，最直接
         String cmd = System.getProperty("sun.java.command");
         if (cmd != null && !cmd.isBlank()) {
             String first = cmd.trim().split("\\s+")[0];
@@ -113,7 +84,6 @@ public final class VersionTool {
                 }
             }
         }
-        // 2) 主类 CodeSource（覆盖 IDE / spring-boot:run / 非常规启动）
         Class<?> mainClass = findMainClass();
         if (mainClass == null) {
             return null;
@@ -124,7 +94,6 @@ public final class VersionTool {
         }
         String url = loc.toString();
         if (url.startsWith("file:")) {
-            // classes 目录（开发模式）或直指 jar 的普通 classpath 运行
             Path path = codeSourceDir(mainClass);
             if (path != null && Files.isDirectory(path)) {
                 return readVersionFromDir(path);
@@ -142,15 +111,9 @@ public final class VersionTool {
         return readVersionFromJar(jarPath, parts.innerPrefix());
     }
 
-    /** CodeSource URL 解析结果：本地 jar 文件部分（含 file:/nested: 前缀）与嵌套条目前缀 */
     private record SourceParts(String filePart, String innerPrefix) {
     }
 
-    /**
-     * 解析 {@code jar:file:/…/app.jar!/BOOT-INF/classes/}（旧版 Boot）、
-     * {@code jar:nested:/…/app.jar/!BOOT-INF/classes/!/}（Boot 3.2+）与
-     * {@code nested:/…} 三种形态；{@code file:} 目录不在范围内。
-     */
     private static SourceParts parseSourceUrl(String url) {
         String rest = url.startsWith("jar:") ? url.substring(4) : url;
         int i = rest.indexOf('!');
@@ -162,7 +125,6 @@ public final class VersionTool {
         return new SourceParts(rest.substring(0, i), j >= 0 ? tail.substring(0, j) : "");
     }
 
-    /** jar:file:/…/ nested:/…/ file:/… 形态的文件部分转本地路径 */
     private static Path toLocalPath(String filePart) {
         try {
             if (filePart.startsWith("nested:")) {
@@ -177,13 +139,6 @@ public final class VersionTool {
         }
     }
 
-    // ---------- 主启动类定位 ----------
-
-    /**
-     * 定位主启动类。优先读 HotSpot 的 sun.java.command（java -jar 时首 token 是
-     * jar 路径，返回 null 由 CodeSource 路径另行处理），兜底取 main 线程栈底
-     * （跳过 Spring Boot loader 帧，适配 fat jar 双 main 线程场景）。
-     */
     private static Class<?> findMainClass() {
         String cmd = System.getProperty("sun.java.command");
         if (cmd != null && !cmd.isBlank()) {
@@ -214,7 +169,6 @@ public final class VersionTool {
         return null;
     }
 
-    /** 启动链路里的无关帧：JDK 内部 / Spring Boot loader / lambda */
     private static boolean isNoiseFrame(String className) {
         return className.startsWith("java.")
                 || className.startsWith("javax.")
@@ -232,7 +186,6 @@ public final class VersionTool {
         }
     }
 
-    /** file: 协议的 CodeSource 转本地目录，其他协议返回 null */
     private static Path codeSourceDir(Class<?> c) {
         URL loc = codeSourceUrl(c);
         if (loc == null || !"file".equals(loc.getProtocol())) {
@@ -245,17 +198,10 @@ public final class VersionTool {
         }
     }
 
-    // ---------- jar / 目录内的版本解析 ----------
-
-    /**
-     * 从 jar 内读取版本。innerPrefix 为嵌套前缀（fat jar 为 {@code BOOT-INF/classes/}）。
-     * 优先 pom.properties，其次外层 MANIFEST 的 Implementation-Version。
-     */
     private static String readVersionFromJar(Path jarPath, String innerPrefix) {
         try (JarFile jar = new JarFile(jarPath.toFile())) {
             String base = innerPrefix.isBlank() ? "" : innerPrefix.endsWith("/") ? innerPrefix : innerPrefix + "/";
             String want = base + "META-INF/maven/";
-            // Spring Boot repackage 会把 META-INF/maven 保留在 fat jar 根部（而非
             // BOOT-INF/classes 下），因此优先匹配指定前缀，否则回退到任意位置的描述符
             String fallback = null;
             Enumeration<JarEntry> en = jar.entries();
@@ -292,7 +238,6 @@ public final class VersionTool {
         return null;
     }
 
-    /** 从 classes 目录读取版本：先找 META-INF/maven 下的 pom.properties，再向上找 pom.xml */
     private static String readVersionFromDir(Path dir) {
         if (dir == null) {
             return null;
@@ -315,7 +260,6 @@ public final class VersionTool {
         return readPomVersionFromDir(dir);
     }
 
-    /** 从 dir 逐级向上找 pom.xml，解析其版本（缺失时回退 parent 版本） */
     private static String readPomVersionFromDir(Path dir) {
         if (dir == null) {
             return null;
@@ -333,7 +277,6 @@ public final class VersionTool {
         return null;
     }
 
-    /** 解析 pom.xml：取 project 直属 version，缺失则取 parent/version，支持 ${property} 占位 */
     private static String parsePomVersion(Path pom) {
         try {
             DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
@@ -350,7 +293,6 @@ public final class VersionTool {
             if (v == null) {
                 return null;
             }
-            // 简单解析 ${property}（如 <version>${revision}</version>）
             if (v.startsWith("${") && v.endsWith("}")) {
                 String key = v.substring(2, v.length() - 1);
                 Element props = directChild(root, "properties");
@@ -377,8 +319,6 @@ public final class VersionTool {
         Element el = directChild(parent, name);
         return el == null ? null : el.getTextContent();
     }
-
-    // ---------- 通用小工具 ----------
 
     private static String readPomPropertiesFromClasspath(String path) {
         try (InputStream in = VersionTool.class.getClassLoader().getResourceAsStream(path)) {

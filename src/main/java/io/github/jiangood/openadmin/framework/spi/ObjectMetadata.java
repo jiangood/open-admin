@@ -1,10 +1,6 @@
 package io.github.jiangood.openadmin.framework.spi;
 
-/**
- * 对象存储中的文件元数据（用于直传完成后的校验）
- */
 public class ObjectMetadata {
-
     private boolean exists;
     private long contentLength;
     private String contentType;

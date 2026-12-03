@@ -6,9 +6,6 @@ import org.springframework.util.Assert;
 
 import java.util.Collection;
 
-/**
- * 统一的条件实现类，处理所有基本操作符，支持点操作 (e.g., "dept.name")。
- */
 class SpecImpl<T, V> implements Specification<T> {
     private final SpecType type;
     private final String field;
@@ -24,15 +21,11 @@ class SpecImpl<T, V> implements Specification<T> {
         this(type, field, null);
     }
 
-
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
     public Predicate toPredicate(Root<T> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
-        // 安全: ExpressionTool.getPath 返回的 Path 由 JPA CriteriaBuilder 运行时校验，泛型擦除后类型参数无实际约束
         Expression path = ExpressionTool.getPath(root, field);
 
-
-        // LIKE 操作需要对 path 字段进行 lower() 转换，以实现不区分大小写查询
         switch (type) {
             case EQUAL:
                 return cb.equal(path, value);

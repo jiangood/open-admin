@@ -42,7 +42,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class SysConfigServiceTest {
-
     private static final AtomicReference<List<Option>> DYNAMIC_OPTIONS = new AtomicReference<>();
     private static final AtomicBoolean DYNAMIC_FAILS = new AtomicBoolean();
     private static final AtomicInteger DYNAMIC_LOADS = new AtomicInteger();
@@ -231,16 +230,13 @@ class SysConfigServiceTest {
         assertEquals("http://user:pass@192.168.1.10:8080", service.getString("test.proxy"));
         assertEquals("http://user:***@192.168.1.10:8080", service.item("test.proxy").value());
 
-        // 只改端口，密码写成 *** 表示沿用
         service.update(Map.of("test.proxy", "http://user:***@192.168.1.10:9090"));
         assertEquals("http://user:pass@192.168.1.10:9090", service.getString("test.proxy"));
 
-        // 清空表示不使用代理
         service.update(Map.of("test.proxy", ""));
         assertEquals("", service.getString("test.proxy"));
         assertEquals("", service.item("test.proxy").value());
 
-        // 非法地址在保存时就拒绝
         assertThrows(BusinessException.class,
                 () -> service.update(Map.of("test.proxy", "ftp://host:21")));
     }

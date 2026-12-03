@@ -26,7 +26,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SysUserServiceTest {
-
     @Mock
     private SysUserRepository sysUserRepository;
     @Mock

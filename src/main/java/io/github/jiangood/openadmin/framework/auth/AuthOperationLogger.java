@@ -13,23 +13,15 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
-/**
- * 登录、登出操作日志。
- *
- * <p>登录时请求尚未认证、登出时 SecurityContext 已被清空，{@code @Log} 切面拿不到操作者，
- * 因此这里手动构造 {@link SysLog}。不记录请求参数，避免密码进入日志。</p>
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class AuthOperationLogger {
-
     static final String OPERATION_LOGIN = "认证-登录";
     static final String OPERATION_LOGIN_FAILED = "认证-登录失败";
     static final String OPERATION_LOGOUT = "认证-登出";
     static final String OPERATION_LOGIN_SESSION_CLEANUP = "认证-登录页清理会话";
 
-    /** 与 sys_log 的列长度保持一致 */
     private static final int OPERATION_MAX_LENGTH = 100;
     private static final int USERNAME_MAX_LENGTH = 50;
     private static final int DETAIL_MAX_LENGTH = 500;
@@ -46,9 +38,6 @@ public class AuthOperationLogger {
         save(sysLog);
     }
 
-    /**
-     * 记录失败登录：密码错误、账号锁定、会话超限、密码解析失败等都走这里。
-     */
     public void loginFailed(HttpServletRequest request, String account, String reason, long duration) {
         String message = reason == null || reason.isBlank() ? "登录失败" : reason;
         SysLog sysLog = base(request, OPERATION_LOGIN_FAILED,
@@ -58,9 +47,6 @@ public class AuthOperationLogger {
         save(sysLog);
     }
 
-    /**
-     * 登录页自助清理会话：记录被下线的目标设备 IP，不记录票据。
-     */
     public void loginSessionCleanup(HttpServletRequest request, String userId, String account,
                                     String targetIp, long duration) {
         SysLog sysLog = base(request, OPERATION_LOGIN_SESSION_CLEANUP,
@@ -72,7 +58,6 @@ public class AuthOperationLogger {
 
     public void logout(HttpServletRequest request, LoginUser loginUser, long duration) {
         if (loginUser == null) {
-            // 未登录状态下调用登出（如会话已失效），没有可记录的操作者
             return;
         }
         SysLog sysLog = base(request, OPERATION_LOGOUT,

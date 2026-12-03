@@ -13,7 +13,6 @@ public class ClassTool {
     private ClassTool() {
     }
 
-
     private static final CachingMetadataReaderFactory cachingMetadataReaderFactory = new CachingMetadataReaderFactory();
 
     @SuppressWarnings("unchecked")
@@ -41,6 +40,4 @@ public class ClassTool {
 
         return ret;
     }
-
-
 }

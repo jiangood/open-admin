@@ -13,11 +13,6 @@ import java.util.stream.Collectors;
 @Getter
 @Setter
 public class LoginUser extends User {
-
-    /**
-     * 会话落盘（server.servlet.session.persistent）依赖 JDK 序列化；
-     * 固定 UID，避免框架升级增删字段后 SESSIONS.ser 无法反序列化。
-     */
     private static final long serialVersionUID = 1L;
 
     private String id;
@@ -29,9 +24,6 @@ public class LoginUser extends User {
 
     private String deptLeaderId;
 
-    /**
-     * 上次登录时间（本次登录时从库里带出，登录成功后库里会被刷新为本次时间）
-     */
     private LocalDateTime lastLoginTime;
 
     private final Set<String> permissions;
@@ -40,7 +32,6 @@ public class LoginUser extends User {
         super(username, password, authorities);
         this.permissions = toPermissions(authorities);
     }
-
 
     public LoginUser(String username, String password,
                      boolean enabled,

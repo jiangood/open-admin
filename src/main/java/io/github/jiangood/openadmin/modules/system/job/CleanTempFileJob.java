@@ -24,8 +24,6 @@ import java.util.List;
 @DisallowConcurrentExecution
 @JobDescription(label = "清理临时上传文件", params = {})
 public class CleanTempFileJob extends BaseJob {
-
-    /** 每页处理的文件数量，避免文件过多时一次性加载到内存 */
     private static final int PAGE_SIZE = 1000;
 
     @Resource
@@ -48,10 +46,8 @@ public class CleanTempFileJob extends BaseJob {
         stats.tempCount = sysFileRepository.updateStatusByStatusAndCreateTimeBefore(
                 FileStatus.TEMP, FileStatus.PENDING_DELETE, deadline);
 
-        // 2. 孤儿扫描：分页只读扫描，孤儿逐个标记待删除
         markOrphans(logger, stats);
 
-        // 3. 删除待删文件：逐文件物理删除并删库行
         deletePendingFiles(stats);
 
         String summary = "清理完成，标记临时 " + stats.tempCount + " 个，标记孤儿 " + stats.orphanCount
@@ -60,9 +56,6 @@ public class CleanTempFileJob extends BaseJob {
         return stats.failureCount > 0 ? JobResult.partial(summary) : JobResult.ok(summary);
     }
 
-    /**
-     * 扫描在用文件，业务记录已不存在的逐个标记待删除（IN_USE -> PENDING_DELETE）
-     */
     private void markOrphans(Logger logger, Stats stats) {
         for (SysFile file : sysFileRepository.findByStatus(FileStatus.IN_USE)) {
             try {
@@ -78,10 +71,6 @@ public class CleanTempFileJob extends BaseJob {
         }
     }
 
-    /**
-     * 删除待删文件：反复取第一页（offset 固定 0，删掉的行让剩余记录前移），
-     * 逐文件物理删除并删库行，失败的文件保留 PENDING_DELETE 待下轮重试
-     */
     private void deletePendingFiles(Stats stats) {
         while (true) {
             List<SysFile> content = sysFileRepository.findByStatus(FileStatus.PENDING_DELETE, PageRequest.of(0, PAGE_SIZE)).getContent();
@@ -96,16 +85,12 @@ public class CleanTempFileJob extends BaseJob {
                 }
             }
             if (deletedRound == 0) {
-                // 本轮一个都没删掉，剩下的都是失败项，留给下轮任务重试
                 stats.failureCount += content.size();
                 break;
             }
         }
     }
 
-    /**
-     * 本轮清理的计数
-     */
     private static class Stats {
         int tempCount;
         int orphanCount;

@@ -4,7 +4,6 @@ import './index.less'
 import { PermActions, type PermAction } from "../../biz/PermActions";
 import { PermUtils } from "../../utils";
 
-/** 兼容旧写法：按子节点的 perm 属性过滤（新代码请用 PermAction[]） */
 function renderActionNodes(nodes: React.ReactNode) {
     const visible = React.Children.toArray(nodes).filter((node) => {
         const perm = (node as React.ReactElement<{ perm?: string }>)?.props?.perm;
@@ -16,10 +15,8 @@ function renderActionNodes(nodes: React.ReactNode) {
 
 interface PageProps {
     padding?: boolean;
-    /** @deprecated 页面底色已默认跟随布局底色，该参数不再产生差异；保留仅为兼容旧写法 */
     backgroundGray?: boolean;
     debug?: boolean;
-    /** 右侧操作区：推荐传 PermAction[]（数据驱动），兼容带 perm 属性的节点 */
     actions?: PermAction[] | React.ReactNode;
     children?: React.ReactNode;
 }

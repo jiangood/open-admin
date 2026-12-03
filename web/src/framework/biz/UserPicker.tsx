@@ -8,29 +8,17 @@ import {HttpClient} from '../utils';
 import './UserPicker.less';
 
 export interface UserPickerProps {
-    /** 是否显示 */
     open: boolean;
-    /** 弹窗标题 */
     title?: string;
-    /** 是否多选，默认 true */
     multiple?: boolean;
-    /** 已选用户 id（受控） */
     value?: string[];
-    /** 弹窗宽度，默认 1080 */
     width?: number;
-    /** 内容区高度，默认 530（刚好容纳默认每页 10 行，不出现表格内部纵向滚动） */
     height?: number;
-    /** 分页数据源地址，默认 admin/sys-user/page */
     requestUrl?: string;
-    /** 按 id 查询用户详情地址（用于回显），默认 admin/sys-user/by-ids */
     usersUrl?: string;
-    /** 确定按钮 loading */
     confirmLoading?: boolean;
-    /** 选择变化（点击确定时触发） */
     onChange?: (ids: string[], users: PickerUser[]) => void;
-    /** 点击确定 */
     onOk?: (ids: string[], users: PickerUser[]) => void;
-    /** 取消 */
     onCancel?: () => void;
 }
 
@@ -56,13 +44,7 @@ const USER_TABLE_COLUMNS: TableColumnsType<PickerUser> = [
 // 机构树不随选择变化，memo 避免每次勾选都重渲染
 const MemoOrgTree = React.memo(OrgTree);
 
-/**
- * 通用选人器
- *
- * 机构树 + 服务端分页搜索 + 跨页多选，解决用户量大、同名难以区分的问题。
- */
 export class UserPicker extends React.Component<UserPickerProps, UserPickerState> {
-
     static readonly defaultProps = {
         title: '选择用户',
         multiple: true,
@@ -148,7 +130,6 @@ export class UserPicker extends React.Component<UserPickerProps, UserPickerState
         this.setState({orgId, current: 1}, this.loadData);
     };
 
-    // 跨页累计选择：保留已选行数据，去掉本次取消勾选的 key
     // 注意：preserveSelectedRowKeys 下，跨页已选但不在当前页的行在 selectedRows 中为 undefined，需跳过
     onSelectionChange = (keys: React.Key[], rows: PickerUser[]) => {
         const map = {...this.state.selectedMap};

@@ -10,14 +10,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 不包含汉字
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateNotContainsChinese.MyChineseValidator.class)
 public @interface ValidateNotContainsChinese {
-
     String message() default "不能包含中文字符";
 
     Class<?>[] groups() default {};
@@ -25,8 +21,6 @@ public @interface ValidateNotContainsChinese {
     Class<? extends Payload>[] payload() default {};
 
     class MyChineseValidator implements ConstraintValidator<ValidateNotContainsChinese, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {

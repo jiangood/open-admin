@@ -7,28 +7,12 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-/**
- * 连接代理配置。
- *
- * <ul>
- *     <li>{@code HTTP}：向代理发 {@code CONNECT host:port} 建隧道，支持 Basic 认证；</li>
- *     <li>{@code SOCKS5}：RFC 1928 握手，可选 RFC 1929 用户名密码认证。</li>
- * </ul>
- *
- * <p>代理只转发 TCP 字节流：TLS 仍是平台与目标端到端，证书校验行为与直连一致。</p>
- *
- * <p>界面只填一行地址（{@link #parse(String)}）；回显统一用 {@link #displayUrl()}
- * （密码只给 {@link #PASSWORD_MASK}），保存时用 {@link #resolvePassword(String)} 还原。</p>
- */
 public record ProxySettings(Type type, String host, Integer port, String username, String password) {
-
-    /** 回显密码用的占位符：保存时原样出现表示沿用已保存的密码。 */
     public static final String PASSWORD_MASK = "***";
 
     public enum Type {
         NONE, HTTP, SOCKS5;
 
-        /** 兼容前端与历史值：空 / 未知一律按不使用代理处理。 */
         public static Type parse(String value) {
             String v = StrUtil.trimToEmpty(value).toUpperCase(Locale.ROOT);
             return switch (v) {
@@ -45,10 +29,6 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
 
     public static final ProxySettings DISABLED = new ProxySettings(Type.NONE, null, null, null, null);
 
-    /**
-     * 归一化：库里的原始值可能带空格、类型可能为空，这里统一处理，
-     * 让 {@link #address()} / {@link #displayUrl()} 不必再各自 trim。
-     */
     public ProxySettings {
         type = type == null ? Type.NONE : type;
         host = StrUtil.trimToNull(host);
@@ -62,20 +42,10 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
         return DISABLED;
     }
 
-    /** 由拆分字段组装（兼容历史数据与主机表）。 */
     public static ProxySettings of(String type, String host, Integer port, String username, String password) {
         return new ProxySettings(Type.parse(type), host, port, username, password);
     }
 
-    /**
-     * 解析单行代理地址：
-     * <ul>
-     *   <li>{@code http://192.168.1.10:8080}</li>
-     *   <li>{@code http://user:pass@192.168.1.10:8080}</li>
-     *   <li>{@code socks5://user:pass@192.168.1.10:1080}</li>
-     * </ul>
-     * 留空表示不使用代理；不写 scheme 时按 http 处理；端口必须显式给出。
-     */
     public static ProxySettings parse(String url) {
         String raw = StrUtil.trimToEmpty(url);
         if (raw.isEmpty()) {
@@ -92,14 +62,12 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
         };
 
         String rest = value.substring(schemeEnd + 3).trim();
-        // 误填的路径不影响解析
         int slash = rest.indexOf('/');
         if (slash >= 0) {
             rest = rest.substring(0, slash).trim();
         }
         Assert.isTrue(!rest.isEmpty(), "代理地址缺少主机，如 http://192.168.1.10:8080");
 
-        // 以最后一个 @ 切分：密码里的 @ 不会把主机截断
         String userInfo = null;
         int at = rest.lastIndexOf('@');
         if (at >= 0) {
@@ -110,7 +78,6 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
         String host;
         String portText = null;
         if (rest.startsWith("[")) {
-            // IPv6 字面量：[::1]:8080
             int close = rest.indexOf(']');
             Assert.isTrue(close > 1, "代理地址格式不正确：" + raw);
             host = rest.substring(1, close).trim();
@@ -159,17 +126,14 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
         return type != null && type != Type.NONE;
     }
 
-    /** 配置是否完整到可以真正建连（启用代理时地址与端口都必须有值）。 */
     public boolean configured() {
         return enabled() && StrUtil.isNotBlank(host) && port != null && port > 0;
     }
 
-    /** 代理连接串，用于日志与错误提示（不含凭据）。 */
     public String address() {
         return StrUtil.trimToEmpty(host) + ":" + (port == null ? "" : port);
     }
 
-    /** 回显用的单行地址；已保存的密码只给 {@link #PASSWORD_MASK}，不把明文送到前端。 */
     public String displayUrl() {
         if (!enabled()) {
             return "";
@@ -186,10 +150,6 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
         return sb.toString();
     }
 
-    /**
-     * 落库用的完整地址（含明文密码）。密码只存在于数据库与内存，
-     * 接口回显始终使用 {@link #displayUrl()}。
-     */
     public String toUrl() {
         if (!enabled()) {
             return "";
@@ -206,14 +166,6 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
         return sb.toString();
     }
 
-    /**
-     * 保存时的密码策略：
-     * <ul>
-     *   <li>没有用户名就是匿名代理，密码一律清空（库里的残留也不能留）；</li>
-     *   <li>密码写成 {@link #PASSWORD_MASK} 或省略，表示沿用 {@code storedPassword}；</li>
-     *   <li>其它情况就是用户新填的密码。</li>
-     * </ul>
-     */
     public String resolvePassword(String storedPassword) {
         if (StrUtil.isBlank(username)) {
             return null;
@@ -236,7 +188,6 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
         }
     }
 
-    /** 只处理 %XX，不把 '+' 当空格：代理密码里 '+' 很常见。 */
     private static String percentDecode(String value) {
         if (value == null || value.indexOf('%') < 0) {
             return value;
@@ -250,7 +201,6 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
                     i += 2;
                     continue;
                 } catch (NumberFormatException ignored) {
-                    // 不是合法的 %XX，按普通字符处理
                 }
             }
             byte[] bytes = String.valueOf(c).getBytes(StandardCharsets.UTF_8);
@@ -261,7 +211,6 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
 
     private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 
-    /** 只保留 RFC 3986 unreserved 字符，其余按 UTF-8 百分号编码。 */
     private static String percentEncode(String value) {
         if (value == null) {
             return "";
@@ -279,9 +228,6 @@ public record ProxySettings(Type type, String host, Integer port, String usernam
         return sb.toString();
     }
 
-    /**
-     * 不打印密码：record 默认 toString 会把所有字段拼出来，日志里一旦出现就等于泄露。
-     */
     @Override
     public String toString() {
         return "ProxySettings[type=" + type + ", host=" + host + ", port=" + port

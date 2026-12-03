@@ -1,8 +1,3 @@
-/**
- * Quartz cron 表达式工具：生成、识别与中文说明。
- *
- * Quartz 格式为 6 或 7 段：秒 分 时 日 月 周 [年]，第一位是秒。
- */
 
 export type CronIntervalUnit = 'second' | 'minute' | 'hour' | 'day';
 export type CronPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
@@ -63,7 +58,6 @@ const WEEKDAY_CN: Record<string, string> = {
     SAT: '周六',
 };
 
-/** Quartz 数字星期：1=周日 ... 7=周六 */
 const WEEKDAY_BY_NUMBER = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 const MONTH_BY_NAME: Record<string, number> = {
@@ -142,7 +136,6 @@ function monthNumber(token: string): number | null {
 function parseSimpleField(field: string, min: number, max: number): SimpleField | null {
     if (field === '*') return {kind: 'any'};
 
-    // */n 与 0/n 都表示从 0 开始每隔 n
     const step = field.match(/^(?:\*|0)\/(\d+)$/);
     if (step) {
         const n = Number(step[1]);
@@ -411,10 +404,6 @@ function describeDate(dom: DomField, dow: DowField, month: MonthField): string |
 }
 
 export class CronUtils {
-
-    /**
-     * 生成中文说明；表达式非法或暂不支持时返回空字符串。
-     */
     static describe(expr: string | null | undefined): string {
         const fields = splitFields(expr);
         if (!fields) return '';
@@ -441,7 +430,6 @@ export class CronUtils {
         return describeFrequency(hour, minute, second) ?? '';
     }
 
-    /** 生成按间隔执行的表达式 */
     static buildInterval(every: number, unit: CronIntervalUnit): string {
         const n = Math.max(1, Math.floor(every || 1));
         switch (unit) {
@@ -458,7 +446,6 @@ export class CronUtils {
         }
     }
 
-    /** 生成按固定时间点执行的表达式 */
     static buildSchedule(options: CronScheduleOptions): string {
         const second = clamp(options.second ?? 0, 0, 59);
         const minute = clamp(options.minute, 0, 59);
@@ -483,7 +470,6 @@ export class CronUtils {
         }
     }
 
-    /** 识别编辑器生成的常见表达式，用于打开弹窗时回填 */
     static parse(expr: string | null | undefined): CronParsed | null {
         const fields = splitFields(expr);
         if (!fields) return null;

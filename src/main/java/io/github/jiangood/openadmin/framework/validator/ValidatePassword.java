@@ -11,14 +11,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 密码
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidatePassword.MyValidator.class)
 public @interface ValidatePassword {
-
     String message() default "密码太弱";
 
     Class<?>[] groups() default {};
@@ -26,8 +22,6 @@ public @interface ValidatePassword {
     Class<? extends Payload>[] payload() default {};
 
     class MyValidator implements ConstraintValidator<ValidatePassword, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {
@@ -36,7 +30,5 @@ public @interface ValidatePassword {
             }
             return false;
         }
-
-
     }
 }

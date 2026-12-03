@@ -21,7 +21,6 @@ import java.util.function.Function;
 @Getter
 @Slf4j
 public class Table<T> {
-
     private final List<TableColumn<T>> columns = new ArrayList<>();
     private final List<T> dataSource;
     private Long totalElements;

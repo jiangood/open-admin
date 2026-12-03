@@ -6,14 +6,7 @@ import org.springframework.web.util.HtmlUtils;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 通知邮件的通用 HTML 版式：标题 + 副标题 + 键值表格 + 结语。
- *
- * <p>邮件客户端普遍不支持 CSS 变量，这里只能用内联样式；
- * 这是框架内少数允许出现十六进制颜色的地方。</p>
- */
 public final class MailTemplate {
-
     private static final String FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif";
 
     public enum Status {
@@ -44,7 +37,6 @@ public final class MailTemplate {
     }
 
     public static final class Builder {
-
         private final String title;
         private final Status status;
         private final List<String[]> rows = new ArrayList<>();

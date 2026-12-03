@@ -11,14 +11,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 16进制字符串
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateHex.MyValidator.class)
 public @interface ValidateHex {
-
     String message() default "必须是16进制字符串";
 
     Class<?>[] groups() default {};
@@ -26,8 +22,6 @@ public @interface ValidateHex {
     Class<? extends Payload>[] payload() default {};
 
     class MyValidator implements ConstraintValidator<ValidateHex, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {
@@ -35,7 +29,5 @@ public @interface ValidateHex {
             }
             return true;
         }
-
-
     }
 }

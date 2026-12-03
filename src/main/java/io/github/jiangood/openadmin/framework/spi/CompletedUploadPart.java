@@ -1,10 +1,6 @@
 package io.github.jiangood.openadmin.framework.spi;
 
-/**
- * 已完成分片的标识（用于 CompleteMultipartUpload）
- */
 public class CompletedUploadPart {
-
     private int partNumber;
     private String etag;
 

@@ -26,21 +26,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * 菜单仓库实现。
- * <p>
- * 扫描 {@code classpath*:menu.yml} 与 {@code classpath*:menu-*.yml}，逐文件绑定为
- * {@code Map<String, MenuDefinition>}。菜单 id 必须全局唯一：同一文件内
- * 重复定义或不同文件之间重复定义都会在启动时直接失败，不做合并覆盖。
- * 最后按 seq 排序返回扁平列表。
- */
 @Slf4j
 @Repository
 public class SysMenuRepositoryImpl implements SysMenuRepository {
-
-    /**
-     * 菜单文件扫描位置。框架默认菜单在 {@code menu.yml}，业务模块新增 {@code menu-*.yml}。
-     */
     private static final String[] MENU_LOCATIONS = {
             "classpath*:menu.yml",
             "classpath*:menu-*.yml"

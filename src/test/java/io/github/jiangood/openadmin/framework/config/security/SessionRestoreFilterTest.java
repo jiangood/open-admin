@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class SessionRestoreFilterTest {
-
     private final SessionRegistryImpl sessionRegistry = new SessionRegistryImpl();
     private final OnlineUserRegistry onlineUserRegistry = new OnlineUserRegistry();
     private final SessionRestoreFilter filter = new SessionRestoreFilter(sessionRegistry, onlineUserRegistry);
@@ -53,7 +52,6 @@ class SessionRestoreFilterTest {
         LoginUser loginUser = loginUser();
         authenticate(loginUser);
 
-        // 登录时的在线记录：保留登录时间/IP/UA
         onlineUserRegistry.record(request, loginUser);
         LocalDateTime loginTime = onlineUserRegistry.findBySessionId(session.getId()).getLoginTime();
         assertNotNull(loginTime);

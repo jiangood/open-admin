@@ -18,25 +18,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * 僵死执行记录修正：数据库里是 {@link JobStatus#RUNNING}、但 Quartz 调度器中已经不存在这次执行，
- * 说明这条记录不可能再被更新（进程崩溃残留、结束写库失败等），直接标记为异常。
- *
- * <p>比对依据是 Quartz 的触发实例 ID（{@code fireInstanceId}），与任务名无关，
- * 任务改名不影响判断；同一任务也不会并发执行（{@code @DisallowConcurrentExecution}）。</p>
- *
- * <p>启动完成时检查一次；之后每次任务执行结束再检查一次，成本是一条按状态索引的查询。
- * 任务线程卡住但仍在调度器中的情况不在此处理（它确实还在运行），可在管理页手动取消。</p>
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class JobStaleLogSweeper {
-
     private final SysJobLogRepository sysJobLogRepository;
-    /**
-     * 延迟获取 Scheduler：本类被 Quartz 全局监听器依赖，直接注入会形成循环依赖
-     */
     private final ObjectProvider<Scheduler> schedulerProvider;
 
     @EventListener(ApplicationReadyEvent.class)

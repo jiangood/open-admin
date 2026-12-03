@@ -18,7 +18,6 @@ import java.util.Set;
 @SpringBootTest
 @Import(OpenAdminConfiguration.class)
 class SpringToolTest {
-
     @Test
     void testGetBasePackageNames() {
         String[] basePackageNames = SpringTool.getBasePackageNames();
@@ -48,7 +47,6 @@ class SpringToolTest {
 
     @Test
     void testGetBeanByClassWhenNull() {
-        // 测试不存在的Bean
         TestBean testBean = SpringTool.getBean(TestBean.class);
         Assertions.assertNull(testBean);
     }
@@ -83,13 +81,11 @@ class SpringToolTest {
 
     @Test
     void testGetProperty() {
-        // 配置文件中可能没有设置，所以允许为null
         assertDoesNotThrow(() -> SpringTool.getProperty("spring.application.name"));
     }
 
     @Test
     void testGetApplicationName() {
-        // 配置文件中可能没有设置，所以允许为null
         assertDoesNotThrow(SpringTool::getApplicationName);
     }
 
@@ -102,49 +98,37 @@ class SpringToolTest {
     @Test
     void testHasProfile() {
         boolean hasProfile = SpringTool.hasProfile("test");
-        // 可能没有test环境，所以结果可能为false
         Assertions.assertFalse(hasProfile);
     }
 
     @Test
     void testHasProfileWhenNull() {
-        // 测试name为null的情况
         boolean hasProfile = SpringTool.hasProfile(null);
-        // 应该返回false
         Assertions.assertFalse(hasProfile);
     }
 
     @Test
     void testPublishEvent() {
-        // 测试发布事件，不抛出异常即可
         assertDoesNotThrow(() -> SpringTool.publishEvent(new TestEvent(this)));
-        // 测试发布普通对象
         assertDoesNotThrow(() -> SpringTool.publishEvent(new Object()));
     }
 
     @Test
     void testPublishEventAsync() {
-        // 测试异步发布事件，不抛出异常即可
         assertDoesNotThrow(() -> SpringTool.publishEventAsync(new TestEvent(this)));
     }
 
-
     @Test
     void testGetBeanByNameAndClassWhenNull() {
-        // 测试name为null的情况
         assertThrows(Exception.class, () -> SpringTool.getBean(null, SpringTool.class));
     }
 
-
-    // 测试用的事件类
     static class TestEvent extends ApplicationEvent {
         public TestEvent(Object source) {
             super(source);
         }
     }
 
-    // 测试用的Bean类
     static class TestBean {
     }
-
 }

@@ -3,11 +3,6 @@ import React, {useEffect, useState} from 'react';
 
 type IconComponent = React.ComponentType<React.ComponentProps<typeof WarningOutlined>>;
 
-/**
- * 构建期生成 "图标名 -> 按需加载函数" 的映射。
- * 避免 import * as Icons 全量打包 @ant-design/icons（800+ 图标），
- * 每个图标编译为独立 chunk，仅在菜单/数据引用时按需加载。
- */
 const iconLoaders: Record<string, () => Promise<{ default: IconComponent }>> = {};
 for (const [path, loader] of Object.entries(
     import.meta.glob('/node_modules/@ant-design/icons/es/icons/*.js')
@@ -18,7 +13,6 @@ for (const [path, loader] of Object.entries(
     }
 }
 
-/** 已加载图标缓存，命中后渲染为同步 */
 const iconCache = new Map<string, IconComponent>();
 
 type NamedIconProps = {

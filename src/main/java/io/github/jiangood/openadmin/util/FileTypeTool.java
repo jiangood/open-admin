@@ -4,7 +4,6 @@ public class FileTypeTool {
     private FileTypeTool() {
     }
 
-
     public static boolean isImage(String name) {
         if (name == null) {
             return false;
@@ -22,5 +21,4 @@ public class FileTypeTool {
         String lower = name.toLowerCase();
         return lower.endsWith(".doc") || lower.endsWith(".docx") || lower.endsWith(".xls") || lower.endsWith(".xlsx") || lower.endsWith(".ppt") || lower.endsWith(".pptx");
     }
-
 }

@@ -15,8 +15,6 @@ import lombok.experimental.FieldNameConstants;
 @FieldNameConstants
 @Table(name = "sys_dict_item", uniqueConstraints = @UniqueConstraint(name = "uk_sys_dict_item", columnNames = {"typeCode", "code"}))
 public class SysDictItem extends BaseEntity {
-
-
     @Column(length = 20)
     @NotNull
     String typeCode;
@@ -26,11 +24,9 @@ public class SysDictItem extends BaseEntity {
     @Column(length = 30)
     String code;
 
-
     @NotNull
     @Remark("文本")
     private String label;
-
 
     @Column(nullable = false)
     private Boolean enabled;
@@ -39,10 +35,8 @@ public class SysDictItem extends BaseEntity {
     @Column(columnDefinition = "VARCHAR(20)")
     private String color;
 
-
     @Remark("序号")
     private Integer seq;
-
 
     @PrePersist
     public void prePersistOrUpdate() {
@@ -53,6 +47,4 @@ public class SysDictItem extends BaseEntity {
             enabled = true;
         }
     }
-
-
 }

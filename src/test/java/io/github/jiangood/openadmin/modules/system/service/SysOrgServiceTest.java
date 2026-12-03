@@ -14,14 +14,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * 机构 update 走 controller 相同的「JSON → OrgReq → BeanTool.copy → service.save」链路，
- * 防止更新时因 id 丢失被当成新增插入。
- */
 @SpringBootTest
 @Transactional
 class SysOrgServiceTest {
-
     @Autowired
     private SysOrgRepository sysOrgRepository;
 

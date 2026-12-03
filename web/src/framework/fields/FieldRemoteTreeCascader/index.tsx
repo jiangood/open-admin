@@ -3,11 +3,6 @@ import React from 'react';
 import { TreeUtils } from '../../utils';
 import { BaseRemoteSelect } from '../BaseRemoteSelect';
 
-/**
- * 远程树级联选择器，类似 select，但是树级联
- *
- * 注意，value 为非数组形式，区别于 cascader 组件
- */
 export class FieldRemoteTreeCascader extends BaseRemoteSelect {
     getLoadParams() {
         return undefined;

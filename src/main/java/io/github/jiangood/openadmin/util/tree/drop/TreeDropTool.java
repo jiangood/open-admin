@@ -9,15 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-// 树拖拽排序
 public class TreeDropTool {
     private TreeDropTool() {
     }
-
-
-    /**
-     * 计算拖拽排序
-     */
 
     public static DropResult onDrop(DropEvent e, List<TreeOption> tree) {
         e.setDropPositionEnum(DropEvent.DropPositionEnum.valueOf(e.getDropPosition()));
@@ -32,8 +26,7 @@ public class TreeDropTool {
         DropResult result = new DropResult();
         result.parentKey = e.isDropToGap() ? dropNode.getParentKey() : dropNode.getKey();
         TreeOption parentNode = keyMap.get(result.getParentKey());
-        List<TreeOption> siblings = parentNode != null ? parentNode.getChildren() : tree; // 如果父节点为空，说明拖拽到了根节点平级了
-
+        List<TreeOption> siblings = parentNode != null ? parentNode.getChildren() : tree;
 
         List<String> keys = new ArrayList<>();
         if (siblings != null) {
@@ -45,7 +38,6 @@ public class TreeDropTool {
         result.sortedKeys = resort(keys, e);
         return result;
     }
-
 
     public static List<String> resort(List<String> list, DropEvent e) {
         String k = e.getDragKey();
@@ -64,6 +56,4 @@ public class TreeDropTool {
 
         return list;
     }
-
-
 }

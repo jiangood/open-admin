@@ -10,14 +10,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 登录尝试限制
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class LoginAttemptService {
-
     private final SystemProperties systemProperties;
     private final ConcurrentHashMap<String, LoginAttempt> attemptCache = new ConcurrentHashMap<>();
 

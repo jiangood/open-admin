@@ -6,13 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * VersionTool 在测试环境（classes 目录 + 测试类路径，无打包产物）下：
- * 框架版本应通过 pom.xml 兜底解析成功；业务项目版本在 surefire
- * ForkedBooter 环境下无业务 jar，仅断言方法可安全调用不抛异常。
- */
 class VersionToolTest {
-
     @Test
     void frameworkVersionShouldResolve() {
         String v = VersionTool.getFrameworkVersion();
@@ -27,7 +21,6 @@ class VersionToolTest {
 
     @Test
     void applicationVersionShouldNotThrow() {
-        // 测试 JVM 的主类是 surefire ForkedBooter，不在断言范围内，仅验证不抛异常
         String v = VersionTool.getApplicationVersion();
         assertTrue(v == null || !v.isBlank());
     }

@@ -33,14 +33,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * 并发会话超限时 {@link AuthController} 的提示文案。
- * <p>
- * 默认 {@code sys.max-sessions-prevents-login=true}：新登录被拒，必须提示「已在别处登录」，
- * 不能误导成「账号或密码错误」；关闭该开关（踢出旧会话）时才会退回通用错误文案。
- */
 class AuthControllerConcurrentLoginTest {
-
     @Test
     void shouldReturnBlockedMessageAndCleanupTicketWhenPreventLoginEnabled() {
         SystemProperties properties = new SystemProperties();
@@ -103,9 +96,6 @@ class AuthControllerConcurrentLoginTest {
                 mock(SysUserService.class), mock(AuthOperationLogger.class));
     }
 
-    /**
-     * 认证与会话策略均放行的控制器，用于验证登录成功后的清理动作。
-     */
     private AuthController newSuccessController(LoginSessionCleanupTicketService tickets) {
         LoginUser principal = new LoginUser("admin", "n/a", List.of());
         principal.setId("user-1");
@@ -132,9 +122,6 @@ class AuthControllerConcurrentLoginTest {
         return req;
     }
 
-    /**
-     * 与前端 {@code login.jsx} 的 encodePassword 保持一致：每个字符加下标和 2 后 Base64。
-     */
     private String encodePassword(String plain) {
         byte[] source = plain.getBytes(StandardCharsets.UTF_8);
         byte[] encoded = new byte[source.length];

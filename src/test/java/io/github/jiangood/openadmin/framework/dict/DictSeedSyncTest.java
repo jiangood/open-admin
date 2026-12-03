@@ -29,9 +29,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class DictSeedSyncTest {
-
-    // ---- 同步逻辑测试用夹具（嵌套枚举，不会被 scan() 发现） ----
-
     @DictType(code = "testStatus", label = "测试状态")
     enum TestStatus {
         @DictItem(label = "待处理", color = "WARNING")
@@ -58,7 +55,6 @@ class DictSeedSyncTest {
                 providerOf(typeRepository), providerOf(itemRepository));
     }
 
-    // 子类覆盖 scan()，隔离同步逻辑
     static class TestableDictSeedSync extends DictSeedSync {
         private final List<Class<? extends Enum<?>>> enums;
 
@@ -182,7 +178,7 @@ class DictSeedSyncTest {
         assertThrows(IllegalArgumentException.class, noRemarkSync::afterSeedDataInitialize);
     }
 
-    // ---- 自动发现（真实扫描，走 AutoConfigurationPackages 不可用的降级路径） ----
+    // 自动发现：真实扫描，走 AutoConfigurationPackages 不可用的降级路径
 
     @Test
     void scanFindsAllFrameworkEnums() {

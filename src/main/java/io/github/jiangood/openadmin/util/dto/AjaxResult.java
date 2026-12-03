@@ -13,21 +13,13 @@ import org.springframework.http.HttpStatus;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 响应结果数据
- * <p>
- * 参考大多数语言，如c语言， 0表示返回成功
- */
 @Getter
 @Setter
 public class AjaxResult {
-
     public static final int SUCCESS = 200;
     public static final int FAILURE = 500;
 
-
     public static final AjaxResult FORBIDDEN = AjaxResult.err(HttpStatus.FORBIDDEN.value(), MessageConst.MSG_FORBIDDEN);
-
 
     boolean success;
 
@@ -39,18 +31,13 @@ public class AjaxResult {
 
     String traceId;
 
-    /**
-     * 动态字段，处理实体中不包含的字段
-     * 例如状态字段 status, 转成json希望动态增加字段 statusLabel
-     */
-    @Setter(AccessLevel.NONE) // lombok不生成setter
+    @Setter(AccessLevel.NONE)
     @JsonAnySetter
     private Map<String, Object> extData = new HashMap<>();
 
     public AjaxResult() {
         this(true);
     }
-
 
     public AjaxResult(boolean success) {
         this.success = success;
@@ -102,18 +89,10 @@ public class AjaxResult {
         return extData;
     }
 
-    /**
-     * 加入额外字段
-     *
-     * @param key
-     * @param value
-     * @return
-     */
     public AjaxResult putExtData(String key, Object value) {
         extData.put(key, value);
         return this;
     }
-
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public AjaxResult data(String key, Object value) {
@@ -128,6 +107,4 @@ public class AjaxResult {
         map.put(key, value);
         return this;
     }
-
-
 }

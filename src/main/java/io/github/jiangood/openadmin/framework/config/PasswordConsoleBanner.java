@@ -2,24 +2,13 @@ package io.github.jiangood.openadmin.framework.config;
 
 import io.github.jiangood.openadmin.util.PasswordTool;
 
-/**
- * 密码相关控制台提示的 ASCII 横幅。
- * <p>
- * 全英文、全 ASCII：避免 Windows / Docker / Kubernetes 控制台编码不一致导致中文乱码，
- * 同时用分割线与全大写标题让密码输出在大量启动日志中一眼可见。
- * </p>
- */
 final class PasswordConsoleBanner {
-
     private static final String THICK = "================================================================";
     private static final String THIN = "----------------------------------------------------------------";
 
     private PasswordConsoleBanner() {
     }
 
-    /**
-     * 生成包含明文密码的横幅（首启初始密码 / 命令行重置成功）
-     */
     static String renderPasswordBlock(String tag, String title, String account, String password) {
         return THICK + nl()
                 + "  " + tag + " " + title + nl()
@@ -32,9 +21,6 @@ final class PasswordConsoleBanner {
                 + THICK;
     }
 
-    /**
-     * 生成「密码仍未修改」的重复提醒横幅，不包含密码本身
-     */
     static String renderNotChangedBlock(String account, boolean enabled) {
         return THICK + nl()
                 + "  [ADMIN-PASSWORD-CHECK] ADMIN PASSWORD HAS NOT BEEN CHANGED" + nl()
@@ -48,9 +34,6 @@ final class PasswordConsoleBanner {
                 + THICK;
     }
 
-    /**
-     * 生成失败横幅
-     */
     static String renderFailureBlock(String tag, String reason) {
         return THICK + nl()
                 + "  " + tag + " FAILED" + nl()
@@ -59,9 +42,6 @@ final class PasswordConsoleBanner {
                 + THICK;
     }
 
-    /**
-     * 打印到 stdout 并立即刷新，保证进程退出前可见（密码不写入应用日志文件）
-     */
     static void printToStdout(String block) {
         System.out.println();
         System.out.println(block);
@@ -69,9 +49,6 @@ final class PasswordConsoleBanner {
         System.out.flush();
     }
 
-    /**
-     * 异常信息可能包含中文（会乱码），非 ASCII 时回退为固定英文提示
-     */
     static String asciiOrFallback(String message) {
         String fallback = "Unexpected error, see the log output above.";
         if (message == null || message.isEmpty()) {

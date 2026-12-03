@@ -4,7 +4,6 @@ import lombok.Getter;
 
 @Getter
 public class BusinessException extends IllegalStateException {
-
     private final int code;
 
     public BusinessException() {

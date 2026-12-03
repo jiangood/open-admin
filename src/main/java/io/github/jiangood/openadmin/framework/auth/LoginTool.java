@@ -23,7 +23,6 @@ public class LoginTool {
     private LoginTool() {
     }
 
-
     private static final String SESSION_ORG_ID = "currentOrgId";
 
     public static String getUserId() {
@@ -99,9 +98,6 @@ public class LoginTool {
         return roles.contains("admin");
     }
 
-    /**
-     * 当前组织机构 id：session 优先；仅有一个可访问单位时自动选中。
-     */
     public static String getCurrentOrgId() {
         String sessionOrgId = getSessionOrgId();
         if (sessionOrgId != null) {

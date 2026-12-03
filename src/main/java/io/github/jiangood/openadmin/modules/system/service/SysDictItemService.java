@@ -7,10 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-
 @Service
 public class SysDictItemService extends BaseService<SysDictItem> {
-
     @Transactional
     public SysDictItem save(SysDictItem input, List<String> requestKeys) {
         if (input.isNew()) {

@@ -2,9 +2,6 @@ import React from "react";
 import {Button, Modal} from "antd";
 import { ViewFile } from "../ViewFile";
 
-/**
- * 文件按钮查看组件
- */
 export class ViewFileButton extends React.Component {
     state = { open: false }
 
@@ -13,7 +10,7 @@ export class ViewFileButton extends React.Component {
         if (!value) {
             return null;
         }
-        
+
         return <>
             <Button type="link" size="small" onClick={() => this.setState({open: true})}>
                 查看文件

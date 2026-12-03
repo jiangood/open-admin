@@ -8,7 +8,6 @@ interface FieldSysOrgTreeSelectProps extends FieldProps<string | string[]> {
 }
 
 export class FieldSysOrgTreeSelect extends React.Component<FieldSysOrgTreeSelectProps> {
-
     static readonly defaultProps = {
         type: 'dept',
     };

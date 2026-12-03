@@ -17,7 +17,6 @@ import java.util.List;
 @RequiredArgsConstructor
 @Service
 public class SysDictTypeService extends BaseService<SysDictType> {
-
     private final SysDictItemRepository itemRepository;
 
     public List<SysDictType> getTypeTree() {

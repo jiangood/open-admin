@@ -30,7 +30,6 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Component
 public class DictSeedSync implements StartupHook {
-    
     private static final String ROOT_ID = "1";
 
     private final ObjectProvider<BeanFactory> beanFactoryProvider;
@@ -38,8 +37,6 @@ public class DictSeedSync implements StartupHook {
     private final ObjectProvider<SysDictTypeRepository> typeRepositoryProvider;
 
     private final ObjectProvider<SysDictItemRepository> itemRepositoryProvider;
-
-    // ---------- 枚举 → 字典同步 ----------
 
     @Override
     @Transactional
@@ -61,7 +58,6 @@ public class DictSeedSync implements StartupHook {
         }
         log.info("字典枚举同步完成：{} 个类型，{} 个字典项", typeCount, itemCount);
     }
-
 
     private void syncType(SysDictTypeRepository typeRepository, DictType dictType, String rootId) {
         typeRepository.findByTypeCode(dictType.code())
@@ -127,8 +123,6 @@ public class DictSeedSync implements StartupHook {
         itemRepository.save(item);
     }
 
-    // ---------- @DictType 枚举自动发现 ----------
-
     public List<Class<? extends Enum<?>>> scan() {
         ClassPathScanningCandidateComponentProvider provider =
                 new ClassPathScanningCandidateComponentProvider(false) {
@@ -175,8 +169,6 @@ public class DictSeedSync implements StartupHook {
         }
         return List.copyOf(packages);
     }
-
-    // ---------- @DictItem 读取 ----------
 
     public static String getLabel(Enum<?> constant) {
         return dictItemOf(constant).label();

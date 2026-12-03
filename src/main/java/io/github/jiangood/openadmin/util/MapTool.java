@@ -1,6 +1,5 @@
 package io.github.jiangood.openadmin.util;
 
-
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
@@ -8,7 +7,6 @@ import java.util.Set;
 public class MapTool {
     private MapTool() {
     }
-
 
     public static <K, V> Map<K, V> removeNullOrEmptyValue(Map<K, V> map) {
         if (map.isEmpty()) {
@@ -32,7 +30,6 @@ public class MapTool {
         }
     }
 
-    // 将key转换为小写
     public static void underlineKeys(Map<String, Object> map) {
         Set<String> keys = map.keySet();
 
@@ -46,6 +43,5 @@ public class MapTool {
                 map.remove(key);
             }
         }
-
     }
 }

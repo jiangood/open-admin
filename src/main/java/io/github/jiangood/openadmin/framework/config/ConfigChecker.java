@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class ConfigChecker implements ApplicationRunner {
-
     @Value("${spring.config.import:}")
     private String configImport;
 

@@ -6,17 +6,11 @@ import {formatUserLabel, type PickerUser} from '../../biz/pickerUser';
 import {UserPicker} from '../../biz/UserPicker';
 
 export interface FieldUserPickerProps extends FieldProps<string[]> {
-    /** 是否多选，默认 true */
     multiple?: boolean;
-    /** 禁用 */
     disabled?: boolean;
-    /** 空值提示，默认 请选择用户 */
     placeholder?: string;
-    /** 弹窗标题 */
     title?: string;
-    /** 分页数据源地址，默认 admin/sys-user/page */
     requestUrl?: string;
-    /** 按 id 查询用户详情地址（用于回显），默认 admin/sys-user/by-ids */
     usersUrl?: string;
 }
 
@@ -25,13 +19,7 @@ interface FieldUserPickerState {
     users: PickerUser[];
 }
 
-/**
- * 选人表单组件
- *
- * 展示已选用户标签并提供弹窗选择，遵循字段组件约定：value + onChange（value 为用户 id 数组）。
- */
 export class FieldUserPicker extends React.Component<FieldUserPickerProps, FieldUserPickerState> {
-
     static readonly defaultProps = {
         multiple: true,
         placeholder: '请选择用户',
@@ -54,7 +42,7 @@ export class FieldUserPicker extends React.Component<FieldUserPickerProps, Field
 
     getUsersUrl = () => this.props.usersUrl || 'admin/sys-user/by-ids';
 
-    // 根据 value(ids) 拉取并补全用户详情，按 ids 顺序展示
+    // 按 ids 顺序展示
     syncUsers = () => {
         const ids = this.props.value || [];
         const known = new Map(this.state.users.map(user => [user.id, user]));

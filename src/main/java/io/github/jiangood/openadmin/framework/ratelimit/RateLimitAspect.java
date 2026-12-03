@@ -18,14 +18,10 @@ import java.util.Deque;
 import java.util.LinkedList;
 import java.util.concurrent.locks.Lock;
 
-/**
- * 滑动窗口限流切面，按 IP + 方法限流
- */
 @Aspect
 @Component
 @Order(1)
 public class RateLimitAspect {
-
     private final Cache<String, Deque<Long>> cache = Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofMinutes(5))
             .maximumSize(10000)

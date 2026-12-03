@@ -1,4 +1,3 @@
--- =====================================================================
 -- open-admin 演示/压测数据（H2，MODE=MySQL）
 --
 -- 用途：为「角色用户设置 / 选人器」等场景造数据，验证用户量大（1 万人）
@@ -15,7 +14,6 @@
 --   java -cp <h2.jar> org.h2.tools.RunScript \
 --     -url "jdbc:h2:file:D:/data/db/open-admin;MODE=MySQL" -user sa \
 --     -script scripts/demo-data.sql
--- =====================================================================
 
 -- 清理旧演示数据（先删关联表，避免外键约束）
 DELETE FROM sys_user_role WHERE user_id LIKE 'dmu%';
@@ -47,8 +45,7 @@ INSERT INTO sys_org (id, pid, name, seq, enabled, type, create_time, update_time
 ('dmo20', '1', '贵州省现代物流产业集团有限公司', 20, TRUE, 2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- 10000 个用户：姓名取姓氏池(10) x 名字池(10) = 100 种组合，每种重复约 100 次
--- 演示用户密码统一为 Open@1234（仅本地演示/压测数据使用，不参与框架种子逻辑）
-INSERT INTO sys_user (id, account, name, password, unit_id, org_id, enabled, data_perm_type, create_time, update_time)
+-- 演示用户密码统一为 Open@1234（仅本地演示/压测数据使用，不参与框架种子逻辑）INSERT INTO sys_user (id, account, name, password, unit_id, org_id, enabled, data_perm_type, create_time, update_time)
 SELECT 'dmu' || LPAD(CAST(x AS VARCHAR), 6, '0'),
        'demo' || LPAD(CAST(x AS VARCHAR), 6, '0'),
        SUBSTRING('赵钱孙李周吴郑王冯陈', MOD(x - 1, 10) + 1, 1)
@@ -62,6 +59,5 @@ SELECT 'dmu' || LPAD(CAST(x AS VARCHAR), 6, '0'),
        CURRENT_TIMESTAMP
 FROM SYSTEM_RANGE(1, 10000);
 
--- 校验
 SELECT COUNT(*) AS USER_CNT FROM sys_user;
 SELECT COUNT(*) AS ORG_CNT FROM sys_org;

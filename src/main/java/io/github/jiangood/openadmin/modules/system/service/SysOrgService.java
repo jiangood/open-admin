@@ -33,7 +33,6 @@ import java.util.Optional;
 @Service
 @CacheConfig(cacheNames = "sys_org")
 public class SysOrgService extends BaseService<SysOrg> {
-
     private final SysOrgRepository sysOrgRepository;
     private final SysUserRepository sysUserRepository;
 
@@ -109,7 +108,7 @@ public class SysOrgService extends BaseService<SysOrg> {
             return sysOrgRepository.save(input);
         }
 
-        String id = Objects.requireNonNull(input.getId(), "节点ID不能为空"); // isNew 已提前返回，此处 id 必非 null
+        String id = Objects.requireNonNull(input.getId(), "节点ID不能为空");
         Assert.state(!id.equals(input.getPid()), "父节点不能和本节点一致，请重新选择父节点");
         List<String> childIdListById = this.findChildIdListById(id);
         Assert.state(!childIdListById.contains(input.getPid()), "父节点不能为本节点的子节点，请重新选择父节点");
@@ -208,7 +207,6 @@ public class SysOrgService extends BaseService<SysOrg> {
     }
 
     public void cleanCache() {
-        // 缓存由 @CacheEvict 注解管理，无需手动清理
     }
 
     public boolean checkIsLeaf(String id) {

@@ -11,14 +11,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 身份证
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateIdNum.IdNumValidator.class)
 public @interface ValidateIdNum {
-
     String message() default "身份证号码错误";
 
     Class<?>[] groups() default {};
@@ -26,8 +22,6 @@ public @interface ValidateIdNum {
     Class<? extends Payload>[] payload() default {};
 
     class IdNumValidator implements ConstraintValidator<ValidateIdNum, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {
@@ -35,7 +29,5 @@ public @interface ValidateIdNum {
             }
             return true;
         }
-
-
     }
 }

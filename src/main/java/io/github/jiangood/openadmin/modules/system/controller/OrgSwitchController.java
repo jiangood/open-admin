@@ -12,13 +12,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * 组织机构切换接口（与具体业态无关，便于多业态复用）。
- */
 @RestController
 @RequiredArgsConstructor
 public class OrgSwitchController {
-
     private final SysOrgService sysOrgService;
 
     @GetMapping("admin/my-orgs")

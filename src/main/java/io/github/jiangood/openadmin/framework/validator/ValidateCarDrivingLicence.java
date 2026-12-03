@@ -11,14 +11,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 驾驶证
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateCarDrivingLicence.MyValidator.class)
 public @interface ValidateCarDrivingLicence {
-
     String message() default "驾驶证错误";
 
     Class<?>[] groups() default {};
@@ -26,8 +22,6 @@ public @interface ValidateCarDrivingLicence {
     Class<? extends Payload>[] payload() default {};
 
     class MyValidator implements ConstraintValidator<ValidateCarDrivingLicence, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {
@@ -35,7 +29,5 @@ public @interface ValidateCarDrivingLicence {
             }
             return true;
         }
-
-
     }
 }

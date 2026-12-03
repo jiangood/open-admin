@@ -17,14 +17,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * 在线用户列表（系统管理 →「在线用户」）。
- */
 @RestController
 @RequestMapping("admin/sys-online-user")
 @RequiredArgsConstructor
 public class SysOnlineUserController {
-
     private final OnlineUserService onlineUserService;
 
     @HasPermission("sys-online:read")
@@ -45,5 +41,4 @@ public class SysOnlineUserController {
         onlineUserService.kick(req.getId());
         return AjaxResult.ok("已强制下线");
     }
-
 }

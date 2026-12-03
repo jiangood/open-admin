@@ -31,7 +31,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class JobRegistrationManagerTest {
-
     @Mock
     private SysJobRepository sysJobRepository;
 

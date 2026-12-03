@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class BrowserFingerprintToolTest {
-
     @Test
     void get_shouldReadAndTrimHeader() {
         MockHttpServletRequest request = new MockHttpServletRequest();

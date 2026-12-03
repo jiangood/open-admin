@@ -2,20 +2,7 @@ import React from 'react';
 import {Image} from 'antd';
 import {UrlUtils} from '../../utils';
 
-/**
- * 图片展示组件
- *
- * 支持的属性：
- * - value: 图片地址，支持多个（逗号分隔或数组）。objectName（public/、private/ 开头）自动拼 /file/ 前缀
- * - size: 缩略图尺寸（正方形边长），默认 60
- * - borderRadius: 圆角，默认 4
- * - preview: 是否可点击放大预览，默认 true
- * - previewTitle: 预览弹窗标题，默认「预览图片」
- * - placeholder: value 为空时展示的内容，默认不渲染
- * - style: 附加到 img 的样式
- */
 export class ViewImage extends React.Component {
-
   static readonly previewGroupProps = {
     preview: {
       scaleStep: 0.3,

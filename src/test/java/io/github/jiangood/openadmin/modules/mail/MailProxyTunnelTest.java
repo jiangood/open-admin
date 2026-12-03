@@ -23,12 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * 用本地的假代理 + 假 SMTP 验证 {@link MailProxyProperties} 与 Hutool JakartaMail
- * 真的能走 HTTP CONNECT 隧道，不依赖外网、也不依赖真实邮箱账号。
- */
 class MailProxyTunnelTest {
-
     @Test
     void mailIsSentThroughHttpConnectProxy() throws Exception {
         try (FakeSmtp smtp = new FakeSmtp(); FakeProxy proxy = new FakeProxy()) {
@@ -59,22 +54,15 @@ class MailProxyTunnelTest {
             assertNull(proxy.error.get(), "代理处理异常：" + proxy.error.get());
             assertNull(smtp.error.get(), "SMTP 处理异常：" + smtp.error.get());
 
-            // 走没走代理：看代理收到的 CONNECT 目标
             assertEquals("127.0.0.1:" + smtp.port(), proxy.connectTarget.get());
-            // Basic 认证头：user:pass
             assertEquals("Basic " + Base64.getEncoder().encodeToString("user:pass".getBytes(StandardCharsets.UTF_8)),
                     proxy.authorization.get());
-            // 邮件正文确实经隧道送到了 SMTP
             assertTrue(smtp.message.get().contains("Subject: proxy test"), smtp.message.get());
             assertTrue(smtp.message.get().contains("hello through proxy"), smtp.message.get());
         }
     }
 
-    // ------------------------------------------------------------------ 假服务
-
-    /** 只接受一次连接、只处理一次会话的假 SMTP，DATA 内容存到 {@link #message}。 */
     static final class FakeSmtp implements AutoCloseable {
-
         private final ServerSocket server;
         final AtomicReference<String> message = new AtomicReference<>("");
         final AtomicReference<Exception> error = new AtomicReference<>();
@@ -138,9 +126,7 @@ class MailProxyTunnelTest {
         }
     }
 
-    /** 只接受一次连接、只处理一个 CONNECT 的假 HTTP 代理，记录目标与认证头。 */
     static final class FakeProxy implements AutoCloseable {
-
         private final ServerSocket server;
         final AtomicReference<String> connectTarget = new AtomicReference<>();
         final AtomicReference<String> authorization = new AtomicReference<>();
@@ -216,11 +202,9 @@ class MailProxyTunnelTest {
                 out.flush();
             }
         } catch (IOException ignored) {
-            // 任一端关闭即结束
         }
     }
 
-    /** 按行读，只读需要的那几行（避免 BufferedReader 预读掉隧道里的字节）。 */
     private static String readLine(InputStream in) throws IOException {
         StringBuilder line = new StringBuilder();
         int b;

@@ -17,11 +17,9 @@ function walk(dir, out = []) {
     return out;
 }
 
-/** 页面文件扩展名：支持 .jsx / .tsx */
 const PAGE_EXT_RE = /\.(jsx|tsx)$/;
 const PAGE_PATH_RE = /src\/pages\/(.+)\.(jsx|tsx)$/;
 
-/** 收集页面文件：业务项目 src/pages 优先，node_modules 中 @jiangood 框架包兜底 */
 function collectPageFiles(root) {
     const business = walk(path.resolve(root, 'src/pages')).filter(f => PAGE_EXT_RE.test(f));
     const framework = [];
@@ -34,7 +32,6 @@ function collectPageFiles(root) {
     return [...business, ...framework];
 }
 
-/** 页面文件 → 路由路径；大写开头（组件文件）返回 null */
 function fileToRoutePath(file) {
     const m = file.match(PAGE_PATH_RE);
     if (!m) return null;
@@ -45,17 +42,14 @@ function fileToRoutePath(file) {
     return routePath || '/';
 }
 
-/** 按页面目录推断 pageMeta 默认值 */
 function defaultPageMeta(relPath) {
     // /login 是框架约定的登录页路径：业务项目覆盖该页面时无需再声明 pageMeta
     if (relPath === 'login' || relPath === 'login/index') return {requiresAuth: false, layout: 'blank'};
     return {requiresAuth: true, layout: 'admin'};
 }
 
-/** 页面 pageMeta 源码缓存：dev 下只有元信息变化时才重建路由表 */
 const pageMetaCache = new Map();
 
-/** 提取 pageMeta 导出源码，用于判断页面元信息是否变化 */
 function readPageMetaSource(file) {
     try {
         const source = fs.readFileSync(file, 'utf8');
@@ -66,7 +60,6 @@ function readPageMetaSource(file) {
     }
 }
 
-/** 生成浏览器端 pageMeta 归一化函数：补默认值、修正非法组合 */
 const PAGE_META_HELPER = `function __resolvePageMeta(mod, defaults) {
     let meta = mod?.pageMeta;
     if (meta != null && typeof meta !== 'object') {
@@ -83,7 +76,6 @@ const PAGE_META_HELPER = `function __resolvePageMeta(mod, defaults) {
     return {requiresAuth, layout, title};
 }`;
 
-/** 生成可被 Vite dev/build 解析的 import 路径 */
 function toImportPath(root, file) {
     const nm = file.indexOf('/node_modules/');
     if (nm !== -1) {

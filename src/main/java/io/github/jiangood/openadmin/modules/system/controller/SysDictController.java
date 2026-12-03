@@ -26,7 +26,6 @@ import java.util.List;
 @RequestMapping("admin/dict")
 @RequiredArgsConstructor
 public class SysDictController {
-
     private final SysDictItemService itemService;
     private final SysDictService sysDictService;
     private final SysDictTypeService sysDictTypeService;

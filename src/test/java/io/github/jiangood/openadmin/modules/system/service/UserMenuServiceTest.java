@@ -25,7 +25,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserMenuServiceTest {
-
     @Mock
     private SysRoleService sysRoleService;
 

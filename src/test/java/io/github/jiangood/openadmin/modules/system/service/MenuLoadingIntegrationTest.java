@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Transactional
 class MenuLoadingIntegrationTest {
-
     @Autowired
     private SysMenuRepository sysMenuRepository;
 
@@ -187,11 +186,8 @@ class MenuLoadingIntegrationTest {
 
     @Test
     void testMultiFileMenus() {
-        // 验证 src/test/resources/ 下的 menu-test-ext.yml 和
-        // menu-test-extra.yml 已正确加载到菜单列表中
         List<MenuDefinition> all = sysMenuRepository.findAll();
 
-        // test-dev 来自 test-ext 文件
         MenuDefinition dev = all.stream()
                 .filter(m -> "test-dev".equals(m.getId()))
                 .findFirst().orElse(null);
@@ -199,7 +195,6 @@ class MenuLoadingIntegrationTest {
         assertEquals("开发者工具", dev.getName());
         assertEquals("ToolOutlined", dev.getIcon());
 
-        // test-extra 来自 test-extra 文件
         MenuDefinition extra = all.stream()
                 .filter(m -> "test-extra".equals(m.getId()))
                 .findFirst().orElse(null);
@@ -209,7 +204,6 @@ class MenuLoadingIntegrationTest {
 
     @Test
     void testDividerBinding() {
-        // 验证 type: divider 能从 YAML 正确绑定，且分隔线无需 name
         MenuDefinition divider = sysMenuRepository.findAll().stream()
                 .filter(m -> "test-sep".equals(m.getId()))
                 .findFirst().orElse(null);

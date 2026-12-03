@@ -26,7 +26,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @ExtendWith(MockitoExtension.class)
 class UserCenterPermControllerTest {
-
     @Mock
     private SysUserService sysUserService;
 

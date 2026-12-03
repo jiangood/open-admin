@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class SysBanner implements CommandLineRunner {
-
     @Resource
     SystemProperties systemProperties;
 

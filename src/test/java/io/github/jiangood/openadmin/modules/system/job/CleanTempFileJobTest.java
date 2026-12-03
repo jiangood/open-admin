@@ -33,7 +33,6 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings("unchecked")
 class CleanTempFileJobTest {
-
     @Mock
     private SysFileRepository sysFileRepository;
     @Mock
@@ -82,7 +81,6 @@ class CleanTempFileJobTest {
 
         verify(sysFileRepository).updateStatusByStatusAndCreateTimeBefore(eq(FileStatus.TEMP), eq(FileStatus.PENDING_DELETE), any(LocalDateTime.class));
         verify(sysFileService).deleteFileInternal(a);
-        // 第二轮会单独重试失败项
         verify(sysFileService, times(2)).deleteFileInternal(b);
         assertTrue(result.message().contains("标记临时 2 个"));
         assertTrue(result.message().contains("删除待删 1 个"));

@@ -11,12 +11,8 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * 覆盖真实 Spring 上下文 + H2：验证内置配置项确实能改到 site-info。
- */
 @SpringBootTest
 class SiteConfigIntegrationTest {
-
     @Autowired
     private SysCommonController sysCommonController;
 

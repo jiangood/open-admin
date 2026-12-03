@@ -11,14 +11,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * IP地址(v4)
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateIpv4.MyValidator.class)
 public @interface ValidateIpv4 {
-
     String message() default "IP地址(v4)格式错误";
 
     Class<?>[] groups() default {};
@@ -26,8 +22,6 @@ public @interface ValidateIpv4 {
     Class<? extends Payload>[] payload() default {};
 
     class MyValidator implements ConstraintValidator<ValidateIpv4, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {
@@ -44,7 +38,5 @@ public @interface ValidateIpv4 {
             }
             return true;
         }
-
-
     }
 }

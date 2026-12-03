@@ -36,11 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 登录页自助清理会话接口的 HTTP 契约：状态码 10005 的票据、列表字段、错误码。
- */
 class AuthControllerLoginSessionEndpointTest {
-
     private static final String UA = "JUnit Browser";
     private static final String CLIENT_KEY = "127.0.0.1|" + UA;
 
@@ -164,9 +160,6 @@ class AuthControllerLoginSessionEndpointTest {
         return user;
     }
 
-    /**
-     * 与前端 login.jsx 的 encodePassword 保持一致：每个字符加下标和 2 后 Base64。
-     */
     private String encodePassword(String plain) {
         byte[] source = plain.getBytes(StandardCharsets.UTF_8);
         byte[] encoded = new byte[source.length];

@@ -7,10 +7,8 @@ const SITE_ARTICLES_KEY = "siteArticles";
 
 export interface SiteInfo {
     title?: string;
-    /** 系统简称，用于侧栏、浏览器标题等空间受限处；未配置时前端回退到 title */
     shortTitle?: string;
     waterMark?: boolean;
-    /** 后端声明为 publicVisible 的参数项，key → value */
     config?: Record<string, unknown>;
     [key: string]: unknown;
 }
@@ -20,7 +18,6 @@ export interface LoginInfo {
     account?: string;
     phone?: string;
     email?: string;
-    /** 头像文件 objectName，页面按 /file/{avatar} 访问 */
     avatar?: string;
     unit?: string;
     dept?: string;

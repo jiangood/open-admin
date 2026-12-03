@@ -22,7 +22,6 @@ import java.util.Set;
 @Service
 @AllArgsConstructor
 public class SysUserDetailsService implements UserDetailsService {
-
     private SysUserService userService;
     private SysOrgService sysOrgService;
 

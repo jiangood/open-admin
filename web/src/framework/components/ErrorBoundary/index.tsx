@@ -4,11 +4,8 @@ import {getToken} from '../../config';
 
 interface Props {
     children: React.ReactNode;
-    /** 自定义降级 UI */
     fallback?: React.ReactNode;
-    /** 最小化模式（仅显示标题和刷新按钮，不显示错误详情） */
     minimal?: boolean;
-    /** 错误回调，可用于上报 */
     onError?: (error: Error, errorInfo: React.ErrorInfo) => void;
 }
 
@@ -19,7 +16,6 @@ interface State {
 }
 
 export default class ErrorBoundary extends React.Component<Props, State> {
-
     state: State = {
         hasError: false,
         error: null,

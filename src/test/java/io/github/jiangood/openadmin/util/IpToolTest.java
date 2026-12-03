@@ -12,7 +12,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class IpToolTest {
-
     private HttpServletRequest mockRequest;
 
     @BeforeEach
@@ -82,22 +81,17 @@ class IpToolTest {
         assertFalse(IpTool.isInnerIp("8.8.8.8"));
         assertFalse(IpTool.isInnerIp(null));
         assertFalse(IpTool.isInnerIp(""));
-        // IPv6 无法按 IPv4 规则判断，应安全返回 false 而不是抛异常
         assertFalse(IpTool.isInnerIp("2408:8207:1234::1"));
     }
 
     @Test
     void testGetLocationWithPublicIp() {
-        // 这里我们不实际调用外部API，而是测试缓存机制
         String ip = "8.8.8.8";
-        
-        // 第一次调用，应该会尝试获取地理位置
+
         String location1 = IpTool.getLocation(ip);
         assertNotNull(location1);
-        
-        // 第二次调用，应该从缓存中获取
+
         String location2 = IpTool.getLocation(ip);
         assertEquals(location1, location2);
     }
-
 }

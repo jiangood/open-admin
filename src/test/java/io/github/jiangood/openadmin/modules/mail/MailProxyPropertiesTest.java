@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MailProxyPropertiesTest {
-
     @Test
     void disabledProxyHasNoProperties() {
         MailAccount account = new MailAccount();

@@ -11,7 +11,6 @@ import java.util.List;
 
 @Component
 public class UserConverter {
-
     private final SysOrgService sysOrgService;
 
     public UserConverter(SysOrgService sysOrgService) {

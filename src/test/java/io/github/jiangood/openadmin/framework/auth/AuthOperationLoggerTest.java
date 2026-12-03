@@ -21,7 +21,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 class AuthOperationLoggerTest {
-
     private SysLogService sysLogService;
     private AuthOperationLogger logger;
 

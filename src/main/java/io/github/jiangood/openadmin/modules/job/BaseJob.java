@@ -16,10 +16,6 @@ import java.time.ZoneId;
 
 @DisallowConcurrentExecution
 public abstract class BaseJob implements Job, InterruptableJob {
-
-    /**
-     * result 列默认 varchar(255)，统一截断，避免超长消息导致落库失败
-     */
     private static final int RESULT_MAX_LENGTH = 240;
 
     @Resource
@@ -28,13 +24,7 @@ public abstract class BaseJob implements Job, InterruptableJob {
     @Resource
     private SysJobRepository sysJobRepository;
 
-    /**
-     * 当前正在执行任务的线程：取消时通过中断该线程触发协作式取消。
-     * <p>
-     * 任务类为 {@link DisallowConcurrentExecution}，同一任务同一时刻只会有一个执行实例。
-     */
     private volatile Thread executingThread;
-
 
     @Override
     public void execute(JobExecutionContext context) {
@@ -44,7 +34,6 @@ public abstract class BaseJob implements Job, InterruptableJob {
 
         SysJob job = sysJobRepository.findByName(jobName);
         if (job == null) {
-            // 任务定义已被删除（例如手工删库），无法关联执行记录，直接跳过
             LoggerFactory.getLogger(BaseJob.class).warn("定时任务定义不存在，跳过执行: {}", jobName);
             return;
         }
@@ -73,7 +62,6 @@ public abstract class BaseJob implements Job, InterruptableJob {
             logger.error("任务执行异常", e);
             result = new JobResult(JobStatus.EXCEPTION, errorMessage(e));
             if (e instanceof Error error) {
-                // Error（如 OOM）记录后继续向上抛出，交给 Quartz / 容器处理
                 fatal = error;
             }
         } finally {
@@ -90,9 +78,6 @@ public abstract class BaseJob implements Job, InterruptableJob {
         }
     }
 
-    /**
-     * 获取本次执行要写入的执行记录：每次执行新建一条记录，先落 RUNNING，结束时更新为终态。
-     */
     private SysJobLog acquireLog(SysJob job, LocalDateTime fireTime, String fireInstanceId) {
         SysJobLog jobLog = new SysJobLog();
         jobLog.setSysJob(job);
@@ -111,14 +96,10 @@ public abstract class BaseJob implements Job, InterruptableJob {
             sysJobLogRepository.save(jobLog);
             logger.info("执行结束 状态{} 返回值{}", result.status().getLabel(), result.message());
         } catch (Exception e) {
-            // 执行记录写入失败不应反转任务本身的结论
             logger.error("保存任务执行记录失败", e);
         }
     }
 
-    /**
-     * 规范任务返回值：空结果、缺状态、返回 RUNNING 都按异常处理；空文案用状态中文名兜底
-     */
     private static JobResult normalize(JobResult result) {
         if (result == null) {
             return new JobResult(JobStatus.EXCEPTION, "任务执行完成但未返回结果");
@@ -144,12 +125,6 @@ public abstract class BaseJob implements Job, InterruptableJob {
         return (message == null || message.isBlank()) ? e.getClass().getSimpleName() : message;
     }
 
-    /**
-     * Quartz 取消执行：中断当前执行线程。
-     * <p>
-     * 任务实现若在长循环/阻塞调用中需要及时响应取消，应主动检查
-     * {@link Thread#isInterrupted()} 或让阻塞调用抛出 {@link InterruptedException}。
-     */
     @Override
     public void interrupt() {
         Thread thread = this.executingThread;

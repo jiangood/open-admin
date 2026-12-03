@@ -10,12 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * JDBC 取值口径：重点是「截断」与「四舍五入」两种 long 语义不能混用，
- * 以及三种空值字符串的区别。
- */
 class JdbcValuesTest {
-
     @Test
     void asLongTruncatesWhileRoundedLongRounds() {
         assertEquals(3L, JdbcValues.asLong("3.7"));
@@ -57,7 +52,6 @@ class JdbcValuesTest {
         assertTrue(JdbcValues.triBool(1));
         assertFalse(JdbcValues.triBool(0));
 
-        // 两态版本没有「未知」，统一按 false
         assertFalse(JdbcValues.bool(null));
         assertTrue(JdbcValues.bool("true"));
         assertTrue(JdbcValues.bool("1"));

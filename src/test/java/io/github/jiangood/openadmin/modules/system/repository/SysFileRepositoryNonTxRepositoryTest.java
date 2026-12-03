@@ -13,16 +13,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * 这些 @Modifying 查询会被非事务上下文（如 Quartz 定时任务 CleanTempFileJob）直接调用，
- * 因此仓库方法自身必须声明事务，否则抛 "No active transaction for update or delete query"。
- * <p>
- * 本测试故意不加 {@code @Transactional}，以覆盖该非事务调用场景（旧的 {@code SysFileRepositoryTest}
- * 因类级事务会掩盖该缺陷）。
- */
 @SpringBootTest
 class SysFileRepositoryNonTxRepositoryTest {
-
     private static final String OBJECT_NAME = "public/202608/non-tx-expired.jpg";
     private static final String OBJECT_NAME_2 = "public/202608/non-tx-object-names.jpg";
 

@@ -8,7 +8,6 @@ import org.slf4j.MDC;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TaskLogTest {
-
     @AfterEach
     void tearDown() {
         MDC.clear();

@@ -8,32 +8,20 @@ import { UrlUtils } from '../../utils'
 export interface TaskLogDrawerProps {
     open: boolean
     logId?: string | null
-    /** HTTP 模式日志 key；未指定时默认 task/{logId} */
     logKey?: string
-    /** 自定义读取地址（需返回 {content,nextOffset,eof}） */
     url?: string
     title?: string
-    /** 任务是否运行中 */
     running?: boolean
     width?: number | string
-    /** 传输方式：默认 http */
     transport?: TaskLogTransport
-    /** WebSocket 地址（transport 为 ws/auto 时使用） */
     wsUrl?: string
     onClose?: () => void
-    /** 任务结束回调（ws 结束或外部触发） */
     onEnd?: () => void
 }
 
-/**
- * 通用任务日志抽屉：按 logId/logKey 查看任务日志。
- * <p>
- * HTTP 模式走 logviewer（logKey 未指定时默认 task/{logId}）；WS 模式连接 wsUrl 实时 tail。
- */
 export default class TaskLogDrawer extends React.Component<TaskLogDrawerProps, { fullScreen: boolean }> {
     state = { fullScreen: false }
 
-    /** 下载地址：优先使用显式 url，否则按 logKey/logId 拼 raw 日志接口 */
     private getDownloadUrl(): string | null {
         const { url, logKey, logId } = this.props
         if (url) return url

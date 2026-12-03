@@ -5,7 +5,6 @@ import io.github.jiangood.openadmin.framework.dict.DictType;
 
 @DictType(code = "dataPermType", label = "数据权限")
 public enum DataPermType {
-
     @DictItem(label = "所有")
     ALL,
 
@@ -15,8 +14,6 @@ public enum DataPermType {
     @DictItem(label = "本级和子级")
     CHILDREN,
 
-
     @DictItem(label = "自定义")
     CUSTOM
-
 }

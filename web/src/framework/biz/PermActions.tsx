@@ -5,36 +5,23 @@ import { PermUtils } from '../utils';
 import { getModalApi } from '../utils/ModalApi';
 
 export interface PermAction {
-    /** 按钮文本 */
     label: React.ReactNode;
-    /** 权限码，无权限时隐藏该操作（如 `sys-user:update`） */
     perm?: string;
-    /** 点击回调（配合 confirm 时在确认后触发） */
     onClick?: () => void;
-    /** 确认提示文案，设置后点击需二次确认 */
     confirm?: React.ReactNode;
-    /** 危险操作样式（红色），常与 confirm 配合用于删除 */
     danger?: boolean;
-    /** 是否禁用 */
     disabled?: boolean;
-    /** 图标 */
     icon?: React.ReactNode;
-    /** 按钮类型，仅非下拉模式生效 */
     type?: 'primary' | 'dashed' | 'link' | 'text' | 'default';
 }
 
 export type ButtonSize = 'small' | 'middle' | 'large';
 
 export interface PermActionsProps {
-    /** 是否折叠为「前 N 个操作 + 更多下拉」，多余操作进入 `...` 菜单 */
     more?: boolean;
-    /** `more` 模式下直接展示的操作数量，默认 1；超出的折叠进 `...` 下拉 */
     visibleCount?: number;
-    /** 按钮尺寸 */
     size?: ButtonSize;
-    /** 传统写法：包裹带 `perm` 属性的子元素，按 `perm` 过滤。不推荐，建议改用 `actions` 数据驱动 */
     children?: React.ReactNode;
-    /** 数据驱动模式：操作数组，按每个 action 的 perm 过滤 */
     actions?: PermAction[];
 }
 
@@ -129,10 +116,6 @@ export class PermActions extends React.Component<PermActionsProps> {
             icon: action.icon,
             danger: action.danger,
             disabled: action.disabled,
-            /**
-             * 下拉菜单项点击后会关闭下拉，Popconfirm 会因此失去锚点导致确认按钮点不到，
-             * 所以 more 模式下 confirm 改用跟随主题的全局弹窗。
-             */
             onClick: () => {
                 if (action.confirm) {
                     getModalApi().confirm({

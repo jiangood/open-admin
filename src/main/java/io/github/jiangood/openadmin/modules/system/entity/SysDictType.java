@@ -16,7 +16,6 @@ import java.util.List;
 @Table(name = "sys_dict_type")
 @FieldNameConstants
 public class SysDictType extends BaseEntity {
-
     @Transient
     List<SysDictType> children;
 

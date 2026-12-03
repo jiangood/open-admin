@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BusinessExceptionTest {
-
     @Test
     void testDefaultConstructor() {
         BusinessException exception = new BusinessException();

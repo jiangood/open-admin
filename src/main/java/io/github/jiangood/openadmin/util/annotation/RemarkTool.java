@@ -11,7 +11,6 @@ public class RemarkTool {
     private RemarkTool() {
     }
 
-
     public static String getRemark(Field field) {
         if (field == null) {
             return null;

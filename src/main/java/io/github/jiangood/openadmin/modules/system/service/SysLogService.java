@@ -22,7 +22,6 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class SysLogService extends BaseService<SysLog> {
-
     private final SysLogRepository sysLogRepository;
 
     @Async("operationLogExecutor")
@@ -30,9 +29,6 @@ public class SysLogService extends BaseService<SysLog> {
         repository.save(sysLog);
     }
 
-    /**
-     * 批量查询每个用户在每个 IP 下最近的一次操作记录（userId -> ip -> 最新日志）。
-     */
     public Map<String, Map<String, LatestOperation>> findLatestByUserIds(Collection<String> userIds) {
         if (userIds == null || userIds.isEmpty()) {
             return Map.of();
@@ -49,15 +45,9 @@ public class SysLogService extends BaseService<SysLog> {
         return result;
     }
 
-    /**
-     * 最近操作的精简视图，避免把操作日志的大字段带到在线用户列表。
-     */
     public record LatestOperation(String userId, String ip, String operation, LocalDateTime operationTime) {
     }
 
-    /**
-     * 分页查询某个用户的操作记录（个人中心"最近操作"）。
-     */
     public Page<SysLog> pageByUser(String userId, Pageable pageable) {
         Spec<SysLog> q = Spec.of();
         q.eq(SysLog.Fields.userId, userId);

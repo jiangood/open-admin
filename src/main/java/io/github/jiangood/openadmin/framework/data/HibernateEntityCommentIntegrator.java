@@ -17,14 +17,9 @@ import java.lang.reflect.Field;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * 数据库自动生成备注
- * 根据注解 @Remark
- */
 @Slf4j
 public class HibernateEntityCommentIntegrator implements Integrator {
     public static final HibernateEntityCommentIntegrator INSTANCE = new HibernateEntityCommentIntegrator();
-
 
     @Override
     public void integrate(
@@ -36,9 +31,7 @@ public class HibernateEntityCommentIntegrator implements Integrator {
 
     @Override
     public void disintegrate(SessionFactoryImplementor sessionFactoryImplementor, SessionFactoryServiceRegistry sessionFactoryServiceRegistry) {
-        // 无清理逻辑，实现为空
     }
-
 
     private void processComment(Metadata metadata) {
         for (PersistentClass persistentClass : metadata.getEntityBindings()) {
@@ -57,7 +50,6 @@ public class HibernateEntityCommentIntegrator implements Integrator {
                     List<Property> properties = component.getProperties();
                     for (Property property : properties) {
                         fieldComment(persistentClass, property.getName());
-
                     }
                 }
             }
@@ -68,11 +60,7 @@ public class HibernateEntityCommentIntegrator implements Integrator {
         }
     }
 
-    /**
-     * Process @{code comment} annotation of field.
-     */
     private void fieldComment(PersistentClass persistentClass, String columnName) {
-
         try {
             Class<?> cls = persistentClass.getMappedClass();
             Field field = ClassUtil.getDeclaredField(cls, columnName);
@@ -100,6 +88,4 @@ public class HibernateEntityCommentIntegrator implements Integrator {
             log.error("设置数据库表字段注释失败", e);
         }
     }
-
-
 }

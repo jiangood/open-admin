@@ -34,7 +34,6 @@ import java.util.List;
 @Slf4j
 @RequiredArgsConstructor
 public class SysOrgController {
-
     private final SysOrgService sysOrgService;
     private final SysUserService sysUserService;
     private final List<OrgTypeProvider> orgTypeProviders;

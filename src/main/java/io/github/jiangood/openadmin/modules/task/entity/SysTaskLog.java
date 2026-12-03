@@ -31,7 +31,6 @@ import java.time.LocalDateTime;
         @Index(name = "idx_sys_task_log_status", columnList = "status"),
 })
 public class SysTaskLog extends BaseEntity {
-
     /** 运行中。 */
     public static final String STATUS_RUNNING = "RUNNING";
     /** 成功结束。 */
@@ -106,5 +105,4 @@ public class SysTaskLog extends BaseEntity {
     public boolean isRunning() {
         return STATUS_RUNNING.equals(status);
     }
-
 }

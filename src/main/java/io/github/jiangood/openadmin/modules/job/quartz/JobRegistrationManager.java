@@ -22,27 +22,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 定时任务声明同步：合并扫描结果与 {@link JobRegistrar} SPI，并补建缺失的 {@code sys_job} 记录。
- *
- * <p>策略：只补建、不覆盖。已有记录的 {@code name} / {@code cron} / {@code enabled} 不会被修改；
- * 旧数据按 {@code jobClass} 回填 {@code jobKey}。{@code jobKey} 唯一且可空，为空时回退按
- * {@code jobClass} 匹配，保证升级平滑。</p>
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class JobRegistrationManager {
-
     private final SysJobRepository sysJobRepository;
 
     private final JobDefinitionScanner jobDefinitionScanner;
 
     private final List<JobRegistrar> jobRegistrars;
 
-    /**
-     * 启动时同步：扫描 → 回填 key → 补建缺失记录 → 提示执行类不存在。
-     */
     public SyncResult sync() {
         List<JobDefinition> definitions = resolveDefinitions();
         backfillKeys(definitions);
@@ -53,9 +42,6 @@ public class JobRegistrationManager {
         return new SyncResult((int) registerable, registered);
     }
 
-    /**
-     * 代码中存在、但数据库中尚未注册的任务，供管理页展示和一键导入。
-     */
     public List<JobDefinition> findUnregistered() {
         return resolveDefinitions().stream()
                 .filter(JobDefinition::isAutoRegister)
@@ -63,20 +49,12 @@ public class JobRegistrationManager {
                 .toList();
     }
 
-    /**
-     * 导入指定 key 的任务；{@code keys} 为空时导入全部未注册任务。
-     *
-     * @return 实际补建的数量
-     */
     public int importJobs(List<String> keys) {
         List<JobDefinition> definitions = resolveDefinitions();
         Set<String> selected = keys == null || keys.isEmpty() ? null : new HashSet<>(keys);
         return registerDefinitions(definitions, selected);
     }
 
-    /**
-     * 合并扫描结果与 SPI 声明。SPI 优先；同一任务（同执行类）由后声明的 SPI 覆盖。
-     */
     List<JobDefinition> resolveDefinitions() {
         Map<Class<?>, JobDefinition> byClass = new LinkedHashMap<>();
         for (Class<?> cls : jobDefinitionScanner.scan()) {
@@ -178,10 +156,6 @@ public class JobRegistrationManager {
                 .build();
     }
 
-    /**
-     * SPI 声明按字段覆盖注解默认值；未设置的字段（null / 空白）保留注解值。
-     * SPI 显式声明的任务始终参与注册，可覆盖 {@code autoRegister=false}。
-     */
     private static JobDefinition merge(JobDefinition base, JobDefinition override) {
         return JobDefinition.builder()
                 .key(StrUtil.blankToDefault(override.getKey(), base.getKey()))
@@ -272,7 +246,6 @@ public class JobRegistrationManager {
             return false;
         }
 
-        // 类改名/换包后 key 与 jobClass 都匹配不到：若旧执行类已不存在且简单类名唯一，
         // 视为疑似换包，跳过补建并提示人工修正，避免产生重复任务
         SysJob moved = findMovedClassRecord(definition, existingJobs);
         if (moved != null) {
@@ -313,9 +286,6 @@ public class JobRegistrationManager {
         return true;
     }
 
-    /**
-     * 存量记录按执行类回填 jobKey；已存在 key 或会与其它记录冲突时跳过。
-     */
     private void backfillKeys(List<JobDefinition> definitions) {
         Map<String, String> keyByClass = new LinkedHashMap<>();
         for (JobDefinition definition : definitions) {
@@ -344,10 +314,6 @@ public class JobRegistrationManager {
         }
     }
 
-    /**
-     * 查找疑似「类换包」的旧记录：执行类已不存在、简单类名相同，且仍是默认 key（空或等于旧类名）。
-     * 仅当唯一匹配时返回，避免误判。
-     */
     private SysJob findMovedClassRecord(JobDefinition definition, List<SysJob> existingJobs) {
         String simpleName = definition.getJobClass().getSimpleName();
         String jobClassName = definition.getJobClassName();
@@ -363,7 +329,6 @@ public class JobRegistrationManager {
             if (!simpleName.equals(simpleNameOf(job.getJobClass()))) {
                 continue;
             }
-            // 显式改过 key 的记录不参与推断，尊重用户对不同身份的声明
             if (StrUtil.isNotBlank(job.getJobKey()) && !job.getJobKey().equals(job.getJobClass())) {
                 continue;
             }
@@ -387,10 +352,6 @@ public class JobRegistrationManager {
         return dollar >= 0 ? name.substring(dollar + 1) : name;
     }
 
-    /**
-     * 名称优先使用 label；若与已有任务重名，追加简单类名，仍冲突则跳过。
-     * {@code sys_job.name} 有唯一约束，同时也是 Quartz 的 JobKey，不能重复。
-     */
     private String resolveName(String label, Class<?> cls) {
         String base = StrUtil.blankToDefault(StrUtil.trimToNull(label), cls.getSimpleName());
         if (sysJobRepository.findByName(base) == null) {
@@ -443,5 +404,4 @@ public class JobRegistrationManager {
 
     public record SyncResult(int scanned, int registered) {
     }
-
 }

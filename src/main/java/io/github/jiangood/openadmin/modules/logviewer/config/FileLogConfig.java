@@ -21,15 +21,10 @@ import org.springframework.context.annotation.Configuration;
 
 import java.io.File;
 
-/**
- * 根据 MDC 设置的 key 记录日志到单独文件。
- * （使用封装的 {@link io.github.jiangood.openadmin.modules.logviewer.util.TaskLog}）
- */
 @Slf4j
 @Getter
 @Configuration
 public class FileLogConfig {
-
     public static final String LOGGER_NAME = "FILE-LOGGER";
     public static final String SIFT_NAME = "FILE-SIFT";
     public static final String DISCRIMINATOR_KEY = "FILE_LOG_ID";
@@ -37,7 +32,6 @@ public class FileLogConfig {
 
     @Value("${logging.file.path:" + DEFAULT_PATH + "}")
     private String logPath;
-
 
     @PostConstruct
     public void initLoggerConfig() {
@@ -61,7 +55,6 @@ public class FileLogConfig {
                 appender.setContext(context);
                 appender.setName("file-" + key);
                 appender.setFile(buildLogFile(key).getAbsolutePath());
-                // 同一 key 的日志会跨次追加（如定时任务执行记录按天/小时复用同一 logId），
                 // 必须保持追加模式，不能像一次性任务那样每次截断
                 appender.setAppend(true);
 

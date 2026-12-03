@@ -21,7 +21,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JdbcRunnerImplTest {
-
     private JdbcRunnerImpl db;
     private DataSource dataSource;
 
@@ -80,7 +79,7 @@ class JdbcRunnerImplTest {
         assertEquals("张三", e.getName());
         assertEquals(25, e.getAge());
         assertTrue(e.getActive());
-        assertNotNull(e.getCreateTime()); // create_time → createTime 下划线映射
+        assertNotNull(e.getCreateTime());
         assertEquals(new BigDecimal("99.99"), e.getAmount());
 
         assertNull(db.findById(table, 999L, TestEntity.class));
@@ -172,14 +171,12 @@ class JdbcRunnerImplTest {
             db.update("insert into " + table + " (id, name, age) values (?,?,?)", (long) i, "用户" + i, 20 + i);
         }
 
-        // 表名分页：Pageable 的 Sort 应生效（age 降序 → 用户3 在前）
         Page<TestEntity> page = db.findAll(table, PageRequest.of(0, 2, Sort.by("age").descending()), TestEntity.class);
         assertEquals(3, page.getTotalElements());
         assertEquals(2, page.getContent().size());
         assertEquals("用户3", page.getContent().get(0).getName());
         assertEquals("用户2", page.getContent().get(1).getName());
 
-        // SQL 分页：Sort 同样生效
         Page<Map<String, Object>> mapPage = db.findAll(PageRequest.of(0, 2, Sort.by("age").descending()),
                 "select * from " + table);
         assertEquals("用户3", mapPage.getContent().get(0).get("name"));
@@ -249,7 +246,7 @@ class JdbcRunnerImplTest {
         Map<String, Object> found = db.findById(table, 1L);
         assertEquals("张三更新", found.get("name"));
         assertEquals(26, ((Number) found.get("age")).intValue());
-        assertEquals(1, db.count(table)); // 确认是 update 而非 insert
+        assertEquals(1, db.count(table));
     }
 
     @Test
@@ -258,12 +255,10 @@ class JdbcRunnerImplTest {
         createTable(table);
         db.save(table, row(1L, "张三", 25));
 
-        // data 仅含 id：无可更新列，应返回 0 而不是生成非法 SQL
         Map<String, Object> onlyId = new HashMap<>();
         onlyId.put("id", 1L);
         assertEquals(0, db.save(table, onlyId));
 
-        // 原记录不受影响
         assertEquals("张三", db.findById(table, 1L).get("name"));
     }
 

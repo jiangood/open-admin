@@ -37,15 +37,10 @@ import java.sql.SQLException;
 
 import static io.github.jiangood.openadmin.framework.MessageConst.MSG_FORBIDDEN;
 
-/**
- * 全局异常处理器
- */
 @RestControllerAdvice
 @Slf4j
 @RequiredArgsConstructor
 public class GlobalExceptionHandler {
-
-
     private final SystemProperties systemProperties;
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -68,9 +63,6 @@ public class GlobalExceptionHandler {
         return AuthErrorCode.UNAUTHORIZED.result();
     }
 
-    /**
-     * 拦截未知的运行时异常
-     */
     @ExceptionHandler(Throwable.class)
     public AjaxResult throwable(Throwable e, HttpServletRequest request) {
         log.error(">>> 服务器运行异常 ", e);
@@ -81,16 +73,12 @@ public class GlobalExceptionHandler {
         return AjaxResult.err().msg(ExceptionToMessageTool.convert(e));
     }
 
-
     @ResponseStatus(HttpStatus.NOT_FOUND)
     @ExceptionHandler(NoResourceFoundException.class)
     public AjaxResult noResourceFoundException(NoResourceFoundException e) {
         return AjaxResult.err().code(404).msg("接口或资源不存在 " + e.getMessage());
     }
 
-    /**
-     * 请求参数缺失异常
-     */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public AjaxResult missParamException(MissingServletRequestParameterException e) {
         log.warn("请求参数缺失：{}", e.getMessage());
@@ -99,9 +87,6 @@ public class GlobalExceptionHandler {
         return AjaxResult.err().code(500).msg(message);
     }
 
-    /**
-     * 请求头缺失异常
-     */
     @ExceptionHandler(MissingRequestHeaderException.class)
     public AjaxResult missingRequestHeaderException(MissingRequestHeaderException e) {
         log.warn("请求头缺失：{}", e.getMessage());
@@ -119,17 +104,12 @@ public class GlobalExceptionHandler {
         return AjaxResult.err().code(500).msg(sb.toString());
     }
 
-
-    /**
-     * 拦截资源找不到的运行时异常
-     */
     @ExceptionHandler(NoHandlerFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public AjaxResult notFound(NoHandlerFoundException e) {
         log.error(">>> 资源不存在异常，具体信息为：{}", e.getMessage() + "，请求地址为:" + HttpServletTool.getRequest().getRequestURI());
         return AjaxResult.err().code(404).msg("资源路径不存在，请检查请求地址，请求地址为:" + HttpServletTool.getRequest().getRequestURI());
     }
-
 
     @ExceptionHandler(FileNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
@@ -139,15 +119,10 @@ public class GlobalExceptionHandler {
         return AjaxResult.err().code(404).msg(e.getMessage()).data("请求路径：" + uri);
     }
 
-
-    /**
-     * 拦截权限异常
-     */
     @ExceptionHandler(BusinessException.class)
     public AjaxResult systemException(BusinessException e) {
         return AjaxResult.err(e.getCode(), e.getMessage());
     }
-
 
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     public AjaxResult handleAssertionError(RuntimeException e) {
@@ -158,20 +133,17 @@ public class GlobalExceptionHandler {
         return AjaxResult.err().msg(ExceptionToMessageTool.convert(e));
     }
 
-
     @ExceptionHandler(ConstraintViolationException.class)
     public AjaxResult constraintViolationException(ConstraintViolationException e) {
         log.warn("约束异常:{}", e.getMessage());
         return AjaxResult.err().msg(ExceptionToMessageTool.convert(e));
     }
 
-
     @ExceptionHandler(DataIntegrityViolationException.class)
     public AjaxResult dataIntegrityViolationException(DataIntegrityViolationException e) {
         log.error("数据处理异常", e);
         return AjaxResult.err().msg(ExceptionToMessageTool.convert(e));
     }
-
 
     @ExceptionHandler(TransactionSystemException.class)
     public AjaxResult transactionSystemException(TransactionSystemException e) {
@@ -186,29 +158,18 @@ public class GlobalExceptionHandler {
         return AjaxResult.err().msg(throwable.getMessage());
     }
 
-
-    /**
-     * 拦截未知的运行时异常
-     */
     @ExceptionHandler(SQLException.class)
     public AjaxResult sqlException(SQLException e) {
         log.error("SQL异常", e);
         return AjaxResult.err().msg(ExceptionToMessageTool.convert(e));
     }
 
-
-    // io中断，如预览视频
     @ExceptionHandler(AsyncRequestNotUsableException.class)
     @ResponseBody
     public ResponseEntity<Void> asyncRequestNotUsableException(AsyncRequestNotUsableException e) {
-        // 客户端断开连接是正常情况，返回204无内容
         return ResponseEntity.noContent().build();
     }
 
-
-    /**
-     * 上传文件超过大小限制
-     */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public AjaxResult maxUploadSizeExceededException(MaxUploadSizeExceededException e) {
         log.warn("上传文件超过大小限制: {}", e.getMessage());
@@ -225,8 +186,5 @@ public class GlobalExceptionHandler {
     public AjaxResult methodNotSupported(HttpRequestMethodNotSupportedException e) {
         return AjaxResult.err().msg("不支持请求方法" + e.getMethod());
     }
-
-
 }
-
 

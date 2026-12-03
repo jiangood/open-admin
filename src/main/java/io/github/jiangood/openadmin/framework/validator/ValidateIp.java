@@ -9,20 +9,13 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-
-/**
- * IP 效验注解
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateIp.IpValidator.class)
 public @interface ValidateIp {
-
     String message() default "IP地址不正确";
 
     class IpValidator implements ConstraintValidator<ValidateIp, String> {
-
-
         @Override
         public boolean isValid(String value, ConstraintValidatorContext context) {
             if (value != null && !value.isEmpty()) {

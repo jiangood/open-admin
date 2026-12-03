@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JobDefinitionScannerTest {
-
     @Test
     void annotatedConcreteJobIsRegistrable() {
         assertTrue(JobDefinitionScanner.isRegistrable(AnnotatedJob.class));
@@ -37,7 +36,6 @@ class JobDefinitionScannerTest {
 
     @Test
     void nonJobSuffixIsStillRegistrableAtScanStage() {
-        // 类名后缀在注册阶段校验，扫描阶段只负责找注解
         assertTrue(JobDefinitionScanner.isRegistrable(AnnotatedTask.class));
     }
 

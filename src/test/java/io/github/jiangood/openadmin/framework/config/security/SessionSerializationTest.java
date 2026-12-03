@@ -21,12 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * 会话落盘（server.servlet.session.persistent）依赖 JDK 序列化，
- * 这里锁定登录用户、SecurityContext 与在线记录的序列化契约。
- */
 class SessionSerializationTest {
-
     @Test
     void securityContextWithLoginUserShouldRoundTrip() throws Exception {
         LoginUser user = new LoginUser("admin", "encoded-password",

@@ -35,11 +35,9 @@ import java.util.*;
 @RequestMapping("admin/sys-role")
 @RequiredArgsConstructor
 public class SysRoleController {
-
     private final SysRoleService sysRoleService;
 
     private final SysMenuService sysMenuService;
-
 
     private final SysUserService sysUserService;
 
@@ -53,14 +51,12 @@ public class SysRoleController {
         return AjaxResult.ok().data(page);
     }
 
-
     @HasPermission("sys-role:delete")
     @PostMapping("delete")
     public AjaxResult delete(@Valid @RequestBody IdReq idRequest) {
         sysRoleService.deleteById(idRequest.getId());
         return AjaxResult.ok().msg("删除成功");
     }
-
 
     @Log(value = "角色-创建", detail = "创建角色「${#req.name}」")
     @HasPermission("sys-role:create")
@@ -90,14 +86,12 @@ public class SysRoleController {
         return AjaxResult.ok().data(role).msg("更新角色成功");
     }
 
-
     @GetMapping("biz-tree")
     public AjaxResult bizTree() {
         List<SysRole> list = sysRoleService.findValid();
 
         List<Dict> treeList = new ArrayList<>();
         for (SysRole sysOrg : list) {
-
             Dict d = new Dict();
             d.set("title", sysOrg.getName());
             d.set("key", sysOrg.getId());
@@ -115,7 +109,6 @@ public class SysRoleController {
             return AjaxResult.err("角色不存在");
         }
         List<String> rolePerms = CollUtil.emptyIfNull(role.getPerms());
-        // 通配符 '*' 表示拥有全部权限，此时所有权限码均视为已选
         boolean wildcard = rolePerms.contains("*");
 
         List<MenuDefinition> menuList = sysRoleService.ownMenu(id);
@@ -129,14 +122,9 @@ public class SysRoleController {
             }
         }
 
-
         return AjaxResult.ok().data(permsMap);
     }
 
-
-    /**
-     * 角色授权树表， 授权角色时用的
-     */
     @HasPermission("sys-role:grant-permission")
     @GetMapping("perm-tree-table")
     public AjaxResult menuTree() {
@@ -153,7 +141,6 @@ public class SysRoleController {
         return AjaxResult.ok().msg("保存角色权限成功");
     }
 
-
     @HasPermission("sys-role:read")
     @GetMapping("user-list")
     public AjaxResult userList(String id) {
@@ -166,9 +153,6 @@ public class SysRoleController {
         return AjaxResult.ok().data(data);
     }
 
-    /**
-     * 角色用户设置：分页查询用户，数据源已由角色权限守卫，避免依赖 sys-user:read。
-     */
     @HasPermission("sys-role:read")
     @GetMapping("user-page")
     public AjaxResult userPage(String orgId, String name, String account, String phone, Boolean enabled,
@@ -177,9 +161,6 @@ public class SysRoleController {
         return AjaxResult.ok().data(page);
     }
 
-    /**
-     * 角色用户设置：按 id 批量查询用户详情，用于回显已选人员。
-     */
     @HasPermission("sys-role:read")
     @GetMapping("user-by-ids")
     public AjaxResult userByIds(@RequestParam(value = "ids", required = false) List<String> ids) {
@@ -192,7 +173,6 @@ public class SysRoleController {
         SysRole role = sysRoleService.findById(id).orElse(null);
         return AjaxResult.ok().data(role);
     }
-
 
     @HasPermission("sys-role:grant-permission")
     @PostMapping("grant-users")
@@ -224,6 +204,5 @@ public class SysRoleController {
 
         return AjaxResult.ok().data(options);
     }
-
 }
 

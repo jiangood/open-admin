@@ -5,67 +5,24 @@ import {AuthErrorCode, emitLoginExpired, isLoginExpired, resolveLoginExpiredMess
 import {getMessageApi} from "./MessageApi";
 import {BROWSER_FINGERPRINT_HEADER, getBrowserFingerprint} from "./BrowserFingerprint";
 
-/**
- * 单一 Promise 风格 HTTP 工具类（所有请求方法均返回 Promise，无 success/error 回调）
- *
- * 核心规则：
- * - 请求方法返回 Promise<AjaxBody<T>>：成功 resolve 整个 AjaxResult 响应体，失败 reject(AjaxError {code, message, data?})
- * - 成功 resolve 的是原始响应体 {success, code, data, message, traceId, ...}（extData 等附加字段在顶层），
- *   业务取数据用 rs.data，取提示文案用 rs.message；成功提示由业务自行决定（可使用 rs.message）
- * - 失败默认自动 console.warn + message.error，并 reject(AjaxError)；传 {autoShowErrorMessage: false} 可关闭自动提示（完全静默，仅 reject）
- * - 返回值被忽略也安全：内部已对返回的 Promise 挂 no-op catch，不会产生 unhandled rejection
- * - reject 的 AjaxError {code, message}：业务失败 code 为后端业务码，网络异常 code 为 HTTP 状态码，message 始终为人类可读提示
- * - HTTP 401 或业务 code=401 均广播 loginExpired，载荷为 {message}（后端下发的提示文案），交由全局登录失效弹窗统一提示（不再单独弹错）
- * - 非 AjaxResult 响应体（如纯文本、HTML 错误页）一律按失败处理，不再当成功 resolve，避免掩盖登录失效
- *
- * 用法：
- * ```ts
- * // 提交：成功 resolve 响应体，失败自动弹错并 reject（可用 await 感知结果，如 FormModal 提交失败保持弹窗）
- * await HttpClient.post('admin/sys-user/create', values);
- *
- * // 取返回数据与后端提示文案，并按需自行提示
- * const {data, message} = await HttpClient.post('admin/sys-user/create', values);
- * getMessageApi().success(message || '操作成功');
- *
- * // 失败由调用方接管，不弹错（静默探测）
- * HttpClient.get('admin/public/site-info', null, {autoShowErrorMessage: false})
- *     .then(({data}) => render(data))
- *     .catch((e) => myHandle(e));
- *
- * // $.ajax 形态
- * HttpClient.ajax({url: 'admin/sys-user/page', method: 'GET', params}).then((rs) => render(rs.data));
- *
- * // 下载（返回 Promise<Blob>，成功已触发浏览器保存）
- * HttpClient.download({url: 'admin/sys-user/export', method: 'POST', data: {deptId: 1},
- *     onDownloadProgress: ({loaded, total}) => console.log(loaded, total)})
- *     .catch(() => {});
- * ```
- */
-/** 统一的错误数据格式：业务失败与网络异常都包装成此结构传给 reject 的 error */
 export interface AjaxError {
     code?: number | string;
     message: string;
-    /** 响应体 data；失败时也可能携带附加数据，如登录清理票据 */
     data?: unknown;
 }
 
-/** 后端统一响应结构 AjaxResult；putExtData 附加字段在顶层，data 为业务数据 */
 export interface AjaxBody<T = unknown> {
     success: boolean;
     code: number;
     data: T;
     message?: string;
     traceId?: string;
-    /** 其余为后端 extData 扩展字段，按需读取，不逐个声明 */
     [key: string]: unknown;
 }
 
-/** 请求选项：headers 自定义请求头；autoShowErrorMessage=false 时失败不自动弹出错误提示（完全静默，仅 reject） */
 export interface RequestOptions {
     headers?: AxiosRequestConfig['headers'];
-    /** 失败时是否自动显示错误提示，默认 true */
     autoShowErrorMessage?: boolean;
-    /** @deprecated 请使用 autoShowErrorMessage */
     toastError?: boolean;
 }
 
@@ -76,7 +33,6 @@ interface AjaxSettings {
     data?: unknown;
     headers?: AxiosRequestConfig['headers'];
     autoShowErrorMessage?: boolean;
-    /** @deprecated 请使用 autoShowErrorMessage */
     toastError?: boolean;
 }
 
@@ -88,7 +44,6 @@ interface DownloadSettings {
     fileName?: string;
     onDownloadProgress?: (progress: {loaded: number; total: number}) => void;
     autoShowErrorMessage?: boolean;
-    /** @deprecated 请使用 autoShowErrorMessage */
     toastError?: boolean;
 }
 
@@ -99,7 +54,6 @@ const axiosInstance = axios.create({
     paramsSerializer: (params: Record<string, unknown>) => qs.stringify(params, {indices: false})
 });
 
-// 所有请求统一附加浏览器指纹，后端写入操作日志，便于判断是否为同一浏览器
 axiosInstance.interceptors.request.use((config) => {
     const fingerprint = getBrowserFingerprint();
     if (fingerprint) {
@@ -134,12 +88,6 @@ export class HttpClient {
         });
     }
 
-    /**
-     * 下载文件（responseType: blob），返回 Promise<Blob>。
-     * 成功即触发浏览器保存并 resolve(blob)；JSON 错误响应自动识别为失败并 reject；
-     * 文件名优先 settings.fileName，否则从 Content-Disposition 解析。
-     * 失败默认自动弹出错误提示，传 {autoShowErrorMessage: false} 可静默（仅 reject）。
-     */
     static download(settings: DownloadSettings): Promise<Blob> {
         const {url, method = 'GET', params, data, fileName, onDownloadProgress, autoShowErrorMessage: autoShowErrorMessageOpt, toastError} = settings;
         const autoShowErrorMessage = autoShowErrorMessageOpt ?? toastError ?? true;
@@ -205,10 +153,6 @@ export class HttpClient {
         });
     }
 
-    /**
-     * 从 axios 异常/Error/AjaxError 中提取人类可读错误消息。
-     * catch 收到的已是 AjaxError，直接取 e.message 即可；此方法供传原始异常的场景兜底。
-     */
     static errToMsg(e: unknown, defaultMsg = '操作失败'): string {
         if (axios.isAxiosError(e)) {
             const responseData = e.response?.data;
@@ -223,7 +167,6 @@ export class HttpClient {
         return defaultMsg;
     }
 
-    /** 把任意异常（AxiosError / Error / AjaxError / 业务消息）统一包装成 AjaxError */
     private static toAjaxError(e: unknown, defaultMsg = '操作失败'): AjaxError {
         if (e && typeof e === 'object' && typeof (e as {message?: unknown}).message === 'string') {
             const ajaxErr = e as AjaxError;
@@ -240,7 +183,6 @@ export class HttpClient {
         return url.startsWith('admin') ? '/' + url : url;
     }
 
-    /** 判断是否为普通对象（用于决定是否附加 X-Body-Fields） */
     private static isPlainObject(data: unknown): data is Record<string, unknown> {
         return data !== null && typeof data === 'object' && !Array.isArray(data);
     }
@@ -250,11 +192,9 @@ export class HttpClient {
         const autoShowErrorMessage = autoShowErrorMessageOpt ?? toastError ?? true;
         const config: AxiosRequestConfig = {url: HttpClient.prefixUrl(url), method, params, data, headers};
 
-        // FormData 请求交由浏览器自动生成带 boundary 的 multipart Content-Type
         if (typeof FormData !== 'undefined' && data instanceof FormData) {
             config.headers = {...config.headers, 'Content-Type': undefined};
         } else if (method === 'POST' && HttpClient.isPlainObject(data)) {
-            // 告知后端本次 JSON body 的顶层字段；值为 undefined 的键不会被 JSON.stringify 序列化，需排除
             const bodyFields = Object.keys(data)
                 .filter((key) => data[key] !== undefined)
                 .join(',');
@@ -265,8 +205,6 @@ export class HttpClient {
             axiosInstance(config).then((response) => {
                 const body = response.data as AjaxBody<T> | undefined;
 
-                // 非 AjaxResult 响应体（如被过滤器/Servlet 容器拦截返回的纯文本、HTML 错误页）
-                // 一律按失败处理：曾经被当成成功 resolve，会掩盖登录失效等错误
                 // （axios 默认对 4xx/5xx 直接 reject，这里主要覆盖 2xx 却是非 JSON 的响应；401 分支为自定义 validateStatus 等场景兜底）
                 if (body == null || typeof body !== 'object' || body.success === undefined) {
                     HttpClient.fail(url, autoShowErrorMessage, reject, {
@@ -295,16 +233,9 @@ export class HttpClient {
         return promise;
     }
 
-    /**
-     * 统一的失败处理：
-     * - HTTP 401 / 业务 code=401：广播 loginExpired（载荷含后端文案与原因），由全局登录失效弹窗统一提示，
-     *   不再单独弹错，避免与弹窗重复；最终 reject(AjaxError)
-     * - 其余：提取可读消息后按 autoShowErrorMessage 决定是否自动弹错，最终 reject(AjaxError)
-     */
     private static fail(url: string, autoShowErrorMessage: boolean, reject: (reason?: unknown) => void, e: unknown, label = '请求失败', httpStatus?: number): void {
         const status = httpStatus ?? (axios.isAxiosError(e) ? e.response?.status : undefined);
         if (isLoginExpired(status)) {
-            // 文案直接取后端 401 响应
             const message = resolveLoginExpiredMessage(e);
             emitLoginExpired(message);
             reject({code: AuthErrorCode.UNAUTHORIZED, message: message ?? '登录过期'});

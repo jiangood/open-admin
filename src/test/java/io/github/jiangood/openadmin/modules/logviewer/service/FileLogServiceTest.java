@@ -17,12 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * 控制器 {@code @GetMapping("{*key}")} 捕获到的路径带前导 "/"，
- * 这里验证服务能正确处理该前导斜杠，同时仍拦截路径穿越；并覆盖增量读取。
- */
 class FileLogServiceTest {
-
     @TempDir
     Path logDir;
 
@@ -114,7 +109,6 @@ class FileLogServiceTest {
         String text = "中文日志";
         Files.write(logDir.resolve("abc.log"), text.getBytes(StandardCharsets.UTF_8));
 
-        // 每个汉字 3 字节：限制为 4 字节时只能返回第一个完整汉字
         LogChunk first = service.readChunk("abc", 0, 4);
         assertEquals("中", first.getContent());
         assertEquals(3, first.getNextOffset());

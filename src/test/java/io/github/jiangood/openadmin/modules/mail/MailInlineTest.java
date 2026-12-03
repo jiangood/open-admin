@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class MailInlineTest {
-
     @Test
     void normalizeCid_acceptsPlainPrefixedAndWrappedForms() {
         assertEquals("logo", MailInline.of("logo", new byte[]{1}, "image/png").cid());

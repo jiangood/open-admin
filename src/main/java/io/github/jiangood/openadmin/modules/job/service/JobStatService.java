@@ -20,22 +20,15 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 定时任务页面顶部卡片所需的统计信息
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class JobStatService {
-
     private final SysJobRepository sysJobRepository;
     private final SysJobLogRepository sysJobLogRepository;
     private final JobLogSizeService jobLogSizeService;
     private final Scheduler scheduler;
 
-    /**
-     * 任务规模、今日执行情况与调度器信息
-     */
     public JobStat stat() {
         JobStat stat = new JobStat();
         stat.setJobCount(sysJobRepository.count());
@@ -50,23 +43,14 @@ public class JobStatService {
         return stat;
     }
 
-    /**
-     * 全部任务日志文件占用
-     */
     public LogSizeStat totalLogSize() {
         return jobLogSizeService.total();
     }
 
-    /**
-     * 单个任务的日志文件占用
-     */
     public LogSizeStat logSizeOfJob(String jobId) {
         return jobLogSizeService.forJob(jobId);
     }
 
-    /**
-     * 单个任务的执行统计
-     */
     public JobExecStat jobExecStat(String jobId) {
         JobExecStat stat = new JobExecStat();
         Map<JobStatus, Long> counts = toStatusCounts(sysJobLogRepository.countGroupByStatusByJobId(jobId));
@@ -114,9 +98,6 @@ public class JobStatService {
         return info;
     }
 
-    /**
-     * 把 {@code [JobStatus, Long]} 行转换为按状态的计数
-     */
     static Map<JobStatus, Long> toStatusCounts(List<Object[]> rows) {
         Map<JobStatus, Long> counts = new EnumMap<>(JobStatus.class);
         if (rows == null) {

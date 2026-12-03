@@ -21,13 +21,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/**
- * 检查授权数据是否需要刷新
- */
 @Component
 @AllArgsConstructor
 public class PermissionRefreshFilter extends OncePerRequestFilter {
-
     private final PermissionStaleService staleService;
     private final UserDetailsService userDetailsService;
     private final SecurityHolder securityHolder;
@@ -44,7 +40,6 @@ public class PermissionRefreshFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    /** 权限过期时无感刷新 SecurityContext。返回 false 表示已响应（会话销毁/刷新失败），不再继续过滤器链 */
     private boolean refreshIfStale(Authentication authentication, HttpServletRequest request, HttpServletResponse response) throws IOException {
         String username = authentication.getName();
 

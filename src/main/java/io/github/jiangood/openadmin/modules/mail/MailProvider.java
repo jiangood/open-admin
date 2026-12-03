@@ -7,14 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 内置邮箱服务商模板。
- *
- * <p>配置页只让用户选择服务商，SMTP 服务器、端口与加密方式由本枚举决定，
- * 避免让业务人员填写这些容易出错的参数。</p>
- */
 public enum MailProvider {
-
     QQ("qq", "QQ 邮箱", "smtp.qq.com", 465, true, false),
     EXMAIL("exmail", "腾讯企业邮", "smtp.exmail.qq.com", 465, true, false),
     NET_163("163", "网易 163", "smtp.163.com", 465, true, false),
@@ -63,7 +56,6 @@ public enum MailProvider {
         return starttls;
     }
 
-    /** 下拉选项：名称里直接带上服务器信息，配置页不需要再展示 host/port 字段。 */
     public String optionLabel() {
         return label + "（" + host + ":" + port + "/" + (ssl ? "SSL" : "STARTTLS") + "）";
     }
@@ -74,7 +66,6 @@ public enum MailProvider {
                 .toList();
     }
 
-    /** 按配置值解析；空值或未知值返回 null。 */
     public static MailProvider parse(String code) {
         String value = StrUtil.trimToEmpty(code).toLowerCase(Locale.ROOT);
         for (MailProvider provider : values()) {
@@ -85,7 +76,6 @@ public enum MailProvider {
         return null;
     }
 
-    /** 按 SMTP 主机反推服务商（迁移旧配置用）；未知主机返回 null。 */
     public static MailProvider fromHost(String host) {
         String value = StrUtil.trimToEmpty(host).toLowerCase(Locale.ROOT);
         for (MailProvider provider : values()) {

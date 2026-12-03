@@ -3,7 +3,6 @@ import {Input, InputNumber, Switch} from "antd";
 import {ViewPassword, ViewBoolean, ViewImage, ViewText} from "../../views";
 import {FieldDictSelect, FieldRemoteSelect} from "../../fields";
 
-
 export const fieldRegistry = {
     'text':Input,
     'string': Input,
@@ -28,5 +27,4 @@ export const viewRegistry = {
     imageBase64: ViewImage,
     image:ViewImage
 }
-
 

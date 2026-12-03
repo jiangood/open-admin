@@ -26,17 +26,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Set;
 
-/**
- * 文件预览（全局文件访问）
- * <p>
- * 统一走 /file 前缀，C 端可复用；可通过 nginx 将该前缀代理到真实对象存储
- * /file/public/xxx 免登录；/file/private/xxx 需登录（由 SecurityConfig 控制）
- */
 @Slf4j
 @RestController
 @RequiredArgsConstructor
 public class FilePreviewController {
-
     private static final String ACCEPT_RANGES_VAL = "bytes";
 
     private final SysFileService service;
@@ -45,11 +38,6 @@ public class FilePreviewController {
             "jpg", "jpeg", "png", "gif", "webp", "pdf", "mp4", "avi", "mov"
     );
 
-    /**
-     * 预览文件
-     * <p>
-     * 支持 ?thumb=1：优先返回缩略图（{objectName} 推导 .thumb），缩略图不存在时回退原图
-     */
     @GetMapping("/file/{*objectName}")
     public ResponseEntity<StreamingResponseBody> preview(@PathVariable String objectName,
                                                          @RequestParam(value = "thumb", required = false, defaultValue = "false") boolean thumb,
@@ -119,7 +107,6 @@ public class FilePreviewController {
 
         long[] range = parseRange(rangeHeader, fileSize);
         if (range.length == 0) {
-            // 非法或暂不支持的 Range（空段/后缀范围之外的多段等），忽略该头返回全量内容
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_TYPE, file.getContentType())
                     .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(file.getSize()))
@@ -139,10 +126,6 @@ public class FilePreviewController {
                 .body(new MyStreamingResponseBody(inputStream, rangeStart, contentLength));
     }
 
-    /**
-     * 解析单段 Range 头，支持 bytes=start-end / bytes=start- / bytes=-suffix 三种合法格式。
-     * 空段、多段、非法数字等不支持的情况返回空数组（调用方回退全量返回）。
-     */
     private static long[] parseRange(String rangeHeader, long fileSize) {
         if (rangeHeader == null || !rangeHeader.startsWith("bytes=")) {
             return new long[0];
@@ -179,7 +162,6 @@ public class FilePreviewController {
     private static long[] computeRange(String startPart, String endPart, long fileSize) {
         try {
             if (startPart.isEmpty()) {
-                // 后缀范围，如 bytes=-500，取文件末尾 500 字节
                 long suffixLength = Long.parseLong(endPart);
                 if (suffixLength <= 0) {
                     return new long[0];
@@ -204,7 +186,6 @@ public class FilePreviewController {
     }
 
     private static class MyStreamingResponseBody implements StreamingResponseBody {
-
         InputStream inputStream;
 
         long start;

@@ -6,13 +6,11 @@ import {StringUtils, type AjaxBody} from "../../utils";
 
 import './index.less'
 
-/** 通过 actionRef 暴露的表格操作 */
 export interface ProTableActionRef {
     reload: () => void;
     clearSelection: () => void;
 }
 
-/** request 返回结构（Spring Data Page 序列化 + 扩展数据） */
 export interface ProTableRequestResult<T = unknown> {
     content: T[];
     totalElements: number | string;
@@ -23,7 +21,6 @@ export interface ProTableRequestResult<T = unknown> {
     };
 }
 
-/** 工具栏（含右侧插槽）渲染函数签名 */
 export type ProTableToolBarRender<T = unknown> = (
     params: Record<string, unknown>,
     selection: {
@@ -33,56 +30,26 @@ export type ProTableToolBarRender<T = unknown> = (
 ) => React.ReactNode;
 
 export interface ProTableProps<T = unknown> {
-    /**
-     * 数据请求（Promise 式），框架自动注入 page/size/sort 参数。
-     * 返回 HttpClient 的 Promise：request = (params) => HttpClient.get(url, params)
-     * ProTable 自动取 AjaxResult 的 data（分页结构 {content, totalElements, extData}）。
-     * 失败时 HttpClient 默认自动弹错，ProTable 内部静默复位 loading。
-     */
     request: (params: Record<string, unknown>) => Promise<AjaxBody<ProTableRequestResult<T>>>;
-    /** antd Table 列定义 */
     columns: TableProps<T>['columns'];
-    /** 获取表格操作句柄（reload） */
     actionRef?: React.RefObject<ProTableActionRef | undefined>;
-    /** 获取搜索表单实例 */
     formRef?: React.RefObject<FormInstance | undefined>;
-    /** 工具栏渲染（左侧），参数为当前搜索值与行选择状态 */
     toolBarRender?: ProTableToolBarRender<T>;
-    /** 工具栏右侧渲染，参数同 toolBarRender；用于导出/清理/刷新等右侧操作 */
     toolBarRightRender?: ProTableToolBarRender<T>;
     rowKey?: string;
-    /** 行选择：true 为默认 checkbox，对象可覆盖 type/onChange */
     rowSelection?: boolean | {
         type?: 'checkbox' | 'radio';
         onChange?: (selectedRowKeys: React.Key[], selectedRows: T[]) => void;
     };
     defaultPageSize?: number;
-    /**
-     * 初始筛选条件：首次加载即按此条件查询，同时回填搜索表单。
-     * 适合从其他页面带参数跳转（如操作日志按用户/IP 过滤）。
-     */
     defaultParams?: Record<string, unknown>;
-    /** 搜索栏每行列数，默认 4（searchInline 时忽略） */
     searchFormCols?: number;
-    /**
-     * 搜索表单内联渲染到工具栏左侧，与操作按钮同一行（单条件页面省一行空间）。
-     * 内联模式不渲染「查询/重置」按钮：回车提交，条件清空后自动回到无筛选状态。
-     * 默认 false = 现有独立筛选卡
-     */
     searchInline?: boolean;
-    /** 搜索表单渲染函数，返回 Form.Item 列表 */
     searchFormRender?: () => React.ReactNode;
-    /**
-     * 表格横向宽度。默认 `'max-content'`：列宽按内容撑开，超宽时横向滚动（单元格不换行）。
-     * 传 `true` 时表格宽度自适应容器，单元格内容按列宽自动换行（列宽不足时才横向滚动）。
-     * 传数字时作为表格最小宽度：容器更宽时铺满，更窄时横向滚动。
-     */
     scrollX?: number | true | string;
     scrollY?: number | string;
     bordered?: boolean;
-    /** 树形数据模式，关闭分页且不传 page/size 参数 */
     treeMode?: boolean;
-    /** 无数据时的提示文案，默认“暂无数据” */
     emptyText?: React.ReactNode;
 }
 
@@ -108,8 +75,6 @@ interface ProTableState<T = unknown> {
 }
 
 export class ProTable<T = unknown> extends React.Component<ProTableProps<T>, ProTableState<T>> {
-
-
     state: ProTableState<T> = {
         selectedRowKeys: [],
         selectedRows: [],
@@ -120,25 +85,21 @@ export class ProTable<T = unknown> extends React.Component<ProTableProps<T>, Pro
         params: {},
         dataSource: [],
 
-
         total: 0,
-        current: 1, // 当前页
+        current: 1,
         pageSize: 10,
 
         sorter: {
-            field: undefined, // 字段
-            order: undefined, // 排序 ascend, descend
+            field: undefined,
+            order: undefined,
         },
 
-        // 服务端返回的一些额外数据
         extData: {
-            // 总结栏
             summary: null,
         },
 
         scrollY: null
     }
-
 
     id: string;
     formRef: React.RefObject<FormInstance | null> = React.createRef();
@@ -184,7 +145,6 @@ export class ProTable<T = unknown> extends React.Component<ProTableProps<T>, Pro
             params.sort = field + "," + (order === 'ascend' ? 'asc' : 'desc')
         }
 
-
 this.setState({loading: true})
         request(params).then((rs: AjaxBody<ProTableRequestResult<T>>) => {
             const {content, totalElements, size, extData} = rs.data;
@@ -196,12 +156,10 @@ this.setState({loading: true})
             this.updateSelectedRows(content)
             this.setState({loading: false})
         }).catch(() => {
-            // 错误提示已由 HttpClient 默认弹出，此处仅复位 loading
             this.setState({loading: false})
         })
     }
 
-    // 数据重新加载后，更新toolbar需要的已选择数据行
     updateSelectedRows = list => {
         const {rowKey = "id"} = this.props
         const {selectedRows} = this.state
@@ -210,7 +168,6 @@ this.setState({loading: true})
 
         this.setState({selectedRows: updated})
     };
-
 
     render() {
         const {
@@ -238,7 +195,6 @@ this.setState({loading: true})
                         {this.getToolBarRenderNode(toolBarRightRender)}
                     </div>}
                 </div>}
-
 
                 <Table
                     loading={this.state.loading}
@@ -278,12 +234,9 @@ this.setState({loading: true})
                 />
             </div>
         </div>
-
     }
 
-
     renderForm = () => {
-        // 内联模式：搜索表单改由工具栏渲染（见 renderInlineSearch）
         if (this.props.searchInline) return
         const searchContent = this.getSearchContent()
         if (!searchContent) return
@@ -308,7 +261,6 @@ this.setState({loading: true})
         )
     };
 
-    /** 内联搜索：单条件页面把搜索控件放到工具栏左侧，回车即查询，复用 onSearch 的取数逻辑 */
     renderInlineSearch = () => {
         if (!this.props.searchInline) return
         const searchContent = this.getSearchContent()
@@ -327,13 +279,11 @@ this.setState({loading: true})
                 ref={this.bindFormRef}
             >
                 {searchContent}
-                {/* 视觉隐藏的提交按钮：多字段内联时也能回车提交 */}
                 <Button className="pro-table-search-submit" htmlType="submit" tabIndex={-1} aria-hidden/>
             </Form>
         )
     };
 
-    /** 校验已废弃的 children 用法，返回搜索表单内容（无搜索表单时返回空） */
     getSearchContent = () => {
         if (this.props.children) {
             throw new Error('[ProTable] children 已废弃，请使用 searchFormRender prop 替代')
@@ -366,7 +316,6 @@ this.setState({loading: true})
         }
         const {type, onChange: inputOnChange} = rowSelection
 
-
         return {
             type,
             onChange: (selectedRowKeys, selectedRows) => {
@@ -390,7 +339,5 @@ this.setState({loading: true})
             this.formRef.current.submit()
         }
     }
-
 }
-
 

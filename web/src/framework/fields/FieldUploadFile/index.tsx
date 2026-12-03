@@ -7,44 +7,31 @@ import {getMessageApi, ObjectUtils, UrlUtils} from "../../utils";
 import {DirectUploader} from "./DirectUploader";
 import type {FieldProps} from '../types';
 
-/** 框架内使用的上传文件对象，额外携带 sysFile 的 objectName */
 export type SysUploadFile = UploadFile & { objectName?: string };
 
 export interface FieldUploadFileProps extends FieldProps<string> {
-    /** 最大上传数量，默认 1 */
     maxCount?: number;
-    /** 上传列表的内建样式，默认 picture-card */
     listType?: UploadProps['listType'];
-    /** 接受的文件类型，如 image/* */
     accept?: string;
-    /** 是否公开免登录访问，默认 true（private 需登录） */
     isPublic?: boolean;
-    /** 文件列表变化回调（新增文件上传成功后才触发） */
     onFileChange?: (fileList: SysUploadFile[]) => void;
 }
 
 interface FieldUploadFileState {
     maxCount: number;
     fileList: SysUploadFile[];
-    /** 逗号分隔的文件 objectName */
     value: string | null;
     accept?: string;
     isPublic?: boolean;
 }
 
-/**
- * 通用文件上传（不含图片压缩/裁切，图片上传请使用 FieldUploadImage）
- */
 export class FieldUploadFile extends React.Component<FieldUploadFileProps, FieldUploadFileState & { errorTitle?: string; errorContent?: string; previewObjectName?: string }> {
-
     state: FieldUploadFileState & { errorTitle?: string; errorContent?: string; previewObjectName?: string } = {
-        // 传入的参数
         maxCount: 1,
         isPublic: true,
 
-        // 内部参数
         fileList: [],
-        value: null, // 逗号分隔的文件objectName
+        value: null,
     };
 
     constructor(props: FieldUploadFileProps) {
@@ -86,7 +73,7 @@ export class FieldUploadFile extends React.Component<FieldUploadFileProps, Field
         const objectNames: string[] = [];
         for (const f of fileList) {
             if (f.status === 'done') {
-                if (f.response) { // 新上传的
+                if (f.response) {
                     const ajaxResult = f.response;
                     if (ajaxResult.success) {
                         const {objectName} = ajaxResult.data;
@@ -95,7 +82,7 @@ export class FieldUploadFile extends React.Component<FieldUploadFileProps, Field
                     } else {
                         this.setState({errorTitle: '上传文件失败', errorContent: ajaxResult.message});
                     }
-                } else { // 老的
+                } else {
                     objectNames.push(f.objectName as string);
                 }
             }
@@ -124,7 +111,6 @@ export class FieldUploadFile extends React.Component<FieldUploadFileProps, Field
         if (this.props.onChange) {
             this.props.onChange(value);
         }
-
     };
 
     handlePreview = (file) => {

@@ -12,20 +12,11 @@ export interface ThemeColors {
     colorWarning?: string;
     colorError?: string;
     colorInfo?: string;
-    /** 页面底色（antd token），仅浅色模式生效；暗色模式请用 darkColorBgLayout */
     colorBgLayout?: string;
-    /**
-     * 暗色模式页面底色（框架自定义字段，非 antd token）。
-     * 不设置时由 antd 暗色算法推导（#000000）。
-     */
     darkColorBgLayout?: string;
-    /** 侧栏底色（深色系）；不设置时使用 antd 默认值 */
     siderBg?: string;
-    /** 侧栏子菜单底色；缺省与 siderBg 相同 */
     siderSubBg?: string;
-    /** 侧栏菜单项悬停底色；缺省 antd 默认（transparent） */
     siderHoverBg?: string;
-    /** 侧栏折叠触发条底色；不设置时使用 antd 默认值 */
     siderTriggerBg?: string;
 }
 
@@ -41,9 +32,7 @@ export type ThemeRadius = 'sharp' | 'default' | 'round';
 export interface ThemeDensityPreset {
     key: ThemeDensity;
     name: string;
-    /** 是否叠加 antd 紧凑算法 */
     compact?: boolean;
-    /** 追加的 Seed/Map Token 覆盖 */
     token?: Record<string, unknown>;
 }
 
@@ -53,7 +42,6 @@ export interface ThemeRadiusPreset {
     token: Record<string, unknown>;
 }
 
-/** 框架默认颜色，回归 antd 原生主题（不再覆盖主色） */
 export const DEFAULT_COLORS: ThemeColors = {
     colorPrimary: '#1677ff',
     colorSuccess: '#52c41a',
@@ -65,12 +53,9 @@ export const DEFAULT_COLORS: ThemeColors = {
 
 export const DEFAULT_PRESET_KEY = 'antd';
 
-/** 侧栏默认底色（预设未指定 siderBg 时的预览/回退值） */
 export const DEFAULT_SIDER_BG = '#001529';
-/** 侧栏折叠触发条默认底色 */
 export const DEFAULT_SIDER_TRIGGER_BG = '#002140';
 
-/** 界面密度预设：默认保持 antd 原生，紧凑叠加 compactAlgorithm */
 export const DENSITY_PRESETS: ThemeDensityPreset[] = [
     { key: 'default', name: '默认' },
     {
@@ -83,7 +68,6 @@ export const DENSITY_PRESETS: ThemeDensityPreset[] = [
 
 export const DEFAULT_DENSITY_KEY: ThemeDensity = 'default';
 
-/** 圆角预设：默认回归 antd 原生 6 */
 export const RADIUS_PRESETS: ThemeRadiusPreset[] = [
     { key: 'default', name: '默认', token: { borderRadius: 6 } },
     { key: 'sharp', name: '直角', token: { borderRadius: 0 } },
@@ -92,10 +76,6 @@ export const RADIUS_PRESETS: ThemeRadiusPreset[] = [
 
 export const DEFAULT_RADIUS_KEY: ThemeRadius = 'default';
 
-/**
- * 可选主题预设；antd 预设不做任何颜色覆盖，保持 100% 原生观感。
- * 按色相环顺序排列：蓝 → 蓝灰 → 靛蓝 → 紫 → 粉 → 红 → 橙 → 绿 → 青，便于用户按相近色比较选择。
- */
 export const THEME_PRESETS: ThemePreset[] = [
     {
         key: 'antd',
@@ -197,11 +177,8 @@ const THEME_PRESET_KEY = 'oa-theme-preset';
 const THEME_DENSITY_KEY = 'oa-theme-density';
 const THEME_RADIUS_KEY = 'oa-theme-radius';
 
-/** 业务侧传入的颜色基线（由 setThemeColors 设置） */
 let businessColors: Partial<ThemeColors> | null = null;
-/** 全局默认预设 key（来自系统参数，未自定义用户使用） */
 let defaultPresetKey: string = DEFAULT_PRESET_KEY;
-/** 用户选择的预设 key（持久化到 localStorage） */
 let presetKey: string = readStoredPreset();
 let densityKey: ThemeDensity = readStoredDensity();
 let radiusKey: ThemeRadius = readStoredRadius();
@@ -225,7 +202,6 @@ function readStoredPresetKey(): string | null {
         const key = localStorage.getItem(THEME_PRESET_KEY);
         if (key && THEME_PRESETS.some(p => p.key === key)) return key;
     } catch {
-        // 隐私模式下 localStorage 不可用，忽略
     }
     return null;
 }
@@ -234,7 +210,6 @@ function readStoredPreset(): string {
     return readStoredPresetKey() ?? DEFAULT_PRESET_KEY;
 }
 
-/** 用户是否在本地自定义过主题色预设 */
 export function hasStoredPreset(): boolean {
     return readStoredPresetKey() !== null;
 }
@@ -244,7 +219,6 @@ function persistPreset(key: string) {
     try {
         localStorage.setItem(THEME_PRESET_KEY, key);
     } catch {
-        // 忽略
     }
 }
 
@@ -254,7 +228,6 @@ function readStoredDensity(): ThemeDensity {
         const key = localStorage.getItem(THEME_DENSITY_KEY);
         if (key && DENSITY_PRESETS.some(p => p.key === key)) return key as ThemeDensity;
     } catch {
-        // 隐私模式下 localStorage 不可用，忽略
     }
     return DEFAULT_DENSITY_KEY;
 }
@@ -265,7 +238,6 @@ function readStoredRadius(): ThemeRadius {
         const key = localStorage.getItem(THEME_RADIUS_KEY);
         if (key && RADIUS_PRESETS.some(p => p.key === key)) return key as ThemeRadius;
     } catch {
-        // 隐私模式下 localStorage 不可用，忽略
     }
     return DEFAULT_RADIUS_KEY;
 }
@@ -275,7 +247,6 @@ function writeStored(key: string, value: string) {
     try {
         localStorage.setItem(key, value);
     } catch {
-        // 忽略
     }
 }
 
@@ -284,7 +255,6 @@ function removeStored(key: string) {
     try {
         localStorage.removeItem(key);
     } catch {
-        // 忽略
     }
 }
 
@@ -296,7 +266,6 @@ function getActiveRadius(): ThemeRadiusPreset | undefined {
     return RADIUS_PRESETS.find(p => p.key === radiusKey);
 }
 
-/** 尺寸维度 Token 合并：密度 ← 圆角（用户显式选择优先） */
 function getMergedSizeToken(): Record<string, unknown> {
     return {
         ...(getActiveDensity()?.token || {}),
@@ -308,7 +277,6 @@ function getActivePreset(): ThemePreset | undefined {
     return THEME_PRESETS.find(p => p.key === presetKey);
 }
 
-/** 合并优先级：antd 默认 ← 业务基线 ← 用户预设 */
 function getMergedColors(): ThemeColors {
     return {
         ...DEFAULT_COLORS,
@@ -317,7 +285,6 @@ function getMergedColors(): ThemeColors {
     };
 }
 
-/** 页面底色：浅色用 colorBgLayout；暗色只认 darkColorBgLayout，未传则交给 antd 暗色算法推导 */
 function resolveBgLayout(mode: ThemeMode): string | undefined {
     if (mode === 'dark') {
         return businessColors?.darkColorBgLayout ?? getActivePreset()?.colors.darkColorBgLayout;
@@ -327,7 +294,6 @@ function resolveBgLayout(mode: ThemeMode): string | undefined {
 
 let warnedBgLayoutIgnored = false;
 
-/** 暗色模式下浅色 colorBgLayout 被忽略时提示一次，避免业务配置静默失效 */
 function warnIfBgLayoutIgnored() {
     if (warnedBgLayoutIgnored || currentMode !== 'dark') return;
     if (businessColors?.colorBgLayout == null || businessColors.darkColorBgLayout != null) return;
@@ -360,7 +326,6 @@ function buildConfig(): ThemeConfig {
         colorError: merged.colorError,
         colorInfo: merged.colorInfo,
     };
-    // 页面底色：浅色用 colorBgLayout；暗色只认 darkColorBgLayout，未传则交给算法推导，
     // 避免业务按浅色习惯传入的浅灰把暗色页面染成浅底。
     const bgLayout = resolveBgLayout(currentMode);
     if (bgLayout != null) {
@@ -369,17 +334,12 @@ function buildConfig(): ThemeConfig {
 
     const resolved = getDesignToken({ token, algorithm } as ThemeConfig);
     const components: Record<string, unknown> = {
-        // 顶栏用容器色，跟随明/暗主题
         Layout: { headerBg: resolved.colorBgContainer, triggerHeight: 32 },
     };
 
     return { token, algorithm, components } as ThemeConfig;
 }
 
-/**
- * 侧栏专用主题：单独套一层暗色算法，使分割线、边框、填充等按暗色派生，
- * 避免浅色算法下色值不可见；同时按预设覆盖侧栏底色。
- */
 export function getSiderThemeConfig(): ThemeConfig {
     if (cachedSiderConfig) return cachedSiderConfig;
 
@@ -422,7 +382,6 @@ function setVar(el: HTMLElement, name: string, value: unknown) {
     el.style.setProperty(name, String(value));
 }
 
-/** 像素类 Token 以数值返回（如 32），需补 px 后写入，避免 line-height 被当作倍数 */
 function setPxVar(el: HTMLElement, name: string, value: unknown) {
     if (value == null) return;
     const str = typeof value === 'number' ? `${value}px` : String(value);
@@ -435,7 +394,6 @@ function syncCssVars(token: Record<string, unknown>) {
     const el = document.documentElement;
     setVar(el, '--primary-color', token.colorPrimary);
     setVar(el, '--primary-color-hover', token.colorPrimaryHover || token.colorPrimary);
-    // 供 less 中替代硬编码颜色，使自定义样式跟随明/暗主题
     setVar(el, '--oa-color-bg-container', token.colorBgContainer);
     setVar(el, '--oa-color-bg-layout', token.colorBgLayout);
     setVar(el, '--oa-color-border', token.colorBorderSecondary ?? token.colorBorder);
@@ -446,11 +404,9 @@ function syncCssVars(token: Record<string, unknown>) {
     setVar(el, '--oa-color-fill-quaternary', token.colorFillQuaternary);
     setVar(el, '--oa-color-primary-bg', token.colorPrimaryBg);
     setVar(el, '--oa-color-error', token.colorError);
-    // 尺寸/圆角变量，供 less 复用，使自定义样式跟随密度与圆角预设
     setPxVar(el, '--oa-border-radius', token.borderRadius);
     setPxVar(el, '--oa-control-height', token.controlHeight);
     setPxVar(el, '--oa-font-size', token.fontSize);
-    // 侧栏相关变量
     setVar(el, '--oa-sider-bg', merged.siderBg || DEFAULT_SIDER_BG);
     setVar(el, '--oa-sider-text', 'rgba(255,255,255,0.85)');
     setVar(el, '--oa-sider-hover-bg', merged.siderHoverBg || 'transparent');
@@ -459,7 +415,6 @@ function syncCssVars(token: Record<string, unknown>) {
     el.style.colorScheme = currentMode;
 }
 
-/** 由 Layouts 在渲染前调用，传入业务侧颜色基线；不传则恢复 antd 默认主题 */
 export function setThemeColors(colors?: Partial<ThemeColors>) {
     businessColors = colors || null;
     invalidate();
@@ -485,7 +440,6 @@ export function getThemeMode(): ThemeMode {
     return currentMode;
 }
 
-/** 应用预设主题色，持久化并广播 themeChange 供布局重渲染 */
 export function applyThemePreset(key: string) {
     if (!THEME_PRESETS.some(p => p.key === key)) return;
     presetKey = key;
@@ -503,11 +457,6 @@ export function getDefaultPresetKey(): string {
     return defaultPresetKey;
 }
 
-/**
- * 应用系统参数下发的全局默认主题色。
- * 仅在用户本地没有自定义预设时生效；已自定义用户保持个人选择，
- * 但其「恢复默认」会回到这里设置的值。
- */
 export function setDefaultThemePreset(key: string) {
     if (!THEME_PRESETS.some(p => p.key === key)) return;
     defaultPresetKey = key;
@@ -519,7 +468,6 @@ export function setDefaultThemePreset(key: string) {
     EventBus.emit('themeChange', currentMode);
 }
 
-/** 应用界面密度预设，持久化并广播 themeChange */
 export function applyDensityPreset(key: ThemeDensity) {
     if (!DENSITY_PRESETS.some(p => p.key === key)) return;
     densityKey = key;
@@ -533,7 +481,6 @@ export function getActiveDensityKey(): ThemeDensity {
     return densityKey;
 }
 
-/** 应用圆角预设，持久化并广播 themeChange */
 export function applyRadiusPreset(key: ThemeRadius) {
     if (!RADIUS_PRESETS.some(p => p.key === key)) return;
     radiusKey = key;
@@ -547,10 +494,6 @@ export function getActiveRadiusKey(): ThemeRadius {
     return radiusKey;
 }
 
-/**
- * 恢复默认：主题色回到系统参数的全局默认，密度 / 圆角 / 明暗复位（不影响布局，布局由 resetAllSettings 统一处理）。
- * 主题色会同时清除本地覆盖，之后管理员调整全局默认值时重新生效。
- */
 export function resetUserTheme() {
     presetKey = defaultPresetKey;
     densityKey = DEFAULT_DENSITY_KEY;
@@ -565,7 +508,6 @@ export function resetUserTheme() {
     EventBus.emit('themeChange', currentMode);
 }
 
-/** 切换明/暗模式：清缓存、同步 CSS 变量并广播 themeChange 供布局重渲染 */
 export function setThemeMode(mode: ThemeMode) {
     if (currentMode === mode) return;
     currentMode = mode;
@@ -573,7 +515,6 @@ export function setThemeMode(mode: ThemeMode) {
         try {
             localStorage.setItem(THEME_MODE_KEY, mode);
         } catch {
-            // 隐私模式下 localStorage 不可用，忽略
         }
     }
     invalidate();

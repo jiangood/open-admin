@@ -10,7 +10,6 @@ import java.util.function.Function;
 @Setter
 @Accessors(chain = true)
 public class TableColumn<T> {
-
     String title;
     String dataIndex;
     Function<T, Object> render;

@@ -36,7 +36,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class BaseJobTest {
-
     @Mock
     private SysJobRepository sysJobRepository;
     @Mock
@@ -48,9 +47,6 @@ class BaseJobTest {
 
     private TestJob job;
 
-    /**
-     * save 时传入对象的快照（实体会被后续更新，直接捕获引用拿到的是最终状态）
-     */
     private final List<JobStatus> savedStatuses = new ArrayList<>();
 
     @BeforeEach
@@ -260,7 +256,6 @@ class BaseJobTest {
     }
 
     static class TestJob extends BaseJob {
-
         enum Mode {RETURN, THROW, ERROR, INTERRUPT}
 
         Mode mode = Mode.RETURN;

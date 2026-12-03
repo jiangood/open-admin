@@ -53,17 +53,11 @@ export class UrlUtils {
         return pathname || url;
     }
 
-    /**
-     * 根据当前页面协议和主机名构建 WebSocket 基础 URL
-     */
     static getWebsocketBaseUrl(): string {
         const protocol = location.protocol === 'http:' ? 'ws:' : 'wss:';
         return `${protocol}//${location.host}`;
     }
 
-    /**
-     * 为路径添加 SERVLET_CONTEXT 前缀
-     */
     static contextPath(path: string): string {
         const base = import.meta.env.VITE_SERVER_SERVLET_CONTEXT_PATH;
         if (base === '/' || base === '') return path;

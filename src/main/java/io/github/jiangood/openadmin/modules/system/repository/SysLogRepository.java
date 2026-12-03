@@ -10,16 +10,8 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-
 @Repository
 public interface SysLogRepository extends BaseRepository<SysLog, String> {
-
-    /**
-     * 批量查询每个用户在每个 IP 下最近的一次操作记录。
-     * <p>
-     * 在线用户列表按「用户 + IP」匹配最近操作：同一账号可能从多个 IP 登录，
-     * 只取与当前会话 IP 一致的日志。只投影需要的字段，避免把 params/result 等大字段一并读出。
-     */
     @Query("""
             SELECT l.userId AS userId, l.ip AS ip, l.operation AS operation, l.operationTime AS operationTime
             FROM SysLog l
@@ -40,5 +32,4 @@ public interface SysLogRepository extends BaseRepository<SysLog, String> {
 
         LocalDateTime getOperationTime();
     }
-
 }

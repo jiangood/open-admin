@@ -30,7 +30,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 public class JdbcRunnerImpl implements JdbcRunner {
-
     private static final String SQL_SELECT_ALL_FROM = "select * from ";
     private static final String SQL_WHERE_ID = " where id=?";
 
@@ -145,8 +144,6 @@ public class JdbcRunnerImpl implements JdbcRunner {
         return count != null && count > 0;
     }
 
-    // ---- 分页方言（按数据库产品名自动探测并缓存） ----
-
     private enum Dialect {
         LIMIT_OFFSET("limit {size} offset {offset}"),
         OFFSET_FETCH("offset {offset} rows fetch next {size} rows only") {
@@ -216,7 +213,7 @@ public class JdbcRunnerImpl implements JdbcRunner {
                 params.add(entry.getValue());
             }
             if (sets.length() == 0) {
-                return 0; // 除 id 外无其他列，无需更新
+                return 0;
             }
             params.add(id);
             return jdbc.update("update " + validateIdentifier(table) + " set " + sets + SQL_WHERE_ID, params.toArray());
@@ -249,7 +246,7 @@ public class JdbcRunnerImpl implements JdbcRunner {
         return name;
     }
 
-    // ---- 字段缓存（避免重复反射） ----
+    // 字段缓存，避免重复反射
 
     private static final Map<Class<?>, List<Field>> FIELD_CACHE = new ConcurrentHashMap<>();
 

@@ -14,10 +14,8 @@ public class DictItemVO {
     private  Boolean enabled ;
     private Integer seq;
 
-
     private String typeCode;
 
-    // 前端使用的唯一id，解决非数据库数据时拼接
     private String uid;
 
     public DictItemVO(String code, String label, String color) {

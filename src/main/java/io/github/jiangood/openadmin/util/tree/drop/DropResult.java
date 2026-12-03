@@ -7,10 +7,7 @@ import java.util.List;
 
 @Data
 public class DropResult {
-
     String parentKey;
 
-
     List<String> sortedKeys = new ArrayList<>();
-
 }

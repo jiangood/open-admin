@@ -15,12 +15,6 @@ export interface BaseRemoteSelectProps {
     [key: string]: unknown;
 }
 
-/**
- * 远程数据加载选择器基类
- *
- * 处理通用的数据加载、防抖搜索、竞态处理、错误提示逻辑。
- * 子类只需覆写 getLoadParams() 和 render()。
- */
 export class BaseRemoteSelect<P extends BaseRemoteSelectProps = BaseRemoteSelectProps> extends React.Component<P, BaseRemoteSelectState> {
     private fetchIdRef: number = 0;
     private loadDataDebounce: ReturnType<typeof debounce>;
@@ -48,24 +42,17 @@ export class BaseRemoteSelect<P extends BaseRemoteSelectProps = BaseRemoteSelect
         this.loadDataDebounce.cancel();
     }
 
-    // ========== 子类可覆写 ==========
-
-    /** 返回请求 URL */
     getUrl(): string | undefined {
         return this.props.url;
     }
 
-    /** 返回请求参数。searchText=undefined 表示初始加载 */
     getLoadParams(searchText?: string): Record<string, unknown> {
         return { searchText, selected: this.props.value };
     }
 
-    /** 是否在挂载时自动加载数据 */
     shouldLoadOnMount(): boolean {
         return true;
     }
-
-    // ========== 数据加载 ==========
 
     private _loadData = (searchText?: string) => {
         const url = this.getUrl();
@@ -93,11 +80,6 @@ export class BaseRemoteSelect<P extends BaseRemoteSelectProps = BaseRemoteSelect
         });
     };
 
-    /**
-     * 触发数据加载
-     * - 传 searchText → 防抖后加载（用于搜索输入）
-     * - 不传 → 立即加载（用于初始加载）
-     */
     loadData = (searchText?: string) => {
         if (searchText != null) {
             this.loadDataDebounce(searchText);
@@ -106,7 +88,6 @@ export class BaseRemoteSelect<P extends BaseRemoteSelectProps = BaseRemoteSelect
         }
     };
 
-    /** 搜索输入处理（供 showSearch.onSearch 使用） */
     handleSearch = (value: string) => {
         if (value.trim() === '') {
             this.loadData();
@@ -114,8 +95,6 @@ export class BaseRemoteSelect<P extends BaseRemoteSelectProps = BaseRemoteSelect
         }
         this.loadData(value.trim());
     };
-
-    // ========== Helper 方法 ==========
 
     getShowSearch(): { filterOption: false; onSearch: (value: string) => void } {
         return {

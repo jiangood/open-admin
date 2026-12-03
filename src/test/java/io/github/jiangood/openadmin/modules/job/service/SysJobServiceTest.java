@@ -22,7 +22,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class SysJobServiceTest {
-
     @Mock
     private BaseRepository<SysJob, String> repository;
 

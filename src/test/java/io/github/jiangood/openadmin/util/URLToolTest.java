@@ -7,7 +7,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class URLToolTest {
-
     @Test
     void testRemoveQueryString() {
         assertEquals("https://example.com", URLTool.removeQueryString("https://example.com"));
@@ -19,49 +18,40 @@ class URLToolTest {
 
     @Test
     void testGetParams() {
-        // 测试空URL
         Map<String, String> emptyMap = URLTool.getParams("");
         assertTrue(emptyMap.isEmpty());
 
-        // 测试null URL
         Map<String, String> nullMap = URLTool.getParams(null);
         assertTrue(nullMap.isEmpty());
 
-        // 测试没有查询参数的URL
         Map<String, String> noParamsMap = URLTool.getParams("https://example.com");
         assertTrue(noParamsMap.isEmpty());
 
-        // 测试有查询参数的URL
         Map<String, String> paramsMap = URLTool.getParams("https://example.com?name=test&age=18");
         assertEquals(2, paramsMap.size());
         assertEquals("test", paramsMap.get("name"));
         assertEquals("18", paramsMap.get("age"));
 
-        // 测试直接传入查询字符串
         Map<String, String> queryMap = URLTool.getParams("name=test&age=18");
         assertEquals(2, queryMap.size());
         assertEquals("test", queryMap.get("name"));
         assertEquals("18", queryMap.get("age"));
 
-        // 测试参数值为空的情况
         Map<String, String> emptyValueMap = URLTool.getParams("name=&age=18");
         assertEquals(2, emptyValueMap.size());
         assertEquals("", emptyValueMap.get("name"));
         assertEquals("18", emptyValueMap.get("age"));
 
-        // 测试参数没有等号的情况
         Map<String, String> noEqualMap = URLTool.getParams("name&age=18");
         assertEquals(2, noEqualMap.size());
         assertEquals("", noEqualMap.get("name"));
         assertEquals("18", noEqualMap.get("age"));
 
-        // 测试参数值包含等号的情况
         Map<String, String> valueWithEqualMap = URLTool.getParams("key=a=b&age=18");
         assertEquals(2, valueWithEqualMap.size());
         assertEquals("a=b", valueWithEqualMap.get("key"));
         assertEquals("18", valueWithEqualMap.get("age"));
 
-        // 测试空参数的情况
         Map<String, String> emptyParamMap = URLTool.getParams("name=test&&age=18");
         assertEquals(2, emptyParamMap.size());
         assertEquals("test", emptyParamMap.get("name"));

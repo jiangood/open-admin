@@ -23,9 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CrudOpsTest {
-
-    // ========== requireUpdate ==========
-
     @Test
     void requireUpdateRejectsBlankId() {
         BusinessException ex = assertThrows(BusinessException.class,
@@ -71,8 +68,6 @@ class CrudOpsTest {
         assertEquals("row", existing);
     }
 
-    // ========== requireDelete ==========
-
     @Test
     void requireDeleteRejectsMissingRecord() {
         BusinessException ex = assertThrows(BusinessException.class,
@@ -85,8 +80,6 @@ class CrudOpsTest {
         String existing = CrudOps.requireDelete(Optional.of("row"), "记录不存在");
         assertEquals("row", existing);
     }
-
-    // ========== 响应辅助 ==========
 
     @Test
     void infoReturnsDataOrBusinessError() {
@@ -135,7 +128,6 @@ class CrudOpsTest {
     }
 
     static class FakeService extends BaseService<FakeRow> {
-
         private final Spec<FakeRow> spec = Spec.of();
         private final Page<FakeRow> page;
 
@@ -158,7 +150,6 @@ class CrudOpsTest {
     }
 
     static class FakeRow implements Persistable<String> {
-
         private final String id;
 
         FakeRow(String id) {

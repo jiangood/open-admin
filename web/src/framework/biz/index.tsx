@@ -39,7 +39,6 @@ export const FieldUserSelect = InnerFieldUserSelect;
 export const FieldUserSelectMultiple = InnerFieldUserSelectMultiple;
 export const FieldUnitTreeSelect = InnerFieldUnitTreeSelect;
 export const FieldDeptTreeSelect = InnerFieldDeptTreeSelect;
-/** FieldDeptTreeSelect 的别名 */
 export const FieldOrgTreeSelect = InnerFieldDeptTreeSelect;
 export const FieldOrgTreeMultipleSelect = InnerFieldOrgTreeMultipleSelect;
 

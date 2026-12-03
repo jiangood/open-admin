@@ -17,11 +17,6 @@ import java.util.Arrays;
 
 @Slf4j
 public class ResourceTool {
-    /**
-     * @param path , 支持通配符 如database/*.xml
-     * @return 资源
-     * @throws IOException IO异常
-     */
     @SneakyThrows
     public static Resource[] findAll(String path) {
         String classPath = "classpath*:" + path;
@@ -47,10 +42,6 @@ public class ResourceTool {
         return arr;
     }
 
-
-    /**
-     * 读取classpath下的单个文件内容
-     */
     public static String readUtf8(String classPath) {
         try {
             Resource resource = findOne(classPath);
@@ -60,16 +51,6 @@ public class ResourceTool {
         }
     }
 
-
-    /**
-     * 按依赖程度排序， 本框架排前，因为项目排后
-     * <p>
-     * 如业务项目依赖本框架，则业务项目排最后
-     *
-     * @param resources
-     * @return
-     * @throws IOException
-     */
     public static Resource[] sort(Resource[] resources) throws IOException {
         log.debug("before sort ---------------------------------");
         for (Resource resource : resources) {
@@ -95,7 +76,6 @@ public class ResourceTool {
     }
 
     private static int getTypeOrder(Resource r) {
-        // 如果是文件，初步判断为开发情况，即当前项目
         if (r instanceof FileSystemResource) {
             return 9;
         }
@@ -121,9 +101,7 @@ public class ResourceTool {
         sort(resources);
     }
 
-
     public static Resource findOne(String path) {
         return new ClassPathResource(path);
     }
-
 }

@@ -12,7 +12,6 @@ import java.util.List;
 @Slf4j
 @Service
 public class SysDictService {
-
     private final SysDictItemRepository sysDictItemRepository;
 
     public SysDictService(SysDictItemRepository sysDictItemRepository) {
@@ -34,5 +33,4 @@ public class SysDictService {
             return dto;
         }).toList();
     }
-
 }

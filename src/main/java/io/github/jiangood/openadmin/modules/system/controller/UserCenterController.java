@@ -39,12 +39,10 @@ import java.util.List;
 @RequestMapping("admin/user-center")
 @RequiredArgsConstructor
 public class UserCenterController {
-
     private final SysUserService sysUserService;
     private final SysLogService sysLogService;
     private final OnlineUserService onlineUserService;
     private final UserShortcutService userShortcutService;
-
 
     @GetMapping("info")
     public AjaxResult info() {
@@ -67,34 +65,21 @@ public class UserCenterController {
         return AjaxResult.ok().data(info);
     }
 
-
     @GetMapping("perms")
     public AjaxResult perms() {
         return AjaxResult.ok().data(sysUserService.getPermView(LoginTool.getUserId()));
     }
 
-
-    /**
-     * 当前用户的快捷菜单，按个人中心配置顺序返回。
-     */
     @GetMapping("shortcuts")
     public AjaxResult shortcuts() {
         return AjaxResult.ok().data(userShortcutService.list(LoginTool.getUserId()));
     }
 
-
-    /**
-     * 快捷菜单配置项：仅当前用户有权限、且可跳转的页面菜单。
-     */
     @GetMapping("shortcut-options")
     public AjaxResult shortcutOptions() {
         return AjaxResult.ok().data(userShortcutService.options(LoginTool.getUserId()));
     }
 
-
-    /**
-     * 保存快捷菜单，最多 10 个，顺序即左侧展示顺序。
-     */
     @Log("个人中心-配置快捷菜单")
     @PostMapping("shortcuts")
     public AjaxResult saveShortcuts(@RequestBody SaveUserShortcutsReq request) {
@@ -103,10 +88,6 @@ public class UserCenterController {
         return AjaxResult.ok("保存成功").data(saved);
     }
 
-
-    /**
-     * 当前账号的活动会话（个人中心「登录设备」）。只返回自己的会话，不要求在线用户管理权限。
-     */
     @GetMapping("sessions")
     public AjaxResult sessions() {
         List<UserCenterSessionVO> sessions = onlineUserService.listByUser(LoginTool.getUserId())
@@ -116,10 +97,6 @@ public class UserCenterController {
         return AjaxResult.ok().data(sessions);
     }
 
-
-    /**
-     * 下线自己的其他登录设备；不能操作当前会话，也不能操作其他账号的会话。
-     */
     @Log("个人中心-下线登录设备")
     @PostMapping("sessions/kick")
     public AjaxResult kickSession(@Valid @RequestBody IdReq req) {
@@ -131,10 +108,6 @@ public class UserCenterController {
         return AjaxResult.ok("已下线");
     }
 
-
-    /**
-     * 我的最近操作记录（仅当前登录用户，不要求 sys-log:read 权限）
-     */
     @GetMapping("logs")
     public AjaxResult logs(@PageableDefault(sort = "operationTime", direction = Sort.Direction.DESC) Pageable pageable) {
         Page<SysLog> page = sysLogService.pageByUser(LoginTool.getUserId(), pageable);
@@ -153,7 +126,6 @@ public class UserCenterController {
         return vo;
     }
 
-
     private UserCenterLogVO toLogVo(SysLog sysLog) {
         UserCenterLogVO vo = new UserCenterLogVO();
         vo.setId(sysLog.getId());
@@ -166,17 +138,12 @@ public class UserCenterController {
         return vo;
     }
 
-
-    /**
-     * 修改个人资料（手机号、邮箱、头像）
-     */
     @Log(value = "个人中心-修改资料", detail = "修改个人资料（手机号：${#request.phone}，邮箱：${#request.email}）")
     @PostMapping("update-info")
     public AjaxResult updateInfo(@Valid @RequestBody UpdateUserCenterReq request) {
         sysUserService.updateInfo(LoginTool.getUserId(), request.getPhone(), request.getEmail(), request.getAvatar());
         return AjaxResult.ok("保存成功");
     }
-
 
     @PostMapping("update-pwd")
     public AjaxResult updatePwd(@RequestBody UpdatePwdReq request, HttpServletRequest servletRequest) {

@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TreeOptionJsonTest {
-
     private final ObjectMapper om = new ObjectMapper();
 
     @Test

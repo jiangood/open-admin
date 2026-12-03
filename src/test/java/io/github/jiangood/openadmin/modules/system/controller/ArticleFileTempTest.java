@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @SpringBootTest
 @Transactional
 class ArticleFileTempTest {
-
     @Autowired
     private ArticleController articleController;
     @Autowired
@@ -182,7 +181,6 @@ class ArticleFileTempTest {
         SysFile file = new SysFile();
         file.setObjectName(objectName);
         sysFileRepository.save(file);
-        // 确认临时文件是批量 UPDATE（不自动 flush），需先将文件落库，模拟真实场景中"上传已完成提交"
         sysFileRepository.flush();
     }
 

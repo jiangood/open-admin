@@ -16,7 +16,6 @@ import java.util.List;
 @Component
 @Order(1)
 public class QuartzInitializer implements CommandLineRunner {
-
     @Resource
     private SysJobRepository sysJobRepository;
 
@@ -48,5 +47,4 @@ public class QuartzInitializer implements CommandLineRunner {
             }
         }
     }
-
 }

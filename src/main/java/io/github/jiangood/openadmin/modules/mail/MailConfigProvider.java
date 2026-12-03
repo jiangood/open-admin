@@ -7,15 +7,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * 邮件发送配置项。
- *
- * <p>配置页只暴露服务商、发件账号与代理，SMTP 服务器/端口/加密方式由
- * {@link MailProvider} 决定，避免业务人员填写多余且易错的参数。</p>
- */
 @Component
 public class MailConfigProvider implements ConfigProvider {
-
     @Override
     public List<ConfigGroup> define() {
         return List.of(

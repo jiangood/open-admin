@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MailTemplateTest {
-
     @Test
     void notificationEscapesValues() {
         String html = MailTemplate.notification("构建<script>", MailTemplate.Status.ERROR)

@@ -9,11 +9,9 @@ public class URLTool {
     private URLTool() {
     }
 
-
     public static String removeQueryString(String url) {
         return CharSequenceUtil.subBefore(url, '?', true);
     }
-
 
     public static Map<String, String> getParams(String url) {
         Map<String, String> map = new LinkedHashMap<>();
@@ -43,21 +41,12 @@ public class URLTool {
         return getParams(url).get(key);
     }
 
-
-    // 在原有url上增加参数，自动判断添加符号
     public static String appendParam(String url, String key, Object value) {
         char join = url.contains("?") ? '&' : '?';
 
         return url + join + key + "=" + value;
     }
 
-    /**
-     * 再原有路径上增加一个路线，但不影响参数， 如 list?name=abc
-     *
-     * @param url
-     * @param path
-     * @return
-     */
     public static String appendPath(String url, String path) {
         if (url.contains("?")) {
             String[] arr = CharSequenceUtil.splitToArray(url, '?');
@@ -67,15 +56,13 @@ public class URLTool {
         return url + path;
     }
 
-
-    // 获取基本路径， 如 https://baidu.com/a/b?id=1123, 得到 https://baidu.com
     public static String getBaseUrl(String url) {
         int i = getBaseUrlEndIndex(url);
         return url.substring(0, i);
     }
 
     public static int getBaseUrlEndIndex(String url) {
-        int pi = url.indexOf("//"); // 协议
+        int pi = url.indexOf("//");
         int ei = pi >= 0 ? url.indexOf("/", pi + 2) : url.indexOf("/");
         if (ei > 0) {
             return ei;
@@ -87,8 +74,6 @@ public class URLTool {
         return url.length();
     }
 
-
-    // 是否包含基础url
     public static boolean hasBaseUrl(String url) {
         return url.startsWith("https://") || url.startsWith("http://") || url.startsWith("//") || url.startsWith("ws://");
     }

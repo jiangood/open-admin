@@ -30,7 +30,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class SysUserServicePermViewTest {
-
     @Mock
     private SysUserRepository sysUserRepository;
     @Mock
@@ -103,13 +102,11 @@ class SysUserServicePermViewTest {
 
         assertNotNull(vo);
         assertEquals("所有", vo.getDataPermLabel());
-        // ALL => 全量机构 id 已授权
         assertEquals(1, vo.getOrgRows().size());
         assertEquals("unit1", vo.getOrgRows().get(0).getKey());
         assertEquals("mine", vo.getOrgRows().get(0).getStatus());
         assertEquals(1, vo.getOrgRows().get(0).getChildren().size());
         assertEquals("mine", vo.getOrgRows().get(0).getChildren().get(0).getStatus());
-        // admin => 全量权限码已拥有
         assertEquals(1, vo.getMenuRows().size());
         UserCenterPermVO.MenuRow menuRow = vo.getMenuRows().get(0);
         assertEquals("用户管理", menuRow.getTitle());
@@ -138,13 +135,10 @@ class SysUserServicePermViewTest {
         UserCenterPermVO vo = sysUserService.getPermView("u2");
 
         assertEquals("自定义", vo.getDataPermLabel());
-        // 机构树仅 unit1，且为我的机构
         assertEquals(1, vo.getOrgRows().size());
         assertEquals("mine", vo.getOrgRows().get(0).getStatus());
-        // 菜单树即使无权限也应展示全量菜单，权限名称完整
         assertEquals(1, vo.getMenuRows().size());
         assertEquals(List.of("读取", "编辑"), vo.getMenuRows().get(0).getPerms());
-        // 仅拥有 sys-user:read => 部分授权
         assertEquals("partial", vo.getMenuRows().get(0).getStatus());
     }
 
@@ -180,7 +174,6 @@ class SysUserServicePermViewTest {
 
         UserCenterPermVO vo = sysUserService.getPermView("u3");
 
-        // 父菜单行（无权限叶子、有子菜单）不应 NPE
         assertEquals(1, vo.getMenuRows().size());
         UserCenterPermVO.MenuRow parentRow = vo.getMenuRows().get(0);
         assertEquals("系统管理", parentRow.getTitle());

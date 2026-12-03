@@ -11,14 +11,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 中文姓名
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateChineseName.MyValidator.class)
 public @interface ValidateChineseName {
-
     String message() default "中文姓名错误";
 
     Class<?>[] groups() default {};
@@ -26,8 +22,6 @@ public @interface ValidateChineseName {
     Class<? extends Payload>[] payload() default {};
 
     class MyValidator implements ConstraintValidator<ValidateChineseName, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {
@@ -35,7 +29,5 @@ public @interface ValidateChineseName {
             }
             return true;
         }
-
-
     }
 }

@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OnlineUserRegistryTest {
-
     private LoginUser loginUser() {
         LoginUser user = new LoginUser("admin", "pwd", List.of());
         user.setId("user-1");
@@ -73,5 +72,4 @@ class OnlineUserRegistryTest {
 
         assertTrue(registry.list().isEmpty());
     }
-
 }

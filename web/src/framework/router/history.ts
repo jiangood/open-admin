@@ -22,7 +22,6 @@ function notify() {
 }
 
 window.addEventListener('hashchange', () => {
-    // push/replace 已同步通知；此处仅处理浏览器前进/后退或手动修改 hash
     if (currentUrl() === lastNotifiedUrl) return;
     notify();
 });

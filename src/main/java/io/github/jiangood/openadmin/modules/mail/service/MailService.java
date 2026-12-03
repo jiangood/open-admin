@@ -38,26 +38,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 框架邮件发送服务。
- *
- * <p>配置来自「系统管理 → 系统参数 → 邮件发送」，支持运行时修改，无需重启。
- * 业务模块注入本类并调用 {@link #send(MailMessage)} / {@link #sendAsync(MailMessage)}；
- * 需要感知发送结果时使用 {@link #trySend(MailMessage)} / {@link #sendAsyncResult(MailMessage)}。</p>
- */
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class MailService {
-
     private final SysConfigService configService;
 
     @Resource(name = "mailExecutor")
     private Executor mailExecutor;
 
-    /**
-     * 同步发送，失败抛 {@link BusinessException}，适合需要立即感知发送结果的交互式场景。
-     */
     public void send(MailMessage message) {
         try {
             sendInternal(message);
@@ -66,12 +55,6 @@ public class MailService {
         }
     }
 
-    /**
-     * 同步发送，失败不抛异常，返回可观测的结果。
-     *
-     * <p>适合需要记录失败、决定是否重试或提示用户补配置的业务场景。
-     * 校验、配置、认证、网络等失败都会被转换为 {@link MailErrorType}。</p>
-     */
     public MailSendResult trySend(MailMessage message) {
         long start = System.nanoTime();
         try {
@@ -85,9 +68,6 @@ public class MailService {
         }
     }
 
-    /**
-     * 异步发送：失败只记录日志，不影响调用方（适合事件通知）。
-     */
     @Async("mailExecutor")
     public void sendAsync(MailMessage message) {
         MailSendResult result = trySend(message);
@@ -96,9 +76,6 @@ public class MailService {
         }
     }
 
-    /**
-     * 异步发送并返回结果，业务可通过 future 记录失败或重试。
-     */
     public CompletableFuture<MailSendResult> sendAsyncResult(MailMessage message) {
         return CompletableFuture.supplyAsync(() -> trySend(message), mailExecutor);
     }
@@ -124,7 +101,6 @@ public class MailService {
         Settings settings = settingsForSend();
         MailAccount account = createAccount(settings);
         if (to.isEmpty()) {
-            // 只有抄送/密送时显式把发件人放进 To：部分服务器会把「没有 To」的邮件判定为无收件人而拒收
             to = List.of(settings.username());
         }
 
@@ -142,9 +118,6 @@ public class MailService {
                 settings.proxy().enabled() ? settings.proxy().address() : "无");
     }
 
-    /**
-     * 组装邮件（不含实际发送），便于单测直接检查 MIME 结构。
-     */
     static JakartaMail buildMail(MailAccount account, MailMessage message,
                                  List<String> to, List<String> cc, List<String> bcc) {
         JakartaMail mail = JakartaMail.create(account)
@@ -193,9 +166,7 @@ public class MailService {
         return StrUtil.blankToDefault(message, error == null ? "未知错误" : error.getClass().getSimpleName());
     }
 
-    /** 内部失败信号，对 {@link #send} 转换为 {@link BusinessException}，对 {@link #trySend} 转换为结果。 */
     private static final class SendFailure extends RuntimeException {
-
         private final MailErrorType type;
 
         private SendFailure(MailErrorType type, String message) {
@@ -315,7 +286,6 @@ public class MailService {
             }
             String cid = inline.cid();
             try (InputStream input = openInline(inline)) {
-                // Content-ID 按 RFC 用尖括号包裹，正文仍用 cid:xxx 引用
                 mail.addImage("<" + cid + ">", input, inlineContentType(inline));
             } catch (IOException e) {
                 throw new SendFailure(MailErrorType.INVALID_MESSAGE, "内联图片读取失败：" + cid);
@@ -369,9 +339,6 @@ public class MailService {
         return new SendFailure(type, "邮件发送失败：" + message);
     }
 
-    /**
-     * 根据异常链判断失败类型；代理优先于认证/网络，便于页面直接提示「代理连接失败」。
-     */
     static MailErrorType classifyFailure(Throwable error, boolean proxyEnabled) {
         String messages = collectMessages(error);
         if (proxyEnabled && messages.contains("proxy")) {
@@ -408,9 +375,7 @@ public class MailService {
                             String fromName, ProxySettings proxy) {
     }
 
-    /** 保留自定义附件名的文件数据源，避免只能使用文件本名。 */
     private static final class NamedFileDataSource extends FileDataSource {
-
         private final String name;
 
         private NamedFileDataSource(java.io.File file, String name) {

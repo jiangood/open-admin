@@ -14,9 +14,6 @@ type GapProps = {
   direction?: "horizontal" | "vertical";
 } & React.HTMLAttributes<HTMLDivElement>;
 
-/**
- * 上下间隔
- */
 export const Gap: React.FC<GapProps> = ({
   size = "md",
   direction = "vertical",

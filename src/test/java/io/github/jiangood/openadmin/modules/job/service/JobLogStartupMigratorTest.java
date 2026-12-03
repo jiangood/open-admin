@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JobLogStartupMigratorTest {
-
     private DataSource dataSource;
     private JdbcTemplate jdbcTemplate;
     private JobLogStartupMigrator migrator;

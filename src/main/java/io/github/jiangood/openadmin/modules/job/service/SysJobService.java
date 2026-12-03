@@ -25,7 +25,6 @@ import java.util.List;
 @RequiredArgsConstructor
 @Service
 public class SysJobService extends BaseService<SysJob> {
-
     private final QuartzManager quartzService;
     private final SysJobLogRepository sysJobLogRepository;
     private final FileLogService fileLogService;
@@ -61,7 +60,6 @@ public class SysJobService extends BaseService<SysJob> {
         return null;
     }
 
-    /** 校验启用任务的 cron 表达式与执行类，失败时抛出异常，保证 Quartz 调度操作前的参数合法性 */
     private void validateSchedulable(SysJob job) {
         if (job.getCron() == null || !CronExpression.isValidExpression(job.getCron())) {
             throw new IllegalArgumentException("cron 表达式不合法: " + job.getCron());
@@ -76,7 +74,6 @@ public class SysJobService extends BaseService<SysJob> {
             throw new IllegalArgumentException("任务执行类未实现 Job 接口: " + job.getJobClass());
         }
     }
-
 
     @Transactional(rollbackFor = Exception.class)
     public void deleteJob(String id) throws SchedulerException {
@@ -99,14 +96,10 @@ public class SysJobService extends BaseService<SysJob> {
         deleteById(id);
     }
 
-
     public Page<SysJobLog> findAllExecuteRecord(Specification<SysJobLog> q, Pageable pageable) {
         return sysJobLogRepository.findAll(q, pageable);
     }
 
-    /**
-     * 按关键字模糊匹配任务名称 / 执行类 / 任务 key
-     */
     public Page<SysJob> page(String searchText, Pageable pageable) throws SchedulerException {
         Spec<SysJob> spec = Spec.of();
         spec.orLike(searchText, SysJob.Fields.name, SysJob.Fields.jobClass, SysJob.Fields.jobKey);

@@ -1,6 +1,5 @@
 package io.github.jiangood.openadmin.util.range;
 
-
 import io.github.jiangood.openadmin.util.dto.Point;
 import lombok.NoArgsConstructor;
 

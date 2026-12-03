@@ -14,7 +14,6 @@ export interface CronPreset {
 export interface CronEditorProps {
     value?: string;
     onChange?: (value: string) => void;
-    /** 常用表达式，点击后填入编辑器 */
     presets?: CronPreset[];
     placeholder?: string;
     disabled?: boolean;
@@ -42,10 +41,6 @@ function FieldRow({label, children}: { label: string; children: React.ReactNode 
     </div>;
 }
 
-/**
- * cron 表达式输入框 + 常用表达式助手。
- * 值为 Quartz 格式：秒 分 时 日 月 周 [年]，第一位是秒。
- */
 export function CronEditor({value, onChange, presets = [], placeholder, disabled}: CronEditorProps) {
     const [open, setOpen] = React.useState(false);
     const [mode, setMode] = React.useState<Mode>('interval');

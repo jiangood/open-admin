@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MailProviderTest {
-
     @Test
     void optionsCoverEveryProvider() {
         List<Option> options = MailProvider.options();
@@ -20,7 +19,6 @@ class MailProviderTest {
         assertEquals(MailProvider.values().length, options.size());
         assertTrue(options.stream().anyMatch(option -> "qq".equals(option.getValue())));
         assertTrue(options.stream().anyMatch(option -> "outlook".equals(option.getValue())));
-        // 选项名称里带服务器信息，配置页不需要单独展示 host/port
         assertTrue(options.stream()
                 .anyMatch(option -> String.valueOf(option.getLabel()).contains("smtp.qq.com:465/SSL")));
     }

@@ -13,7 +13,6 @@ import java.util.UUID;
 
 @Component
 public class MdcFilter extends OncePerRequestFilter {
-
     private static final String TRACE_ID = "traceId";
 
     @Override

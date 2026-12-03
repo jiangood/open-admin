@@ -3,11 +3,7 @@ package io.github.jiangood.openadmin.framework.spi;
 import java.time.Instant;
 import java.util.Map;
 
-/**
- * 分片上传的单个 part 预签名信息
- */
 public class UploadPartInfo {
-
     private int partNumber;
     private String url;
     private String method = "PUT";

@@ -8,7 +8,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SysFileServiceFolderTreeTest {
-
     @Test
     void buildFolderTree_shouldAggregatePathAndCount() {
         List<SysFileFolderNode> tree = SysFileService.buildFolderTree(List.of(

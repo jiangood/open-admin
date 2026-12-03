@@ -15,7 +15,6 @@ import static io.github.jiangood.openadmin.framework.MessageConst.MSG_FORBIDDEN;
 @Aspect
 @Component
 public class PermissionAspect {
-
     @Before("@annotation(hasPermission)")
     public void checkPermission(HasPermission hasPermission) {
         String permission = hasPermission.value();

@@ -20,13 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 覆盖 {@code admin/sys/log/{*key}}（JSON 增量读）与 {@code admin/sys/log/raw/{*key}}（纯文本）
- * 的路由优先级，以及多段 key 的捕获。
- */
 @ExtendWith(MockitoExtension.class)
 class SysFileLogControllerTest {
-
     @Mock
     private FileLogService fileLogService;
 

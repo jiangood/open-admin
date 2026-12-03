@@ -19,19 +19,13 @@ import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Set;
 
-
-/**
- * 将异常转换为友好的消息
- */
 @Slf4j
 public class ExceptionToMessageTool {
     private static final String MSG_DB_FAILED = "数据库操作失败，请检查数据或联系管理员";
     private static final String MSG_DATA_TOO_LONG = "数据长度超过限制，请修改！";
 
-    /** MySQL：父行仍被引用 / 子行引用的父行不存在 */
     private static final int MYSQL_PARENT_ROW_ERROR = 1451;
     private static final int MYSQL_CHILD_ROW_ERROR = 1452;
-    /** H2：父行仍被引用 / 子行引用的父行不存在 */
     private static final String H2_PARENT_ROW_STATE = "23503";
     private static final String H2_CHILD_ROW_STATE = "23506";
 
@@ -49,14 +43,12 @@ public class ExceptionToMessageTool {
     private ExceptionToMessageTool() {
     }
 
-
     public static String convert(Throwable throwable) {
         if (throwable == null) {
             return null;
         }
         String message = dispatch(throwable);
 
-        // 中文则提示中文，非中文则使用默认提示
         if (!StringTool.hasChinese(message)) {
             message = "服务器忙";
         }
@@ -68,7 +60,6 @@ public class ExceptionToMessageTool {
             return convert(e);
         }
 
-
         if (throwable instanceof DataIntegrityViolationException e) {
             return convert(e);
         }
@@ -76,12 +67,10 @@ public class ExceptionToMessageTool {
             return convert(e);
         }
 
-
         return throwable.getMessage();
     }
 
     private static String convert(DataIntegrityViolationException e) {
-        // 不同 Hibernate / Spring 版本以及驱动下包装层级不固定，沿整条 cause 链取最底层的 SQLException
         SQLException sqlEx = deepestSqlException(e);
         if (sqlEx == null || CharSequenceUtil.isBlank(sqlEx.getMessage())) {
             return MSG_DB_FAILED;
@@ -134,7 +123,6 @@ public class ExceptionToMessageTool {
         String sqlState = sqlEx.getSQLState();
         int errorCode = sqlEx.getErrorCode();
 
-        // H2 的父子行错误文案相同，只能靠 SQLState 区分；MySQL 则可用错误码或文案区分
         boolean h2 = containsIgnoreCase(msg, "referential integrity constraint violation");
         boolean childRow = h2
                 ? H2_CHILD_ROW_STATE.equals(sqlState)
@@ -235,7 +223,6 @@ public class ExceptionToMessageTool {
         return sb.toString();
     }
 
-
     private static String convert(TransactionSystemException e) {
         if (e.getCause() != null) {
             RollbackException cause = (RollbackException) e.getCause();
@@ -249,5 +236,4 @@ public class ExceptionToMessageTool {
         return "服务器忙";
     }
 }
-
 

@@ -12,18 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 菜单定制收集器。
- * <p>
- * 由框架在每次解析当前用户菜单时创建，业务在
- * {@link MenuCustomizer#customize(MenuCustomization)} 中调用本类的方法表达
- * 修改意图。只支持修改已有菜单，不支持新增或删除；隐藏菜单时其所有后代
- * 会一起隐藏。
- * <p>
- * 本对象仅在当前请求内有效，不要缓存引用。
- */
 public class MenuCustomization {
-
     private final List<MenuDefinition> menus;
     private final Map<String, MenuOverride> overrides = new LinkedHashMap<>();
     private final List<RelativeMove> moves = new ArrayList<>();
@@ -33,64 +22,37 @@ public class MenuCustomization {
         this.menus = List.copyOf(menus);
     }
 
-    /**
-     * 修改菜单名称。
-     */
     public MenuCustomization rename(String id, String name) {
         return put(id, name, null, null);
     }
 
-    /**
-     * 把菜单挂到指定父节点下。
-     * <p>父节点必须是当前用户可见的目录节点（非分隔线、无 path），否则忽略并 warn。
-     */
     public MenuCustomization moveTo(String id, String pid) {
         return put(id, null, pid, null);
     }
 
-    /**
-     * 把菜单移到根节点。
-     */
     public MenuCustomization moveToRoot(String id) {
         return put(id, null, "", null);
     }
 
-    /**
-     * 设置排序值，越小越靠前。最终顺序由框架统一保证。
-     */
     public MenuCustomization order(String id, int seq) {
         return put(id, null, null, seq);
     }
 
-    /**
-     * 放到同级菜单 {@code targetId} 前面。
-     * <p>目标菜单必须与当前菜单同父，跨父级请使用 {@link #moveTo(String, String)}。
-     */
     public MenuCustomization moveBefore(String id, String targetId) {
         moves.add(new RelativeMove(requireId(id), requireId(targetId), true));
         return this;
     }
 
-    /**
-     * 放到同级菜单 {@code targetId} 后面。
-     * <p>目标菜单必须与当前菜单同父，跨父级请使用 {@link #moveTo(String, String)}。
-     */
     public MenuCustomization moveAfter(String id, String targetId) {
         moves.add(new RelativeMove(requireId(id), requireId(targetId), false));
         return this;
     }
 
-    /**
-     * 隐藏菜单及其所有后代。
-     */
     public MenuCustomization hide(String id) {
         hidden.add(requireId(id));
         return this;
     }
 
-    /**
-     * 缩进格式的菜单树与待应用修改，便于日志排查。
-     */
     public String dump() {
         StringBuilder sb = new StringBuilder("菜单:\n");
         Set<String> visited = new HashSet<>();
@@ -202,13 +164,6 @@ public class MenuCustomization {
         return value == null || value.isBlank() ? null : value;
     }
 
-    /**
-     * 相对位置调整。
-     *
-     * @param id       要移动的菜单 id
-     * @param targetId 目标菜单 id
-     * @param before   true 表示放到目标前面，false 表示放到目标后面
-     */
     public record RelativeMove(String id, String targetId, boolean before) {
     }
 }

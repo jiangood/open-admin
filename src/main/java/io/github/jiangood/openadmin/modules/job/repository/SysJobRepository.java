@@ -8,7 +8,6 @@ import java.util.List;
 
 @Repository
 public interface SysJobRepository extends BaseRepository<SysJob, String> {
-
     List<SysJob> findAllByEnabledTrue();
 
     long countByEnabled(boolean enabled);
@@ -18,5 +17,4 @@ public interface SysJobRepository extends BaseRepository<SysJob, String> {
     SysJob findByJobKey(String jobKey);
 
     List<SysJob> findByJobClass(String jobClass);
-
 }

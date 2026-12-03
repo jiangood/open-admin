@@ -28,7 +28,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class JobStaleLogSweeperTest {
-
     @Mock
     private SysJobLogRepository sysJobLogRepository;
     @Mock
@@ -82,7 +81,6 @@ class JobStaleLogSweeperTest {
 
         sweeper.sweep();
 
-        // 没有触发实例 ID 的记录无法对应任何正在执行的实例，按僵死处理
         verify(sysJobLogRepository).markStaleByIds(
                 eq(List.of("log-1")), eq(JobStatus.EXCEPTION), anyString(), any(LocalDateTime.class));
     }

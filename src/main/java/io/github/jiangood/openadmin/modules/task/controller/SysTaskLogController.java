@@ -17,25 +17,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * 后台任务：统一查看后台长任务的状态与日志。
- * <p>
- * 日志正文走 logviewer：{@code admin/sys/log/task/{logId}}，按任务记录的 permission 字段鉴权。
- * 本控制器的 {@code task:view} 控制列表页入口；{@code task:cancel} 控制取消操作。
- */
 @RestController
 @RequestMapping("admin/sys/task")
 public class SysTaskLogController {
-
     @Resource
     private SysTaskLogService taskLogService;
 
     @Resource
     private TaskLogRegistry taskLogRegistry;
 
-    /**
-     * 任务记录（最新在前）。searchText 按标题模糊搜索，status / type 精确过滤。
-     */
     @HasPermission("task:view")
     @RequestMapping("page")
     public AjaxResult page(String searchText, String status, String type,
@@ -52,10 +42,6 @@ public class SysTaskLogController {
         return AjaxResult.ok().data(page);
     }
 
-    /**
-     * 取消运行中的任务：关闭任务登记的可中断资源。
-     * 任务线程随后自行失败并补全记录。当前阶段不可中断时返回失败。
-     */
     @HasPermission("task:cancel")
     @PostMapping("cancel")
     public AjaxResult cancel(String logId) {
@@ -67,9 +53,6 @@ public class SysTaskLogController {
         return AjaxResult.ok().msg("已请求取消");
     }
 
-    /**
-     * 查询单条任务（供前端轮询运行状态/进度）。
-     */
     @HasPermission("task:view")
     @RequestMapping("get")
     public AjaxResult get(String logId) {

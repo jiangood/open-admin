@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Transactional
 class SysFileRepositoryTest {
-
     @Autowired
     private SysFileRepository sysFileRepository;
 

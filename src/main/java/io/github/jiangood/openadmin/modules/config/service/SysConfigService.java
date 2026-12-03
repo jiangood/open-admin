@@ -28,20 +28,10 @@ import java.util.Map;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
-/**
- * 系统参数读写。
- *
- * <p>取值优先级：数据库覆盖值 &gt; {@code application.yml} &gt; 代码声明的默认值。
- * 数据库只保存被覆盖的项，删除记录即恢复默认。</p>
- *
- * <p>覆盖值在内存中缓存，写入后本机立即刷新；多节点部署时其他节点最长
- * {@value #CACHE_TTL_MILLIS} 毫秒后生效。</p>
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class SysConfigService {
-
     private static final long CACHE_TTL_MILLIS = 30_000L;
     private static final Pattern TIME_PATTERN = Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
 
@@ -51,8 +41,6 @@ public class SysConfigService {
 
     private volatile Map<String, String> overrides = Map.of();
     private volatile long loadedAt = 0L;
-
-    // ------------------------------------------------------------------ 读
 
     public Object get(String key) {
         ConfigSpec spec = registry.require(key);
@@ -118,11 +106,6 @@ public class SysConfigService {
         return toView(registry.require(key), new OptionResolver());
     }
 
-    /**
-     * 配置页数据：分组 + 元数据 + 当前生效值。
-     *
-     * <p>隐藏项不会出现在页面数据中；只包含隐藏项的分组也会一并省略。</p>
-     */
     public List<ConfigGroupView> groups() {
         ensureFresh();
         // 一次请求内对同一个 supplier 只求值一次，避免一个分组多个项重复查库
@@ -137,9 +120,6 @@ public class SysConfigService {
                 .toList();
     }
 
-    /**
-     * 允许下发给未登录页面的配置项
-     */
     public Map<String, Object> publicValues() {
         ensureFresh();
         Map<String, Object> values = new LinkedHashMap<>();
@@ -152,13 +132,6 @@ public class SysConfigService {
         return values;
     }
 
-    // ------------------------------------------------------------------ 写
-
-    /**
-     * 只写入传入的配置项，未传入的保持原值
-     *
-     * @return 实际写入的 key，用于操作日志
-     */
     @Transactional
     public List<String> update(Map<String, Object> values) {
         if (values == null || values.isEmpty()) {
@@ -191,7 +164,6 @@ public class SysConfigService {
                 return created;
             });
 
-            // 代理地址回显时密码是 ***，保存时要用库里的密码还原
             if (spec.type() == ConfigType.PROXY) {
                 value = resolveProxyValue(row.getConfigValue(), value);
             }
@@ -209,12 +181,6 @@ public class SysConfigService {
         return changed;
     }
 
-    /**
-     * 写入内部配置项。
-     *
-     * <p>供指纹、初始化标记等隐藏键使用，绕过「页面不允许修改隐藏项」的限制；
-     * 普通配置项仍应走 {@link #update(Map)} 以便记录操作日志。</p>
-     */
     @Transactional
     public void putInternal(String key, Object value) {
         ConfigSpec spec = registry.require(key);
@@ -234,9 +200,6 @@ public class SysConfigService {
         reload();
     }
 
-    /**
-     * 删除内部配置项，使其恢复默认值
-     */
     @Transactional
     public void removeInternal(String key) {
         ConfigSpec spec = registry.require(key);
@@ -251,11 +214,6 @@ public class SysConfigService {
         }
     }
 
-    /**
-     * 清理已下线配置项的残留行，返回实际删除的 key。
-     *
-     * <p>幂等：没有残留行时不做任何写入。日志只应记录 key，不记录值。</p>
-     */
     @Transactional
     public List<String> purgeDeprecatedKeys() {
         List<String> keys = registry.deprecatedKeys();
@@ -274,15 +232,9 @@ public class SysConfigService {
         return existing;
     }
 
-    /**
-     * 恢复默认。{@code keys} 为空表示恢复全部配置。
-     *
-     * <p>隐藏项不会通过页面被重置：显式传入隐藏键会被拒绝，全部恢复时也会保留隐藏项的值。</p>
-     */
     @Transactional
     public void reset(List<String> keys) {
         if (keys == null || keys.isEmpty()) {
-            // 全部恢复：保留隐藏项的值，其余（包括未注册的残留行）一并清理
             List<String> hiddenKeys = registry.specs().stream()
                     .filter(ConfigSpec::hidden)
                     .map(ConfigSpec::key)
@@ -311,9 +263,6 @@ public class SysConfigService {
         reload();
     }
 
-    /**
-     * 重新从数据库加载覆盖值。多节点部署或手工改库后可主动调用。
-     */
     public void reload() {
         synchronized (this) {
             Map<String, String> loaded = new HashMap<>();
@@ -335,8 +284,6 @@ public class SysConfigService {
             this.loadedAt = System.currentTimeMillis();
         }
     }
-
-    // ------------------------------------------------------------------ 内部
 
     private void ensureFresh() {
         long now = System.currentTimeMillis();
@@ -383,9 +330,6 @@ public class SysConfigService {
         );
     }
 
-    /**
-     * 渲染用选项：动态选项加载失败时只让当前项降级为空选项，不影响其他配置项。
-     */
     private List<Option> viewOptions(ConfigSpec spec, OptionResolver resolver) {
         try {
             return resolver.resolve(spec);
@@ -404,9 +348,6 @@ public class SysConfigService {
         }
     }
 
-    /**
-     * 回显值：代理地址只返回掩码后的 URL，明文密码不出服务端。
-     */
     private Object displayValue(ConfigSpec spec, Object value) {
         if (spec.type() != ConfigType.PROXY) {
             return value;
@@ -419,9 +360,6 @@ public class SysConfigService {
         }
     }
 
-    /**
-     * 保存代理地址：输入里带 {@code ***} 时沿用库里已保存的密码。
-     */
     private Object resolveProxyValue(String storedRaw, Object value) {
         if (isBlank(value)) {
             return "";
@@ -477,7 +415,6 @@ public class SysConfigService {
                     if (value == null) {
                         yield spec.defaultValue();
                     }
-                    // 动态选项不在这里求值：业务每次 get()/getString() 读取时不应查库
                     if (spec.dynamicOptions()) {
                         yield value;
                     }
@@ -738,13 +675,7 @@ public class SysConfigService {
         return String.valueOf(value);
     }
 
-    /**
-     * 单次请求内的选项求值器：同一个 supplier 只调用一次。
-     *
-     * <p>只做请求级缓存，不做全局缓存，否则又会回到「改表必须重启」的问题。</p>
-     */
     private static final class OptionResolver {
-
         private final Map<Supplier<List<Option>>, List<Option>> cache = new IdentityHashMap<>();
 
         List<Option> resolve(ConfigSpec spec) {
@@ -760,9 +691,6 @@ public class SysConfigService {
             return loaded;
         }
 
-        /**
-         * 统一把选项值转成字符串，并过滤空选项。
-         */
         private List<Option> normalize(List<Option> options) {
             if (options == null || options.isEmpty()) {
                 return List.of();

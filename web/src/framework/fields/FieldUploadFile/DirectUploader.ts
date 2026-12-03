@@ -5,17 +5,10 @@ export interface DirectUploadOptions {
     file: File;
     isPublic?: boolean;
     onProgress?: (percent: number) => void;
-    /** 单次直传 PUT 或代理上传的 XHR/流程可选取消支持预留 */
     signal?: AbortSignal;
 }
 
-/**
- * 前端直传上传器（类组件/无 hooks 场景可用的普通工具类）。
- * 流程：prepare -> (PUT 或 分片上传) -> complete；不支持直传或直传失败时回退服务端代理上传。
- * 仅负责字节上传与完成确认，返回与 /admin/sys-file/upload 兼容的 AjaxResult 结构。
- */
 export class DirectUploader {
-
     static async upload(opts: DirectUploadOptions): Promise<any> {
         const {file, isPublic = true, onProgress} = opts;
         try {
@@ -45,7 +38,6 @@ export class DirectUploader {
 
     private static async uploadPut(file: File, info: any, onProgress?: (p: number) => void): Promise<any> {
         const headers = DirectUploader.filterHeaders(info.headers);
-        // 若签名未限定 Content-Type，按文件类型补充（无害）
         if (file.type && !DirectUploader.hasHeader(headers, 'content-type')) {
             headers['Content-Type'] = file.type;
         }
@@ -106,14 +98,12 @@ export class DirectUploader {
             if (onProgress) onProgress(100);
             return DirectUploader.toUploadResult(completeRs, info);
         } catch (e) {
-            // 尽力终止未完成的分片上传
             try {
                 await HttpClient.post('admin/sys-file/direct-upload/multipart/abort', {
                     objectName: info.objectName,
                     uploadId: info.uploadId,
                 }, null, {autoShowErrorMessage: false});
             } catch (_) {
-                // ignore
             }
             // 若是 S3 侧 PUT 失败，尝试回退代理上传（记录已清理/标记为待删，新代理上传会生成新文件）
             if (e && typeof e === 'object' && (e as any).__directPutFailed) {
@@ -123,9 +113,6 @@ export class DirectUploader {
         }
     }
 
-    /**
-     * 服务端代理上传（兼容 LOCAL 或直传不可用/失败场景）。
-     */
     static async uploadByProxy(file: File, isPublic: boolean = true, onProgress?: (p: number) => void): Promise<any> {
         const url = UrlUtils.contextPath('/admin/sys-file/upload');
         const fd = new FormData();
@@ -152,8 +139,6 @@ export class DirectUploader {
                 if (xhr.status >= 200 && xhr.status < 300 && body && body.success) {
                     resolve(body);
                 } else if (xhr.status === 401) {
-                    // 交给全局登录失效处理约定：模拟 AjaxResult 失败结构由上层处理较复杂，
-                    // 这里直接 reject，调用方可按需提示；多数场景会话仍有效
                     reject(body || new Error(body?.message || '登录已过期'));
                 } else {
                     reject(body || new Error(body?.message || '上传失败'));
@@ -167,13 +152,11 @@ export class DirectUploader {
         return new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             xhr.open('PUT', url, true);
-            // 预签名 URL 自带鉴权，不应携带站点 cookie
             xhr.withCredentials = false;
             for (const [k, v] of Object.entries(headers || {})) {
                 try {
                     xhr.setRequestHeader(k, v);
                 } catch {
-                    // 忽略浏览器禁止设置的头
                 }
             }
             xhr.upload.onprogress = (evt) => {
@@ -199,7 +182,6 @@ export class DirectUploader {
     }
 
     private static toUploadResult(completeRs: any, info: any): any {
-        // 统一为 antd Upload 期望的 AjaxResult 结构
         const data = (completeRs && completeRs.data) || {};
         return {
             success: true,

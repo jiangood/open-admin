@@ -1,6 +1,5 @@
 package io.github.jiangood.openadmin.util;
 
-
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.net.URLEncodeUtil;
 import io.github.jiangood.openadmin.util.dto.AjaxResult;
@@ -15,7 +14,6 @@ import java.nio.charset.StandardCharsets;
 public class ResponseTool {
     private ResponseTool() {
     }
-
 
     public static final String CONTENT_TYPE_EXCEL = "application/vnd.ms-excel;charset=utf-8";
     public static final String CONTENT_TYPE_PDF = "application/pdf";
@@ -37,7 +35,6 @@ public class ResponseTool {
         response.setHeader("Access-Control-Expose-Headers", "content-disposition");
     }
 
-
     public static void setCrossDomain(HttpServletRequest request, HttpServletResponse response) {
         String origin = request.getHeader("Origin");
 
@@ -49,7 +46,6 @@ public class ResponseTool {
 
         response.addHeader("Access-Control-Max-Age", "3600");
     }
-
 
     public static void responseExceptionError(HttpServletResponse response,
                                               Integer code,
@@ -86,7 +82,6 @@ public class ResponseTool {
         response.getWriter().write(JsonTool.toJson(result));
         response.getWriter().flush();
     }
-
 
     public static void responseHtml(HttpServletResponse response, String html) throws IOException {
         response.setContentType("text/html;charset=UTF-8");

@@ -29,7 +29,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class OnlineUserServiceTest {
-
     @AfterEach
     void tearDown() {
         RequestContextHolder.resetRequestAttributes();
@@ -208,7 +207,6 @@ class OnlineUserServiceTest {
         assertEquals(2, sessions.size());
         assertTrue(sessions.stream().noneMatch(OnlineUser::isCurrent));
 
-        // 已过期的会话不再出现在清理列表，并顺带从登记表移除
         sessionRegistry.getSessionInformation(first.getSession().getId()).expireNow();
         List<OnlineUser> remaining = service.listByUserForCleanup("user-1");
         assertEquals(1, remaining.size());
@@ -279,5 +277,4 @@ class OnlineUserServiceTest {
         sessionRegistry.registerNewSession(session.getId(), user);
         return request;
     }
-
 }

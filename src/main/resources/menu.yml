@@ -5,7 +5,6 @@ menus:
   sys:
     name: 系统管理
     seq: 999999
-  ## ----- 权限与组织 -----
   sys-user:
     pid: sys
     name: 用户管理
@@ -39,11 +38,9 @@ menus:
       - {name: 创建, code: create}
       - {name: 更新, code: update}
       - {name: 删除, code: delete}
-  ## 分隔线：权限与组织 | 基础功能
   sys-sep-basic:
     pid: sys
     type: divider
-  ## ----- 基础功能 -----
   sys-config:
     pid: sys
     name: 系统参数

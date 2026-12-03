@@ -41,12 +41,10 @@ import java.util.*;
 @RequestMapping("admin/job")
 @RequiredArgsConstructor
 public class SysJobController {
-
     private final SysJobService service;
     private final JobStatService statService;
     private final QuartzManager quartzService;
     private final JobRegistrationManager registrationManager;
-
 
     @HasPermission("job:read")
     @GetMapping("page")
@@ -54,18 +52,12 @@ public class SysJobController {
         return AjaxResult.ok().data(service.page(searchText, pageable));
     }
 
-    /**
-     * 代码中存在、但数据库尚未注册的任务
-     */
     @HasPermission("job:read")
     @GetMapping("unregistered")
     public AjaxResult unregistered() {
         return AjaxResult.ok().data(registrationManager.findUnregistered());
     }
 
-    /**
-     * 一键导入代码中的任务；keys 为空时导入全部未注册任务
-     */
     @Log("定时任务-导入")
     @HasPermission("job:create")
     @PostMapping("import")
@@ -93,14 +85,12 @@ public class SysJobController {
         return AjaxResult.ok().msg("更新成功");
     }
 
-
     @HasPermission("job:delete")
     @PostMapping("delete")
     public AjaxResult delete(@Valid @RequestBody IdReq idRequest) throws SchedulerException {
         service.deleteJob(idRequest.getId());
         return AjaxResult.ok().msg("删除成功");
     }
-
 
     @Log("定时任务-执行一次")
     @HasPermission("job:trigger")
@@ -114,9 +104,6 @@ public class SysJobController {
         return AjaxResult.ok().msg("执行一次命令已发送");
     }
 
-    /**
-     * 取消正在执行的任务（Quartz interrupt）。
-     */
     @Log("定时任务-取消执行")
     @HasPermission("job:trigger")
     @PostMapping("interrupt")
@@ -130,7 +117,6 @@ public class SysJobController {
         }
         return AjaxResult.ok().msg("已发送取消请求");
     }
-
 
     @GetMapping("job-class-options")
     public AjaxResult jobClassList() {
@@ -176,7 +162,6 @@ public class SysJobController {
 
         option.setLabel(name);
 
-
         List<Field> result = new ArrayList<>();
         JobDescription jobDesc = jobCls.getAnnotation(JobDescription.class);
         if (jobDesc != null) {
@@ -206,7 +191,6 @@ public class SysJobController {
             }
         }
 
-
         return AjaxResult.ok().data(result);
     }
 
@@ -223,36 +207,24 @@ public class SysJobController {
         return AjaxResult.ok().data(page);
     }
 
-    /**
-     * 页面顶部卡片：今日执行 / 调度器信息
-     */
     @HasPermission("job:read")
     @GetMapping("stat")
     public AjaxResult stat() {
         return AjaxResult.ok().data(statService.stat());
     }
 
-    /**
-     * 全部任务日志文件占用（字节数、文件数、告警阈值）
-     */
     @HasPermission("job:read")
     @GetMapping("log-size")
     public AjaxResult totalLogSize() {
         return AjaxResult.ok().data(statService.totalLogSize());
     }
 
-    /**
-     * 指定任务的日志文件占用
-     */
     @HasPermission("job:read")
     @GetMapping("{jobId}/log-size")
     public AjaxResult jobLogSize(@PathVariable String jobId) {
         return AjaxResult.ok().data(statService.logSizeOfJob(jobId));
     }
 
-    /**
-     * 指定任务的执行统计
-     */
     @HasPermission("job:read")
     @GetMapping("{jobId}/stat")
     public AjaxResult jobExecStat(@PathVariable String jobId) {
@@ -266,7 +238,6 @@ public class SysJobController {
         Assert.notNull(job, "任务不存在，可能已被删除");
         return AjaxResult.ok().data(job);
     }
-
 
     private static Class<?> validateJobClass(String className) throws ClassNotFoundException {
         Class<?> cls = Class.forName(className);
@@ -283,7 +254,5 @@ public class SysJobController {
     @ExceptionHandler(JobPersistenceException.class)
     public AjaxResult ex(JobPersistenceException e) {
         return AjaxResult.err().msg(e.getMessage());
-
     }
-
 }

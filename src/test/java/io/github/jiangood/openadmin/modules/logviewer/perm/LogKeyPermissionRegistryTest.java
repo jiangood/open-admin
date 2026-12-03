@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class LogKeyPermissionRegistryTest {
-
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();

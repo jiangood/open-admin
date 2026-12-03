@@ -6,10 +6,8 @@ import io.github.jiangood.openadmin.modules.system.file.S3FileOperator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-
 @Configuration
 public class FileConfig {
-
     FileConfig() {
     }
 

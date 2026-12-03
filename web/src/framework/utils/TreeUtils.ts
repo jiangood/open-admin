@@ -27,7 +27,6 @@ export class TreeUtils {
         return undefined;
     }
 
-    /** @private */
     static getChildRecursive<T extends TreeNode>(treeNode: T, buffer: T[]): T[] {
         if (treeNode.children != null && treeNode.children.length > 0) {
             (treeNode.children as T[]).forEach((c) => {

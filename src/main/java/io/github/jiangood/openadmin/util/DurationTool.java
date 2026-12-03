@@ -6,7 +6,6 @@ public class DurationTool {
     private DurationTool() {
     }
 
-
     public static String format(Duration duration) {
         if (duration == null) {
             return null;

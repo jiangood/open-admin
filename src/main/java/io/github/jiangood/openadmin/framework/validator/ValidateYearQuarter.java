@@ -11,14 +11,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * 季度 yyyy-Qx
- */
 @Target({ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ValidateYearQuarter.MyValidator.class)
 public @interface ValidateYearQuarter {
-
     String message() default "季度格式错误，正确格式如：2022-Q2";
 
     Class<?>[] groups() default {};
@@ -26,8 +22,6 @@ public @interface ValidateYearQuarter {
     Class<? extends Payload>[] payload() default {};
 
     class MyValidator implements ConstraintValidator<ValidateYearQuarter, String> {
-
-
         @Override
         public boolean isValid(String str, ConstraintValidatorContext constraintValidatorContext) {
             if (str != null && !str.isEmpty()) {
@@ -42,7 +36,5 @@ public @interface ValidateYearQuarter {
             }
             return true;
         }
-
-
     }
 }

@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class UnitOrgTypeProvider implements OrgTypeProvider {
-
     public static final int TYPE_UNIT = 1;
 
     @Override

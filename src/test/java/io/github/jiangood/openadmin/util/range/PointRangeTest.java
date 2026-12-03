@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PointRangeTest {
-
     @Test
     void testConstructorWithNoArgs() {
         PointRange range = new PointRange();
@@ -36,21 +35,17 @@ class PointRangeTest {
 
     @Test
     void testInheritedMethods() {
-        // 测试 isEmpty
         PointRange emptyRange = new PointRange();
         assertTrue(emptyRange.isEmpty());
-        
-        // 测试 isSame
+
         Point samePoint = new Point(1, 2);
         PointRange sameRange = new PointRange(samePoint, samePoint);
         assertTrue(sameRange.isSame());
-        
-        // 测试非相同值
+
         Point startPoint = new Point(1, 2);
         Point endPoint = new Point(3, 4);
         PointRange differentRange = new PointRange(startPoint, endPoint);
         assertFalse(differentRange.isSame());
         assertFalse(differentRange.isEmpty());
     }
-
 }

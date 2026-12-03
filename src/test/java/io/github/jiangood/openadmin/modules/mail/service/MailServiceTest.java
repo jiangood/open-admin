@@ -33,7 +33,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class MailServiceTest {
-
     @Mock
     private SysConfigService configService;
 
@@ -73,7 +72,6 @@ class MailServiceTest {
         MailSendResult result = mailService.trySend(messageWithoutTo());
 
         assertFalse(result.success());
-        // 如果默认收件人没有生效，这里会是 RECIPIENT_MISSING
         assertEquals(MailErrorType.NOT_CONFIGURED, result.errorType());
         assertTrue(result.error().contains("未配置邮箱类型"));
     }

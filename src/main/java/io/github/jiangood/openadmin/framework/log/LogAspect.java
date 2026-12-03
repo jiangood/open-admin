@@ -48,23 +48,17 @@ import java.time.ZoneId;
 @Component
 @Slf4j
 public class LogAspect {
-
-
     private static final String SENSITIVE_FILTER_ID = "logSensitiveMask";
 
     private static final String[] SENSITIVE_FIELDS = {
             "password", "pwd", "oldPassword", "newPassword", "secret", "token", "accessToken", "refreshToken"
     };
 
-    /** 操作详情最大长度，与 sys_log.detail 的列长度保持一致 */
     private static final int DETAIL_MAX_LENGTH = 500;
 
     private static final Pattern SENSITIVE_DETAIL_PATTERN = Pattern.compile(
             "\\.(" + String.join("|", SENSITIVE_FIELDS) + ")\\b");
 
-    /**
-     * detail 模板占位符：${SpEL 表达式}，表达式变量为方法参数。
-     */
     private static final PropertyPlaceholderHelper DETAIL_PLACEHOLDER =
             new PropertyPlaceholderHelper("${", "}", null, '\\', true);
 
@@ -72,7 +66,6 @@ public class LogAspect {
 
     private static final ParameterNameDiscoverer PARAMETER_NAME_DISCOVERER = new DefaultParameterNameDiscoverer();
 
-    /** 已经提示过敏感字段的表达式，避免每次请求刷日志 */
     private static final Set<String> WARNED_DETAIL_EXPRESSIONS = ConcurrentHashMap.newKeySet();
 
     @JsonFilter(SENSITIVE_FILTER_ID)
@@ -91,7 +84,6 @@ public class LogAspect {
     @Resource
     SysLogService logService;
 
-    // 主要是为了不保存空字段
     @SneakyThrows
     private static String toJson(Object obj) {
         if (obj == null) {
@@ -100,9 +92,6 @@ public class LogAspect {
         return writer.writeValueAsString(obj);
     }
 
-    /**
-     * 更新切点：匹配所有被 @Log 注解标注的方法
-     */
     @Around("@annotation(io.github.jiangood.openadmin.framework.log.Log)")
     public Object logMethodExecution(ProceedingJoinPoint joinPoint) throws Throwable {
         long startTime = System.currentTimeMillis();
@@ -159,9 +148,6 @@ public class LogAspect {
         return sysLog;
     }
 
-    /**
-     * 操作详情：代码设置的上下文优先，其次渲染注解模板。
-     */
     private String resolveDetail(Method method, Log methodAnn, Object[] args) {
         String contextDetail = OperationLogContext.getDetail();
         if (contextDetail != null && !contextDetail.isBlank()) {
@@ -173,11 +159,6 @@ public class LogAspect {
         return truncateDetail(renderDetailTemplate(methodAnn.detail(), method, args));
     }
 
-    /**
-     * 渲染 detail 模板，例如 {@code "新增用户「${#input.name}」"}。
-     * <p>
-     * 占位符内的 SpEL 使用只读数据绑定上下文，禁止调用方法；求值失败或结果为 null 时按空串处理。
-     */
     static String renderDetailTemplate(String template, Method method, Object[] args) {
         SimpleEvaluationContext context = SimpleEvaluationContext.forReadOnlyDataBinding().build();
 
@@ -186,7 +167,6 @@ public class LogAspect {
         try {
             parameterNames = PARAMETER_NAME_DISCOVERER.getParameterNames(method);
         } catch (Exception ignored) {
-            // 拿不到参数名时只提供 #p0 / #a0
         }
         for (int i = 0; i < safeArgs.length; i++) {
             context.setVariable("p" + i, safeArgs[i]);
@@ -208,7 +188,6 @@ public class LogAspect {
             } catch (Exception e) {
                 String message = e.getMessage();
                 if (message != null && message.contains("on null")) {
-                    // 参数本身为 null（如部分更新、空请求体）属正常情况，按空串处理
                     log.debug("操作日志 detail 表达式引用了空对象: {}", placeholder);
                 } else {
                     log.warn("操作日志 detail 表达式求值失败: {} - {}", placeholder, message);
@@ -236,7 +215,6 @@ public class LogAspect {
         }
         Method method = methodSignature.getMethod();
         Parameter[] parameters = method.getParameters();
-
 
         int requestBodyIndex = ArrayTool.findIndex(parameters, t -> t.getAnnotation(RequestBody.class) != null);
         if (requestBodyIndex != -1) {

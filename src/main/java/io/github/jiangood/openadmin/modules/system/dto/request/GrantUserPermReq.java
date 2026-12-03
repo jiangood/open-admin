@@ -10,7 +10,6 @@ import java.util.List;
 @Getter
 @Setter
 public class GrantUserPermReq {
-
     @NotNull
     String id;
 
@@ -20,5 +19,4 @@ public class GrantUserPermReq {
     List<String> orgIds;
 
     List<String> roleIds;
-
 }

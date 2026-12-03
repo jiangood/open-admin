@@ -36,7 +36,6 @@ import java.util.stream.Collectors;
 @RequestMapping("admin")
 @AllArgsConstructor
 public class SysCommonController {
-
     private SysRoleService roleService;
     private SystemProperties systemProperties;
     private SysConfigService sysConfigService;
@@ -56,15 +55,11 @@ public class SysCommonController {
         data.put("shortTitle", sysConfigService.getString(CoreConfigKeys.SHORT_TITLE));
 
         data.put("waterMark", sysConfigService.getBool(CoreConfigKeys.WATER_MARK));
-        // 公共配置项统一放在 config 中，业务前端可读取自己声明的 publicVisible 配置
         data.put("config", sysConfigService.publicValues());
 
         return AjaxResult.ok().data(data);
     }
 
-    /**
-     * 内置头像列表。PC 端、移动端均可通过该接口获取可选头像。
-     */
     @GetMapping("public/avatar-presets")
     public AjaxResult avatarPresets(HttpServletRequest request) {
         String contextPath = request.getContextPath();

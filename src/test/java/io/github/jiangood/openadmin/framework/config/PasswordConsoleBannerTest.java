@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PasswordConsoleBannerTest {
-
     @Test
     void passwordBlockShouldContainMarkerAccountAndPassword() {
         String block = PasswordConsoleBanner.renderPasswordBlock(

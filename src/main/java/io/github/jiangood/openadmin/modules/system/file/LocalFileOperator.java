@@ -15,7 +15,6 @@ import java.nio.file.Path;
 
 @Slf4j
 public class LocalFileOperator implements FileOperator {
-
     private final Path root;
 
     public LocalFileOperator(String savePath) {
@@ -24,10 +23,8 @@ public class LocalFileOperator implements FileOperator {
         this.root = Path.of(savePath).toAbsolutePath().normalize();
     }
 
-
     @Override
     public void save(String key, InputStream inputStream) {
-        // 文件管理
         Path file = resolve(key);
         FileUtil.writeFromStream(inputStream, file.toFile());
     }
@@ -38,9 +35,6 @@ public class LocalFileOperator implements FileOperator {
         FileUtil.copyFile(file, target.toFile());
     }
 
-    /**
-     * 解析 key 到根目录下；越界（目录穿越/绝对路径）直接拒绝，避免读写到根目录之外。
-     */
     private Path resolve(String key) {
         Path path = FileTool.resolveUnder(root, key);
         if (path == null) {
@@ -64,10 +58,8 @@ public class LocalFileOperator implements FileOperator {
         FileUtil.copyFile(resolve(key).toFile(), target);
     }
 
-
     @Override
     public void delete(String key) {
-        // 越界路径直接拒绝，不执行删除
         FileUtil.del(resolve(key).toFile());
     }
 

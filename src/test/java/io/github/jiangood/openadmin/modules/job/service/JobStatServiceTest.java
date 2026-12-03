@@ -30,7 +30,6 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class JobStatServiceTest {
-
     @Mock
     private SysJobRepository sysJobRepository;
     @Mock
@@ -78,9 +77,7 @@ class JobStatServiceTest {
 
         assertEquals(5, stat.getJobCount());
         assertEquals(3, stat.getEnabledCount());
-        // 今日执行包含运行中与跳过
         assertEquals(13, stat.getTodayExecuteCount());
-        // 失败口径：部分成功 + 失败 + 异常 + 取消
         assertEquals(3, stat.getTodayFailCount());
 
         JobStat.Scheduler schedulerInfo = stat.getScheduler();

@@ -11,20 +11,9 @@ import java.util.Map;
 
 import static io.github.jiangood.openadmin.framework.MessageConst.MSG_FORBIDDEN;
 
-/**
- * 日志 key 权限注册表：按 key 前缀决定查看该日志需要什么权限。
- * <p>
- * 例：{@code job/{logId}} 由定时任务模块注册为 {@code job:read}；
- * {@code task/{logId}} 由任务模块按记录的 permission 字段动态鉴权。
- * 未注册且无 provider 负责的 key 一律拒绝，避免通用日志接口变成任意文件读取。
- */
 @Slf4j
 @Component
 public class LogKeyPermissionRegistry {
-
-    /**
-     * 前缀 -> 权限（静态映射）
-     */
     private final Map<String, String> prefixPermissions = new HashMap<>();
 
     private final List<LogKeyPermissionProvider> providers;
@@ -41,9 +30,6 @@ public class LogKeyPermissionRegistry {
         log.info("日志 key 权限映射已加载: {}", prefixPermissions);
     }
 
-    /**
-     * 注册 key 前缀对应的权限，重复注册以后者为准。
-     */
     public void register(String prefix, String permission) {
         if (prefix == null || prefix.isBlank() || permission == null || permission.isBlank()) {
             return;
@@ -51,9 +37,6 @@ public class LogKeyPermissionRegistry {
         prefixPermissions.put(stripSlash(prefix), permission);
     }
 
-    /**
-     * 解析查看该 key 所需权限；未注册返回 null（仅静态映射）。
-     */
     public String resolvePermission(String key) {
         String normalized = stripSlash(key);
         if (normalized == null) {
@@ -64,7 +47,6 @@ public class LogKeyPermissionRegistry {
         for (Map.Entry<String, String> entry : prefixPermissions.entrySet()) {
             String prefix = entry.getKey();
             if (normalized.equals(prefix) || normalized.startsWith(prefix + "/")) {
-                // 取最长前缀，允许子模块覆盖更细粒度的路径
                 if (prefix.length() > matchedLength) {
                     matched = entry.getValue();
                     matchedLength = prefix.length();
@@ -74,16 +56,12 @@ public class LogKeyPermissionRegistry {
         return matched;
     }
 
-    /**
-     * 校验当前登录用户是否有权查看该日志，无权时抛 {@link AccessDeniedException}。
-     */
     public void checkPermission(String key) {
         String normalized = stripSlash(key);
         if (normalized == null) {
             throw new AccessDeniedException(MSG_FORBIDDEN + "：未配置该日志的查看权限");
         }
 
-        // 1) 动态 provider（可按具体 key 决定权限，或直接拒绝）
         for (LogKeyPermissionProvider provider : providers) {
             String dynamic = provider.requiredPermission(normalized);
             if (dynamic != null) {
@@ -96,7 +74,6 @@ public class LogKeyPermissionRegistry {
             }
         }
 
-        // 2) 静态前缀映射
         String permission = resolvePermission(normalized);
         if (permission == null) {
             log.warn("日志 key 未注册权限，拒绝访问: {}", key);
@@ -106,7 +83,6 @@ public class LogKeyPermissionRegistry {
     }
 
     private void assertAuthenticated() {
-        // getPermissions() 在已登录时返回权限集合（可为空），未登录/无上下文时按实现可能为 null
         if (LoginTool.getPermissions() == null) {
             throw new AccessDeniedException(MSG_FORBIDDEN);
         }

@@ -11,9 +11,6 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/**
- * web配置
- */
 @Slf4j
 @Configuration
 @EnableScheduling
@@ -24,7 +21,6 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 拦截器由 Security 过滤器链统一处理，此处无需注册
     }
 
     @Override
@@ -35,22 +31,15 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
                 "classpath:/static/",
                 "classpath:/public/",
 
-                // 同级目录下的静态文件
                 "file:./static/"
         };
 
         registry.addResourceHandler("/**").addResourceLocations(list);
     }
 
-    /**
-     * 由于引入了 jackson-dataformat-xml， 导致浏览器打开接口时返回xml(浏览器请求头Accept含xml)，这里设置默认返回json
-     *
-     * @param configurer
-     */
     @Override
     public void configureContentNegotiation(ContentNegotiationConfigurer configurer) {
         configurer.ignoreAcceptHeader(true)
                 .defaultContentType(MediaType.APPLICATION_JSON);
     }
-
 }

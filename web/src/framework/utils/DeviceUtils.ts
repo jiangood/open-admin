@@ -6,7 +6,6 @@ declare global {
 }
 
 export class DeviceUtils {
-
     static isMobileDevice(): boolean {
         const userAgent = navigator?.userAgent || navigator?.vendor || window?.opera || '';
         if (/windows phone/i.test(userAgent)) return true;

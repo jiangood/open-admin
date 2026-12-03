@@ -20,25 +20,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * 个人中心快捷菜单。
- * <p>
- * 快捷菜单只保存菜单 id，读取时再按当前角色权限解析名称/路径/图标。
- * 角色权限被回收、菜单被删除或被业务定制隐藏后，快捷项会自动失效，
- * 不会把无权限入口展示给用户。
- */
 @Service
 @RequiredArgsConstructor
 public class UserShortcutService {
-
     public static final int MAX_SHORTCUTS = 10;
 
     private final SysUserRepository sysUserRepository;
     private final UserMenuService userMenuService;
 
-    /**
-     * 当前用户有效的快捷菜单，按保存顺序返回。
-     */
     @Transactional(readOnly = true)
     public List<UserCenterShortcutVO> list(String userId) {
         SysUser user = requireUser(userId);
@@ -50,11 +39,6 @@ public class UserShortcutService {
                 .toList();
     }
 
-    /**
-     * 快捷菜单配置项：当前用户有权限的页面菜单树。
-     * <p>
-     * 目录节点仅用于分组，前端设置 {@code disableCheckbox}，只能勾选叶子页面菜单。
-     */
     @Transactional(readOnly = true)
     public List<TreeOption> options(String userId) {
         SysUser user = requireUser(userId);
@@ -71,7 +55,6 @@ public class UserShortcutService {
             return List.of();
         }
 
-        // 页面菜单 + 其祖先目录，保证树形结构完整
         Set<String> includeIds = new LinkedHashSet<>();
         for (String pageId : pageIds) {
             String current = pageId;
@@ -97,9 +80,6 @@ public class UserShortcutService {
         return TreeTool.buildTree(nodes);
     }
 
-    /**
-     * 保存快捷菜单，返回保存后的有效列表。
-     */
     @Transactional
     public List<UserCenterShortcutVO> save(String userId, List<String> menuIds) {
         SysUser user = requireUser(userId);
@@ -155,5 +135,4 @@ public class UserShortcutService {
         vo.setIcon(menu.getIcon());
         return vo;
     }
-
 }

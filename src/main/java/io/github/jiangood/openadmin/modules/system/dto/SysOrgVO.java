@@ -19,5 +19,4 @@ public class SysOrgVO {
     private String extra1;
     private String extra2;
     private String extra3;
-
 }

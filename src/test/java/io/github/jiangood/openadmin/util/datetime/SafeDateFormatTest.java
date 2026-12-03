@@ -9,7 +9,6 @@ import java.util.TimeZone;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SafeDateFormatTest {
-
     @Test
     void testConstructors() {
         SafeDateFormat sdf1 = new SafeDateFormat();
@@ -17,7 +16,6 @@ class SafeDateFormatTest {
 
         SafeDateFormat sdf2 = new SafeDateFormat("yyyy-MM-dd");
         assertNotNull(sdf2);
-
     }
 
     @Test

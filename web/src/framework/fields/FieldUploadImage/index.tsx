@@ -8,21 +8,13 @@ import {HttpClient, getMessageApi, ObjectUtils, UrlUtils} from "../../utils";
 import type {FieldProps} from '../types';
 
 export interface FieldUploadImageProps extends FieldProps<string> {
-    /** 最大上传数量，默认 1 */
     maxCount?: number;
-    /** 缩略图最长边，默认 300 */
     thumbWidth?: number;
-    /** 是否公开免登录访问，默认 true（private 需登录） */
     isPublic?: boolean;
-    /** 接受的文件类型 */
     accept?: string;
-    /** 进入裁切工具时的默认裁切比例，默认 4:3；传 null 表示自由裁切 */
     defaultCropRatio?: Dims | null;
-    /** 缩略图与触发按钮形状，圆形用于头像类场景，默认方形 */
     shape?: 'square' | 'circle';
-    /** 缩略图与触发按钮的尺寸（px），默认 80 */
     size?: number;
-    /** 触发按钮的提示文案，默认不显示提示 */
     triggerTitle?: string;
 }
 
@@ -31,7 +23,6 @@ interface Dims {
     height: number;
 }
 
-/** 弹窗内当前主图（原图或处理结果），缩略图在确定上传时生成 */
 interface PreviewResult {
     cUrl: string;
     cFile: File;
@@ -72,13 +63,11 @@ function gcd(a: number, b: number): number {
     return b === 0 ? a : gcd(b, a % b);
 }
 
-/** 比例转最简整数比字符串，如 800:600 → "4:3" */
 function formatRatio(w: number, h: number): string {
     const g = gcd(w, h) || 1;
     return `${w / g}:${h / g}`;
 }
 
-/** 裁切比例选项：null 表示自由裁切；desc 标注常见场景用途 */
 const CROP_RATIOS: Array<{label: string; ratio: Dims | null; desc?: string}> = [
     {label: '自由', ratio: null},
     {label: '1:1', ratio: {width: 1, height: 1}, desc: '方形'},
@@ -114,16 +103,11 @@ function compressToFile(source: Blob, options: {maxWidth?: number; maxHeight?: n
     });
 }
 
-/**
- * 压缩到指定体积内：先按 maxWidth 等比缩放，再二分质量逼近目标体积；
- * 若最低质量仍超目标，则进一步缩小宽度。
- */
 async function compressToTarget(source: Blob, maxWidth: number | undefined, targetBytes: number): Promise<File> {
     const maxW = maxWidth || undefined;
     if (!targetBytes || targetBytes <= 0) {
         return compressToFile(source, {maxWidth: maxW, maxHeight: maxW});
     }
-    // 二分查找满足目标体积的最大质量（JPEG 质量范围 0.1 ~ 1）
     let best = await compressToFile(source, {maxWidth: maxW, maxHeight: maxW, quality: 1});
     if (best.size <= targetBytes) return best;
     let lo = 0.1;
@@ -138,7 +122,6 @@ async function compressToTarget(source: Blob, maxWidth: number | undefined, targ
             hi = mid;
         }
     }
-    // 最低质量仍超目标：缩小宽度重试（最多缩小到原宽 50%）
     let w = maxW;
     while (best.size > targetBytes && w && w > 320) {
         w = Math.round(w * 0.8);
@@ -148,15 +131,12 @@ async function compressToTarget(source: Blob, maxWidth: number | undefined, targ
 }
 
 export class FieldUploadImage extends React.Component<FieldUploadImageProps, FieldUploadImageState> {
-
     state: FieldUploadImageState = {
-        // 传入的参数
         maxCount: 1,
         thumbWidth: 300,
         isPublic: true,
         accept: 'image/*',
 
-        // 内部参数
         objectNames: [],
         modalOpen: false,
         originalSize: 0,
@@ -194,7 +174,6 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
 
         if (Object.keys(next).length > 0) this.setState(next as FieldUploadImageState);
 
-        // 进入/退出裁切工具时初始化或销毁 Cropper
         if (prevState.modalOpen !== this.state.modalOpen || prevState.tool !== this.state.tool) {
             this.destroyCropper();
             if (this.state.modalOpen && this.state.tool === 'crop') {
@@ -252,9 +231,6 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
         this.previewUrlsRef = [];
     }
 
-    /**
-     * 处理源文件为当前主图（不压缩，仅加载画布预览），用于裁切/手动处理后更新画布
-     */
     private regenerate = async (file: File) => {
         const cUrl = URL.createObjectURL(file);
         const cdims = await readDims(cUrl);
@@ -263,9 +239,6 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
         this.setState({preview: {cUrl, cFile: file, cSize: file.size, cdims}});
     };
 
-    /**
-     * 默认展示原图：不做任何压缩处理
-     */
     private loadOriginalPreview = async (file: File, url: string, dims: Dims) => {
         this.revokePreviewUrls();
         this.previewUrlsRef = [];
@@ -287,7 +260,6 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
         this.revokePreviewUrls();
     };
 
-    /** 手动压缩：按用户设定的最大宽度与目标体积压缩当前主图 */
     private applyCompress = async (width?: number, size?: number) => {
         // 优先压缩当前主图（裁切结果），否则用原始文件
         const file = this.state.preview?.cFile || this.selectedFileRef;
@@ -320,12 +292,10 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
         this.setState({originalUrl: url, originalSize: file.size, tool: undefined, modalOpen: true});
 
         try {
-            // EXIF 方向感知地读取原始尺寸
             const bitmap = await createImageBitmap(file, {imageOrientation: 'from-image'});
             const dims = {width: bitmap.width, height: bitmap.height};
             bitmap.close();
             this.setState({originalDims: dims});
-            // 默认展示原图，不做压缩处理，用户可点击「压缩」按钮手动压缩
             await this.loadOriginalPreview(file, url, dims);
         } catch {
             getMessageApi().error('读取图片失败');
@@ -352,7 +322,6 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
         }, mime);
     };
 
-    /** 重置：丢弃所有处理，回到原始图片 */
     private resetImage = () => {
         const file = this.selectedFileRef;
         if (!file) return;
@@ -366,7 +335,6 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
         if (!this.state.preview) return;
         this.setState({uploading: true});
         try {
-            // 确定时才生成缩略图
             const tFile = await compressToFile(this.state.preview.cFile, {maxWidth: this.state.thumbWidth, maxHeight: this.state.thumbWidth});
             const fd = new FormData();
             fd.append('file', this.state.preview.cFile);
@@ -408,12 +376,10 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
         const round = shape === 'circle';
         const boxRadius = round ? '50%' : 4;
 
-        // 画布当前显示的图片
         const canvasImg = preview
             ? {url: preview.cUrl, dims: preview.cdims, size: preview.cSize}
             : undefined;
 
-        // 是否需要压缩：当前图片宽度/体积任一超过设定目标
         const needCompress = !!canvasImg?.dims && (
             (compressWidth > 0 && canvasImg.dims.width > compressWidth) ||
             (compressSize > 0 && canvasImg.size > compressSize)
@@ -515,7 +481,6 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
                     styles={{body: {height: 'calc(100vh - 300px)', minHeight: 400, overflow: 'hidden'}}}
                 >
                     <div style={{display: 'flex', gap: 16, height: '100%'}}>
-                        {/* 中央画布 + 底部操作按钮 */}
                         <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12}}>
                             <div style={{
                                 flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -525,10 +490,8 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
                             </div>
                         </div>
 
-                        {/* 右侧属性栏 */}
                         <div style={{width: 240, flexShrink: 0, borderLeft: '1px solid var(--oa-color-border, #f0f0f0)', paddingLeft: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
                             <div style={{flex: 1, overflowY: 'auto'}}>
-                                {/* 工具栏（横排） */}
                                 {tool !== 'crop' && (
                                     <Space size={8} style={{marginBottom: 12, display: 'flex'}}>
                                         <Button
@@ -565,7 +528,6 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
                                             </div>
                                         )}
 
-                                        {/* 压缩处理 */}
                                         <Divider style={{margin: '12px 0'}}/>
                                         <div style={{fontWeight: 600, marginBottom: 8}}>压缩处理</div>
                                         <div style={{marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8}}>

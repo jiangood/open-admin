@@ -9,26 +9,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * 框架内置配置项。
- *
- * <p>只放“运行期读取、业务人员会改、改了立即生效”的展示类配置，
- * 其余 {@code sys.*} 仍在 {@code application.yml} 中维护。</p>
- */
 @Component
 public class CoreConfigProvider implements ConfigProvider {
-
-    /**
-     * 菜单模式选项，key 需与前端 {@code MenuMode} 保持一致。
-     */
     private static final List<Option> MENU_MODE_OPTIONS = List.of(
             new Option("top", "顶部菜单"),
             new Option("side", "侧边菜单")
     );
 
-    /**
-     * 主题预设选项，key / 名称需与前端 {@code THEME_PRESETS} 保持一致。
-     */
     private static final List<Option> THEME_PRESET_OPTIONS = List.of(
             new Option("antd", "Ant Design 默认"),
             new Option("graphite", "石墨灰"),

@@ -15,14 +15,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * 并发会话被顶下线时的响应契约测试。
- * <p>
- * 回归背景：Spring Security 默认策略返回 HTTP 200 + 纯文本 "This session has been expired ..."，
- * 前端 HttpClient 无法识别为登录失效而静默失败。本测试锁定「401 + AjaxResult JSON」的契约。
- */
 class ConcurrentSessionExpiredStrategyTest {
-
     private SessionInformationExpiredEvent expiredEvent(MockHttpServletResponse response) {
         SessionInformation sessionInformation = new SessionInformation("admin", "session-1", new Date());
         return new SessionInformationExpiredEvent(sessionInformation, new MockHttpServletRequest(), response);

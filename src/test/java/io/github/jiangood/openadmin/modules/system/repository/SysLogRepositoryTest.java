@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 @SpringBootTest
 @Transactional
 class SysLogRepositoryTest {
-
     @Autowired
     private SysLogRepository sysLogRepository;
 

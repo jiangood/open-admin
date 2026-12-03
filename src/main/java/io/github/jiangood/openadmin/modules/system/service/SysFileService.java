@@ -52,28 +52,15 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 文件服务类
- * <p>
- * 由于会被其他模块使用，不继承BaseService,减少干扰
- */
 @RequiredArgsConstructor
 @Service
 @Slf4j
 public class SysFileService {
-
-
     private final SystemProperties systemProperties;
     private final FileOperator fileOperator;
     private final SysFileRepository sysFileRepository;
     private final SysUserService sysUserService;
 
-    /**
-     * 获得预览相对url（含 context-path），如 /example/file/xxx.jpg
-     *
-     * @param objectName
-     * @return
-     */
     public String getPreviewUrl(String objectName) {
         String contextPath = Optional.ofNullable(RequestTool.currentRequest())
                 .map(HttpServletRequest::getContextPath)
@@ -90,12 +77,6 @@ public class SysFileService {
         deleteFileInternal(sysFile);
     }
 
-    /**
-     * 批量删除文件（按 id），逐条执行删除流程，返回物理删除成功的数量
-     *
-     * @param ids SysFile 主键 id 集合
-     * @return 物理文件删除成功数量
-     */
     @Transactional
     public int deleteBatch(Collection<String> ids) {
         if (ids == null || ids.isEmpty()) {
@@ -110,12 +91,6 @@ public class SysFileService {
         return success;
     }
 
-    /**
-     * 删除单个文件：先标记为待删除，物理删除成功后再删 DB 记录；
-     * 物理删除失败时保持 PENDING_DELETE 状态，由清理任务下轮重试
-     *
-     * @return 物理文件删除成功返回 true
-     */
     @Transactional
     public boolean deleteFileInternal(SysFile file) {
         if (file.getStatus() != FileStatus.PENDING_DELETE) {
@@ -134,9 +109,6 @@ public class SysFileService {
         }
     }
 
-    /**
-     * 删除单个物理文件（含缩略图），失败仅记日志并返回 false（不抛出异常）
-     */
     public boolean deletePhysicalFile(SysFile file) {
         try {
             fileOperator.delete(file.getObjectName());
@@ -144,7 +116,6 @@ public class SysFileService {
             log.error("删除物理文件失败: objectName={}, error={}", file.getObjectName(), e.getMessage());
             return false;
         }
-        // 一并删除缩略图（不存在时忽略）
         try {
             fileOperator.delete(thumbKeyOf(file.getObjectName()));
         } catch (Exception e) {
@@ -153,10 +124,6 @@ public class SysFileService {
         return true;
     }
 
-    /**
-     * 由主文件 objectName 推导缩略图 objectName：
-     * public/img/202401/{uuid}.jpg -> public/img/202401/{uuid}.thumb.jpg
-     */
     public static String thumbKeyOf(String objectName) {
         int idx = objectName.lastIndexOf('.');
         if (idx < 0) {
@@ -173,28 +140,13 @@ public class SysFileService {
         return this.uploadFile(new ByteArrayInputStream(data), originalFilename, data.length, isPublic);
     }
 
-    /**
-     * 上传网络文件
-     *
-     * @param origUrl
-     * @return
-     * @throws Exception
-     */
     public SysFile uploadWebFile(String origUrl) throws Exception {
         return uploadWebFile(origUrl, true);
     }
 
-    /**
-     * 上传网络文件
-     *
-     * @param origUrl
-     * @return
-     * @throws Exception
-     */
     public SysFile uploadWebFile(String origUrl, boolean isPublic) throws Exception {
         log.info("准备上传网络文件 {}", origUrl);
         File tempFile = new File(FileUtil.getTmpDir(), FileNameUtil.mainName(origUrl));
-
 
         long size = HttpUtil.downloadFile(origUrl, tempFile);
         log.info("下载文件完成 {}", FileUtil.readableFileSize(size));
@@ -204,7 +156,6 @@ public class SysFileService {
             suffix = FileTypeUtil.getType(tempFile);
             tempFile = FileUtil.rename(tempFile, tempFile.getName() + "." + suffix, true);
         }
-
 
         SysFile sysFile = this.uploadFile(tempFile, isPublic);
         FileUtil.del(tempFile);
@@ -220,7 +171,6 @@ public class SysFileService {
     }
 
     public SysFile uploadFile(File file, boolean isPublic) throws Exception {
-        // 特殊处理后缀，如临时文件
         String suffix = FileNameUtil.getSuffix(file);
         if (CharSequenceUtil.isEmpty(suffix) || "tmp".equals(suffix)) {
             suffix = FileTypeUtil.getType(file, true);
@@ -253,10 +203,8 @@ public class SysFileService {
 
         String id = IdTool.uuidV7();
 
-        // 生成文件的最终名称
         String objectName = genObjectName(id, suffix, isPublic);
 
-        // 文件管理信息
         SysFile sysFile = new SysFile();
         sysFile.setOriginName(originalFilename);
         sysFile.setSuffix(suffix);
@@ -271,8 +219,6 @@ public class SysFileService {
         File tempFile = FileUtil.createTempFile("." + suffix, true);
         FileUtils.copyInputStreamToFile(is, tempFile);
 
-
-        // 保存原图，缩略图延迟到首次请求时生成
         fileOperator.saveFile(objectName, tempFile);
         FileUtil.del(tempFile);
 
@@ -283,15 +229,6 @@ public class SysFileService {
         return sysFile;
     }
 
-    /**
-     * 上传图片（压缩图 + 缩略图），一次请求同时存储两份文件
-     * <p>
-     * 压缩图 objectName: {prefix}/img/{yyyyMM}/{id}.{suffix}
-     * 缩略图 objectName: {prefix}/img/{yyyyMM}/{id}.thumb.{suffix}
-     * 缩略图不建独立 SysFile 记录，按命名约定随压缩图一起删除
-     *
-     * @return 压缩图对应的 SysFile 记录
-     */
     public SysFile uploadImage(MultipartFile file, MultipartFile thumb, boolean isPublic) throws Exception {
         log.info("上传图片:{} 大小:{}, 缩略图:{} 大小:{}",
                 file.getOriginalFilename(), FileUtil.readableFileSize(file.getSize()),
@@ -304,19 +241,16 @@ public class SysFileService {
         String objectName = genObjectName(id, fileSuffix, isPublic, true);
         String thumbObjectName = thumbKeyOf(objectName);
 
-        // 保存压缩图
         File tempFile = FileUtil.createTempFile("." + fileSuffix, true);
         FileUtils.copyInputStreamToFile(file.getInputStream(), tempFile);
         fileOperator.saveFile(objectName, tempFile);
         FileUtil.del(tempFile);
 
-        // 保存缩略图（无独立 SysFile 记录）
         File tempThumb = FileUtil.createTempFile("." + thumbSuffix, true);
         FileUtils.copyInputStreamToFile(thumb.getInputStream(), tempThumb);
         fileOperator.saveFile(thumbObjectName, tempThumb);
         FileUtil.del(tempThumb);
 
-        // 压缩图建立文件管理记录
         SysFile sysFile = new SysFile();
         sysFile.setOriginName(file.getOriginalFilename());
         sysFile.setSuffix(fileSuffix);
@@ -336,11 +270,7 @@ public class SysFileService {
         return sysFile;
     }
 
-    /**
-     * 校验文件真实类型（magic byte）并解析合法后缀，返回小写后缀
-     */
     private String validateAndGetSuffix(InputStream is, String originalFilename) throws Exception {
-        // 获取文件后缀并校验真实类型
         String suffix = null;
         if (ObjectUtil.isNotEmpty(originalFilename)) {
             suffix = CharSequenceUtil.subAfter(originalFilename, ".", true);
@@ -353,7 +283,6 @@ public class SysFileService {
         String magicType = FileTypeUtil.getType(is);
         is.reset();
 
-        // 始终用 magic byte 校验：阻断可执行文件伪装成普通图片/文档
         if (CharSequenceUtil.isNotEmpty(magicType) && isBlockedMagicType(magicType)) {
             throw new IllegalArgumentException("文件类型" + magicType + "不允许上传");
         }
@@ -376,9 +305,6 @@ public class SysFileService {
         return suffix.toLowerCase();
     }
 
-    /**
-     * 按文件名校验并解析后缀（无字节流时，仅基于扩展名和上传白名单），用于直传预签名场景。
-     */
     private String validateSuffixByName(String originalFilename) {
         String suffix = null;
         if (ObjectUtil.isNotEmpty(originalFilename)) {
@@ -392,11 +318,9 @@ public class SysFileService {
 
     public SysFile getFileAndStream(String objectName) throws Exception {
         Assert.hasText(objectName, "文件objectName不能为空");
-        // 获取文件记录
         SysFile sysFile = sysFileRepository.findByObjectName(objectName);
         Assert.notNull(sysFile, "文件数据记录不存在");
 
-        // 返回文件字节码
         sysFile.setInputStream(getFileStream(sysFile));
 
         return sysFile;
@@ -411,9 +335,6 @@ public class SysFileService {
         return fileOperator.getFileStream(sysFile.getObjectName());
     }
 
-    /**
-     * 按 objectName 直接获取文件流（不查 SysFile 记录，用于缩略图等衍生文件）
-     */
     public InputStream getFileStreamByObjectName(String objectName) throws Exception {
         if (!fileOperator.exist(objectName)) {
             log.error("文件不存在 {}", objectName);
@@ -423,20 +344,11 @@ public class SysFileService {
     }
 
     public void download(String objectName, HttpServletResponse response) throws Exception {
-        // 获取文件信息结果集
         SysFile f = this.getFileAndStream(objectName);
         String fileName = f.getOriginName();
         DownloadTool.download(fileName, f.getInputStream(), f.getSize(), response);
     }
 
-    /**
-     * 下载到所属服务器
-     *
-     * @param objectName
-     * @param localFile
-     * @return
-     * @throws Exception
-     */
     public File downloadToLocal(String objectName, File localFile) throws Exception {
         SysFile sysFile = sysFileRepository.findByObjectName(objectName);
         fileOperator.downloadFile(sysFile.getObjectName(), localFile);
@@ -459,18 +371,9 @@ public class SysFileService {
         return sysFileRepository.findByObjectName(objectName);
     }
 
-    /**
-     * 提取富文本 HTML 中的框架文件 URL：
-     * 支持 public/private 前缀、可选的 img/ 目录（uploadImage 产物）、query 串、带 context-path 的相对路径
-     */
     private static final Pattern HTML_FILE_PATTERN = Pattern.compile(
             "file/((?:public|private)(?:/img)?/\\d{6}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.[a-zA-Z0-9]+)(?:\\?[\\w=&.-]*)?");
 
-
-    /**
-     * 确认实体引用的临时文件：遍历实体上所有 {@link FileField} 字段，绑定业务记录
-     * （joinTable 取实体 {@code @Table(name)}，joinId 取 {@code Persistable.getId()}）并置为使用中。
-     */
     @Transactional
     public void confirmTempFiles(Persistable<String> entity) {
         if (entity == null || CharSequenceUtil.isBlank(entity.getId())) {
@@ -488,10 +391,6 @@ public class SysFileService {
         }
     }
 
-    /**
-     * 丢弃实体引用的临时文件：置为待删除（与 {@link #confirmTempFiles} 对应的释放引用操作）。
-     * 仅释放未被确认或归本记录所有的文件，被其他业务记录引用的文件不受影响。
-     */
     @Transactional
     public void discardTempFiles(Persistable<String> entity) {
         if (entity == null || CharSequenceUtil.isBlank(entity.getId())) {
@@ -509,18 +408,12 @@ public class SysFileService {
         }
     }
 
-    /**
-     * @deprecated 改用 {@link #confirmTempFiles(Persistable)}
-     */
     @Deprecated
     @Transactional
     public void claim(Persistable<String> entity) {
         confirmTempFiles(entity);
     }
 
-    /**
-     * @deprecated 改用 {@link #discardTempFiles(Persistable)}
-     */
     @Deprecated
     @Transactional
     public void unclaim(Persistable<String> entity) {
@@ -558,7 +451,6 @@ public class SysFileService {
         }
     }
 
-    /** 是否已被其他业务记录引用（joinTable/joinId 非空且与目标不同） */
     private boolean isOwnedByOther(SysFile file, String joinTable, String joinId) {
         return CharSequenceUtil.isNotBlank(file.getJoinTable())
                 && !(CharSequenceUtil.equals(joinTable, file.getJoinTable()) && CharSequenceUtil.equals(joinId, file.getJoinId()));
@@ -576,7 +468,6 @@ public class SysFileService {
         return new ArrayList<>(objectNames);
     }
 
-    /** 按 class 缓存的 @FileField 字段列表（含父类字段） */
     private static final Map<Class<?>, List<Field>> FILE_FIELDS_CACHE = new ConcurrentHashMap<>();
 
     private List<Field> fileFields(Class<?> entityClass) {
@@ -611,10 +502,6 @@ public class SysFileService {
         return CharSequenceUtil.toUnderlineCase(entityClass.getSimpleName());
     }
 
-    /**
-     * 文件管理左侧文件夹树：按 objectName 的存储目录聚合，
-     * count 为该目录（含子目录）下的文件数量
-     */
     public List<SysFileFolderNode> getFolderTree() {
         return buildFolderTree(sysFileRepository.findAllObjectNames());
     }
@@ -694,9 +581,6 @@ public class SysFileService {
         };
     }
 
-    /**
-     * 年/月目录（如 202601）展示为 2026年01月，其他目录保持原样
-     */
     private static String formatMonthSegment(String segment) {
         if (segment.length() == 6 && segment.chars().allMatch(Character::isDigit)) {
             return segment.substring(0, 4) + "年" + segment.substring(4) + "月";
@@ -724,9 +608,6 @@ public class SysFileService {
         return fileOperator.exist(file.getObjectName());
     }
 
-    /**
-     * 判断物理文件是否真实存在（不查 SysFile 记录，用于缩略图等衍生文件）
-     */
     public boolean isPhysicalFileExist(String objectName) {
         return CharSequenceUtil.isNotEmpty(objectName) && fileOperator.exist(objectName);
     }
@@ -740,10 +621,6 @@ public class SysFileService {
         return genObjectName(id, suffix, isPublic, false);
     }
 
-    /**
-     * 生成 objectName；image=true 时图片单独存放 img 目录：
-     * public/202401/{id}.jpg  ->  public/img/202401/{id}.jpg
-     */
     private String genObjectName(String id, String suffix, boolean isPublic, boolean image) {
         String prefix = isPublic ? SysFileConstants.PUBLIC_PREFIX : SysFileConstants.PRIVATE_PREFIX;
         String yyyyMM = DateUtil.format(LocalDateTime.now(ZoneId.systemDefault()), "yyyyMM");
@@ -754,12 +631,6 @@ public class SysFileService {
         return dir + "/" + id + "." + suffix;
     }
 
-    // ===================== 直传上传（前端直连对象存储） =====================
-
-    /**
-     * 预创建直传文件：校验参数/白名单，生成 objectName，注册 TEMP SysFile，并返回预签名信息。
-     * 当存储不支持直传时返回 supported=false，前端应回退服务端代理上传。
-     */
     @Transactional
     public Map<String, Object> prepareDirectUpload(String originalFilename, Long size, Boolean isPublic, String contentType) {
         Assert.hasText(originalFilename, "文件名不能为空");
@@ -787,7 +658,7 @@ public class SysFileService {
         sysFile = sysFileRepository.save(sysFile);
 
         long sz = size == null ? 0 : size;
-        long multipartThreshold = 8L * 1024 * 1024; // >=8MB 使用分片直传
+        long multipartThreshold = 8L * 1024 * 1024;
         Duration ttl = Duration.ofMinutes(30);
 
         Map<String, Object> r = new LinkedHashMap<>();
@@ -818,9 +689,6 @@ public class SysFileService {
         return r;
     }
 
-    /**
-     * 获取分片上传某个 part 的预签名 URL。
-     */
     public Map<String, Object> presignDirectUploadPart(String objectName, String uploadId, int partNumber) {
         Assert.hasText(objectName, "objectName不能为空");
         Assert.hasText(uploadId, "uploadId不能为空");
@@ -839,9 +707,6 @@ public class SysFileService {
         return r;
     }
 
-    /**
-     * 完成分片直传：合并分片并校验对象存在。
-     */
     @Transactional
     public Map<String, Object> completeDirectMultipartUpload(String objectName, String uploadId, List<CompletedUploadPart> parts) {
         Assert.hasText(objectName, "objectName不能为空");
@@ -862,7 +727,6 @@ public class SysFileService {
         if (CharSequenceUtil.isNotBlank(meta.getContentType()) && CharSequenceUtil.isBlank(sysFile.getMimeType())) {
             sysFile.setMimeType(meta.getContentType());
         }
-        // 清理上传会话标记
         sysFile.setExtra1(null);
         sysFile.setExtra2(null);
         sysFileRepository.save(sysFile);
@@ -874,9 +738,6 @@ public class SysFileService {
         return r;
     }
 
-    /**
-     * 终止分片直传并清理（幂等）。
-     */
     @Transactional
     public void abortDirectMultipartUpload(String objectName, String uploadId) {
         Assert.hasText(objectName, "objectName不能为空");
@@ -897,16 +758,12 @@ public class SysFileService {
                 log.warn("终止分片直传失败(忽略): objectName={}, uploadId={}, error={}", objectName, uid, e.getMessage());
             }
         }
-        // 标记为待删除，交由清理任务处理记录与可能残留对象
         sysFile.setStatus(FileStatus.PENDING_DELETE);
         sysFile.setExtra1(null);
         sysFile.setExtra2(null);
         sysFileRepository.save(sysFile);
     }
 
-    /**
-     * 完成单文件 PUT 直传：校验对象存在后返回文件信息。
-     */
     @Transactional
     public Map<String, Object> completeDirectUpload(String objectName) {
         Assert.hasText(objectName, "objectName不能为空");
@@ -946,5 +803,4 @@ public class SysFileService {
         }
         return MediaTypeFactory.getMediaType("." + suffix).map(MediaType::toString).orElse(null);
     }
-
 }

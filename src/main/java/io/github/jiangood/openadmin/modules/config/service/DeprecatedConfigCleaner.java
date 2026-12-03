@@ -9,17 +9,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * 启动时清理已下线配置项的残留行。
- *
- * <p>在种子数据初始化之后执行；失败只记录日志，不阻断应用启动。</p>
- */
 @Slf4j
 @Component
 @Order(0)
 @RequiredArgsConstructor
 public class DeprecatedConfigCleaner implements ApplicationRunner {
-
     private final SysConfigService configService;
 
     @Override

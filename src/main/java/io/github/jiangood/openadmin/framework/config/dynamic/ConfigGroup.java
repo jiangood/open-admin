@@ -4,11 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * 参数分组，对应系统参数页上的一个 Tab。
- */
 public final class ConfigGroup {
-
     private final String code;
     private final String label;
     private final int seq;
@@ -32,9 +28,6 @@ public final class ConfigGroup {
         return this;
     }
 
-    /**
-     * 配置项按声明顺序展示
-     */
     public List<ConfigSpec> items() {
         return List.copyOf(items);
     }

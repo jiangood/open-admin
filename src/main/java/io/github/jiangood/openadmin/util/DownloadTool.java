@@ -11,14 +11,10 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 
-/**
- * 文件下载工具类
- */
 @Slf4j
 public class DownloadTool {
     private DownloadTool() {
     }
-
 
     public static void download(String fileName, byte[] fileBytes, HttpServletResponse response) {
         try {
@@ -40,21 +36,11 @@ public class DownloadTool {
         }
     }
 
-
-    /**
-     * 下载文件
-     *
-     * @param file     要下载的文件
-     * @param response 响应
-     */
     public static void download(File file, HttpServletResponse response) {
         String fileName = file.getName();
         download(fileName, FileUtil.getInputStream(file), FileUtil.size(file), response);
     }
 
-    /**
-     * @param contentLength 不知道的情况下填0或-1
-     */
     public static void setDownloadParam(String fileName, long contentLength, HttpServletResponse response) {
         response.reset();
         response.setHeader("Content-Disposition", "attachment; filename=\"" + URLEncodeUtil.encode(fileName) + "\"");
@@ -64,5 +50,4 @@ public class DownloadTool {
             response.addHeader("Content-Length", String.valueOf(contentLength));
         }
     }
-
 }

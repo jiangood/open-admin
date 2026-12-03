@@ -3,11 +3,7 @@ package io.github.jiangood.openadmin.framework.spi;
 import java.time.Instant;
 import java.util.Map;
 
-/**
- * 直传预签名信息（单文件 PUT 或分片上传的 part PUT）
- */
 public class DirectUploadInfo {
-
     private String url;
     private String method = "PUT";
     private Map<String, String> headers;

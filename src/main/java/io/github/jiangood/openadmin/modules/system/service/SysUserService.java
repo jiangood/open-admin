@@ -42,12 +42,10 @@ import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
-
 @Slf4j
 @RequiredArgsConstructor
 @Service
 public class SysUserService extends BaseService<SysUser> {
-
     private static final String MSG_USER_NOT_EXIST = "用户不存在";
 
     private final SysUserRepository sysUserRepository;
@@ -69,7 +67,6 @@ public class SysUserService extends BaseService<SysUser> {
         return userConverter.toResponse(user);
     }
 
-
     public List<SysUser> findByUnit(Collection<String> org) {
         Spec<SysUser> s = Spec.of();
                 s.in(SysUser.Fields.unitId, org);
@@ -80,11 +77,9 @@ public class SysUserService extends BaseService<SysUser> {
         return sysUserRepository.findByAccount(account);
     }
 
-
     public Optional<SysUser> findByPhone(String phoneNumber) {
         return Optional.ofNullable(this.findByField(SysUser.Fields.phone, phoneNumber));
     }
-
 
     public Set<String> getUserRoleIdList(String userId) {
         return sysUserRepository.findById(userId)
@@ -96,9 +91,6 @@ public class SysUserService extends BaseService<SysUser> {
         return sysUserRepository.findAllById(ids);
     }
 
-    /**
-     * 按 id 批量查询用户视图（含机构名称），用于选择器回显已选人员。
-     */
     public List<UserVO> findVOByIds(Collection<String> ids) {
         if (CollUtil.isEmpty(ids)) {
             return Collections.emptyList();
@@ -143,7 +135,6 @@ public class SysUserService extends BaseService<SysUser> {
             SysUser.Fields.password,
             SysUser.Fields.dataPermType,
             SysUser.Fields.lastPasswordChangeTime,
-            // 快捷菜单属于个人偏好，只能由用户在个人中心维护
             SysUser.Fields.shortcutMenus
         ));
         if (fieldsToUpdate.contains(SysUser.Fields.orgId) || fieldsToUpdate.contains(SysUser.Fields.unitId)) {
@@ -171,7 +162,6 @@ public class SysUserService extends BaseService<SysUser> {
         return orgId;
     }
 
-
     @Override
     @Transactional
     public void deleteById(String id) {
@@ -186,13 +176,11 @@ public class SysUserService extends BaseService<SysUser> {
         }
     }
 
-
     @Transactional
     public void updatePwd(String userId, String oldPassword, String newPassword) {
         Assert.hasText(newPassword, "请输入新密码");
         SysUser sysUser = sysUserRepository.findById(userId).orElse(null);
         Assert.notNull(sysUser, MSG_USER_NOT_EXIST);
-        // 强制改密（首次登录或密码被管理员重置，lastPasswordChangeTime 为空）时无旧密码可校验，直接放行
         if (sysUser.getLastPasswordChangeTime() != null) {
             Assert.state(passwordEncoder.matches(oldPassword, sysUser.getPassword()), "旧密码不正确");
         }
@@ -205,10 +193,6 @@ public class SysUserService extends BaseService<SysUser> {
         sysUserRepository.save(sysUser);
     }
 
-
-    /**
-     * 确保用户有头像：为空时随机分配一个内置头像并保存，已有头像不做改动
-     */
     @Transactional
     public void ensureAvatar(SysUser sysUser) {
         if (sysUser == null || CharSequenceUtil.isNotBlank(sysUser.getAvatar())) {
@@ -218,10 +202,6 @@ public class SysUserService extends BaseService<SysUser> {
         sysUserRepository.save(sysUser);
     }
 
-
-    /**
-     * 个人中心修改手机号、邮箱、头像
-     */
     @Transactional
     public void updateInfo(String userId, String phone, String email, String avatar) {
         SysUser sysUser = sysUserRepository.findById(userId).orElse(null);
@@ -238,10 +218,6 @@ public class SysUserService extends BaseService<SysUser> {
         sysUserRepository.save(sysUser);
     }
 
-
-    /**
-     * 登录成功后记录本次登录时间（个人中心展示的“上次登录”来自登录时带出的旧值）
-     */
     @Transactional
     public void updateLastLoginTime(String userId) {
         sysUserRepository.findById(userId).ifPresent(sysUser -> {
@@ -249,7 +225,6 @@ public class SysUserService extends BaseService<SysUser> {
             sysUserRepository.save(sysUser);
         });
     }
-
 
     @Cacheable(value = "userName", key = "#userId", sync = true, condition = "#userId != null")
     public String getNameById(String userId) {
@@ -261,7 +236,6 @@ public class SysUserService extends BaseService<SysUser> {
                 .map(SysUser::getName)
                 .orElse(null);
     }
-
 
     @Transactional
     public void resetPwd(String id, String plainPassword) {
@@ -275,13 +249,10 @@ public class SysUserService extends BaseService<SysUser> {
         sysUserRepository.save(sysUser);
     }
 
-
     public List<SysUser> findValid() {
         return sysUserRepository.findAllByEnabledTrue();
     }
 
-
-    // 数据范围
     public List<String> getOrgPermissions(String userId) {
         SysUser user = sysUserRepository.findById(userId).orElse(null);
         Assert.notNull(user, MSG_USER_NOT_EXIST);
@@ -289,7 +260,6 @@ public class SysUserService extends BaseService<SysUser> {
         if (dataPermType == null) {
             dataPermType = DataPermType.CHILDREN;
         }
-
 
         String orgId = user.getUnitId();
         switch (dataPermType) {
@@ -306,12 +276,6 @@ public class SysUserService extends BaseService<SysUser> {
         }
     }
 
-    /**
-     * 个人中心"我的权限"视图：机构树（含授权状态）、数据权限类型、菜单权限树（权限名称聚合+授权状态）。
-     * <p>
-     * 整体加事务以支持懒加载（角色/自定义数据权限机构），getUserPerms 为自调用不走代理，
-     * 依赖本方法开启的外层事务完成懒加载。
-     */
     @Transactional
     public UserCenterPermVO getPermView(String userId) {
         SysUser user = sysUserRepository.findById(userId).orElse(null);
@@ -321,16 +285,13 @@ public class SysUserService extends BaseService<SysUser> {
         }
         vo.setDataPermLabel(user.getDataPermType() == null ? null : DictSeedSync.getLabel(user.getDataPermType()));
 
-        // 有效数据权限机构 id 集
         Set<String> orgPermIds = new HashSet<>(getOrgPermissions(userId));
 
-        // 机构全量树 + 授权状态
         List<TreeOption> orgOptions = sysOrgService.findAll().stream()
                 .map(org -> new TreeOption(org.getName(), org.getId(), org.getPid()))
                 .toList();
         vo.setOrgRows(toOrgRows(TreeTool.buildTree(orgOptions), user.getUnitId(), user.getOrgId(), orgPermIds));
 
-        // 已拥有权限码（过滤 ROLE_/ORG_ 前缀）
         Set<String> owned = new TreeSet<>();
         for (String perm : getUserPerms(userId)) {
             if (!perm.startsWith("ROLE_") && !perm.startsWith("ORG_")) {
@@ -338,7 +299,6 @@ public class SysUserService extends BaseService<SysUser> {
             }
         }
 
-        // 菜单全量树 + 权限名称聚合 + 授权状态（权限不再挂子节点）
         List<MenuDefinition> menus = sysMenuRepository.findAll().stream()
                 .filter(menu -> !menu.isDivider())
                 .toList();
@@ -360,7 +320,6 @@ public class SysUserService extends BaseService<SysUser> {
         return vo;
     }
 
-    /** 机构树 -> 表格行，标注 mine/owned 状态 */
     private List<UserCenterPermVO.OrgRow> toOrgRows(List<TreeOption> nodes, String unitId, String orgId, Set<String> orgPermIds) {
         List<UserCenterPermVO.OrgRow> rows = new ArrayList<>();
         for (TreeOption node : nodes) {
@@ -380,7 +339,6 @@ public class SysUserService extends BaseService<SysUser> {
         return rows;
     }
 
-    /** 菜单树 -> 表格行，权限名称聚合到 perms，标注 all/partial 状态 */
     private List<UserCenterPermVO.MenuRow> toMenuRows(List<TreeOption> nodes, Set<String> owned) {
         List<UserCenterPermVO.MenuRow> rows = new ArrayList<>();
         for (TreeOption node : nodes) {
@@ -442,10 +400,8 @@ public class SysUserService extends BaseService<SysUser> {
                 CollUtil.addAll(result, rolePerms);
                 log.info("角色功能权限 {}", rolePerms);
             }
-
         }
 
-        // 机构权限
         List<String> orgPermissions = this.getOrgPermissions(id);
         for (String orgPermission : orgPermissions) {
             result.add("ORG_" + orgPermission);
@@ -480,7 +436,6 @@ public class SysUserService extends BaseService<SysUser> {
         user.setDataPerms(orgs);
         user.setDataPermType(dataPermType);
 
-
         List<SysRole> newRoles = roleRepository.findAllById(roleIds);
         Set<SysRole> roles = user.getRoles();
         roles.clear();
@@ -488,14 +443,12 @@ public class SysUserService extends BaseService<SysUser> {
         return user;
     }
 
-
     public List<SysUser> findByRole(SysRole role) {
         Spec<SysUser> q = Spec.of();
         q.isMember(SysUser.Fields.roles, role);
 
         return sysUserRepository.findAll(q);
     }
-
 
     public List<SysUser> findByRoleCode(String code) {
         SysRole role = roleRepository.findByCode(code).orElse(null);

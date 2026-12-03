@@ -15,17 +15,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/**
- * 应用重启后，Tomcat 会从 {@code server.servlet.session.store-dir} 恢复 HttpSession，
- * 但 {@link SessionRegistry} 与 {@link OnlineUserRegistry} 都是内存态，会丢失对应记录。
- * <p>
- * 这里在认证请求进入时按需补登记：恢复在线用户列表，并让「最大并发会话数」重新生效。
- * 正常登录的请求不需要补登记（登录时 {@code SessionAuthenticationStrategy} 已登记）。
- */
 @Slf4j
 @RequiredArgsConstructor
 public class SessionRestoreFilter extends OncePerRequestFilter {
-
     private final SessionRegistry sessionRegistry;
     private final OnlineUserRegistry onlineUserRegistry;
 

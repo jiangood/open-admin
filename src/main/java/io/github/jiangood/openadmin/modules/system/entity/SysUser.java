@@ -27,14 +27,12 @@ import java.util.Set;
 @FieldNameConstants
 @Remark("系统用户")
 public class SysUser extends BaseEntity {
-
     @JsonIgnore
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "sys_user_role",
             joinColumns = @JoinColumn(name = "user_id", nullable = false),
             inverseJoinColumns = @JoinColumn(name = "role_id", nullable = false))
     Set<SysRole> roles = new HashSet<>();
-    // 数据权限类型
     @Enumerated(EnumType.STRING)
     DataPermType dataPermType;
     @JsonIgnore
@@ -84,7 +82,6 @@ public class SysUser extends BaseEntity {
     @NotNull
     @Column(nullable = false)
     private Boolean enabled;
-    // 扩展字段1
     private String extra1;
     private String extra2;
     private String extra3;
@@ -96,9 +93,6 @@ public class SysUser extends BaseEntity {
     @Column(length = DBConstants.LEN_ID)
     private String thirdId;
 
-    /**
-     * 第三方系统的账号
-     */
     @JsonIgnore
     @Column(length = DBConstants.LEN_NAME)
     private String thirdAccount;
@@ -131,6 +125,4 @@ public class SysUser extends BaseEntity {
     public String toString() {
         return name + " " + phone;
     }
-
-
 }

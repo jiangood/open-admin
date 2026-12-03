@@ -13,10 +13,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-
 @Repository
 public interface SysUserRepository extends BaseRepository<SysUser, String> {
-
     Optional<SysUser> findByAccount(String account);
 
     List<SysUser> findAllByEnabledTrueAndIdIn(Collection<String> ids);
@@ -28,5 +26,4 @@ public interface SysUserRepository extends BaseRepository<SysUser, String> {
     @Override
     @EntityGraph(attributePaths = "roles")
     Page<SysUser> findAll(Specification<SysUser> spec, Pageable pageable);
-
 }

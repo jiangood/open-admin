@@ -4,14 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * 内置头像定义。
- * <p>
- * 头像文件位于 {@code classpath:/static/avatars/}，随 jar 一起发布，可通过静态地址直接访问；
- * 接口 {@code GET admin/public/avatar-presets} 会返回完整列表，供 PC 端、移动端等客户端使用。
- */
 public final class AvatarPresets {
-
     public static final String BASE_PATH = "/avatars";
 
     private static final List<Definition> DEFINITIONS = List.of(
@@ -32,16 +25,10 @@ public final class AvatarPresets {
     private AvatarPresets() {
     }
 
-    /**
-     * 随机取一个内置头像标识，用于新用户或头像为空的用户
-     */
     public static String randomKey() {
         return DEFINITIONS.get(ThreadLocalRandom.current().nextInt(DEFINITIONS.size())).key();
     }
 
-    /**
-     * 可选头像列表
-     */
     public static List<Item> list(String contextPath) {
         List<Item> list = new ArrayList<>(DEFINITIONS.size());
         for (Definition definition : DEFINITIONS) {

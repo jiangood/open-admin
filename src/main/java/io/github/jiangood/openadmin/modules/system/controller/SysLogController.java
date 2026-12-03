@@ -1,6 +1,5 @@
 package io.github.jiangood.openadmin.modules.system.controller;
 
-
 import io.github.jiangood.openadmin.framework.data.specification.Spec;
 import io.github.jiangood.openadmin.framework.perm.HasPermission;
 import io.github.jiangood.openadmin.modules.system.entity.SysLog;
@@ -16,15 +15,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-
 @RestController
 @RequestMapping("admin/sys-log")
 @RequiredArgsConstructor
 public class SysLogController {
-
-
     private final SysLogService service;
-
 
     @HasPermission("sys-log:read")
     @GetMapping("page")
@@ -45,6 +40,4 @@ public class SysLogController {
         Page<SysLog> page = service.findAll(q, pageable);
         return AjaxResult.ok().data(page);
     }
-
-
 }

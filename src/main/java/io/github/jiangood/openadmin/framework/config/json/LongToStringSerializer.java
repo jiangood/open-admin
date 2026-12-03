@@ -7,7 +7,6 @@ import tools.jackson.databind.ValueSerializer;
 
 @JacksonComponent
 public class LongToStringSerializer extends ValueSerializer<Long> {
-
     @Override
     public void serialize(Long value, JsonGenerator gen, SerializationContext ctx) {
         gen.writeString(value.toString());

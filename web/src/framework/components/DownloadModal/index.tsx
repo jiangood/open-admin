@@ -129,7 +129,6 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
     return new Promise<void>((resolve, reject) => {
       const {data: blob, headers} = response;
 
-      // 检查是否为 JSON 错误响应
       if (blob.type === 'application/json') {
         const reader = new FileReader();
         reader.readAsText(blob, 'utf-8');
@@ -147,7 +146,6 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
         return;
       }
 
-      // 从 Content-Disposition 解析文件名
       const contentDisposition = headers['content-disposition'] || headers['Content-Disposition'];
       let filename = this.state.fileName;
       if (!filename && contentDisposition) {
@@ -178,7 +176,6 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
   }
 
   startDownload(options: DownloadOptions) {
-    // 取消之前的下载
     if (this.abortController) {
       this.abortController.abort();
     }
@@ -199,7 +196,6 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
       errorMessage: '',
     });
 
-    // 定时更新速度（当 total 未知时也能显示）
     this.speedTimer = setInterval(() => {
       const now = Date.now();
       const elapsed = (now - this.lastTime) / 1000;
@@ -219,7 +215,6 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
       onDownloadProgress: (progressEvent: AxiosProgressEvent) => {
         const {loaded, total} = progressEvent;
         const now = Date.now();
-        // 计算速度
         const elapsed = (now - this.lastTime) / 1000;
         let speed = 0;
         if (elapsed > 1) {
@@ -257,7 +252,6 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
     }).catch((error) => {
       this.clearSpeedTimer();
       if (axios.isCancel(error)) {
-        // 用户取消，不显示错误
         this.setState({open: false, status: ''});
         return;
       }
@@ -293,12 +287,10 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
         destroyOnHidden
       >
         <div style={{padding: '20px 0'}}>
-          {/* 文件名 */}
           <div style={{marginBottom: 16, fontSize: 15, fontWeight: 500, color: 'var(--oa-color-text, #333)'}}>
             文件名：{fileName || '未知文件'}
           </div>
 
-          {/* 下载中 */}
           {status === 'downloading' && (
             <>
               <Progress percent={progress} status="active" strokeColor="var(--ant-color-primary)"/>
@@ -313,7 +305,6 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
             </>
           )}
 
-          {/* 已完成 */}
           {status === 'completed' && (
             <>
               <Progress percent={100} status="success"/>
@@ -326,7 +317,6 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
             </>
           )}
 
-          {/* 失败 */}
           {status === 'failed' && (
             <>
               <Progress percent={progress} status="exception"/>

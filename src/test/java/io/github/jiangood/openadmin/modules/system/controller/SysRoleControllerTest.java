@@ -23,7 +23,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @ExtendWith(MockitoExtension.class)
 class SysRoleControllerTest {
-
     @Mock
     private SysRoleService sysRoleService;
     @Mock

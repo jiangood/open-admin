@@ -19,7 +19,6 @@ import java.util.*;
 @Service
 @Slf4j
 public class SysMenuService {
-
     private final SysMenuRepository sysMenuRepository;
 
     public List<MenuDefinition> findAll() {
@@ -64,7 +63,6 @@ public class SysMenuService {
                     item.setPath(CharSequenceUtil.nullToEmpty(def.getPath()));
 
                     if (def.isDivider()) {
-                        // 分隔线：透传 type，name/path 均可省略，且不参与路由映射
                         item.setType(MenuDefinition.TYPE_DIVIDER);
                         item.setLabel(def.getName());
                     } else {
@@ -83,7 +81,7 @@ public class SysMenuService {
 
         TreeTool.walk(tree, MenuItem::getChildren, item -> {
             if (MenuDefinition.TYPE_DIVIDER.equals(item.getType())) {
-                return; // 分隔线保留 YAML 配置的类型，不按有无子节点推导
+                return;
             }
             if (item.getChildren() != null && !item.getChildren().isEmpty()) {
                 item.setType("directory");
@@ -98,5 +96,4 @@ public class SysMenuService {
         data.put("pathMenuMap", pathMenuMap);
         return data;
     }
-
 }

@@ -22,7 +22,6 @@ import lombok.experimental.FieldNameConstants;
 @Table(name = "sys_config")
 @FieldNameConstants
 public class SysConfig extends BaseEntity {
-
     @Remark("配置键")
     @Column(name = "config_key", nullable = false, unique = true, length = 128)
     private String configKey;

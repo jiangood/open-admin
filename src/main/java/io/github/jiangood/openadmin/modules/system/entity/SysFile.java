@@ -26,10 +26,6 @@ import java.io.InputStream;
 })
 @FieldNameConstants
 public class SysFile extends BaseEntity {
-
-    /**
-     * 文件名称（上传时候的文件名）
-     */
     @Column(name = "file_origin_name", length = 100)
     private String originName;
     /**
@@ -38,9 +34,6 @@ public class SysFile extends BaseEntity {
     @NotNull
     @Column(name = "file_object_name")
     private String objectName;
-    /**
-     * 文件后缀
-     */
     @Column(name = "file_suffix", length = 10)
     private String suffix;
     @Column(name = "file_size")
@@ -52,9 +45,6 @@ public class SysFile extends BaseEntity {
      */
     @Column(length = 50)
     private String type;
-    /**
-     * 生命周期状态
-     */
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
     private FileStatus status;
@@ -65,18 +55,11 @@ public class SysFile extends BaseEntity {
      * 原始路径，针对那种互联网地址上传的
      */
     private String origUrl;
-    /**
-     * 关联表名
-     */
     @Column(length = 100)
     private String joinTable;
 
-    /**
-     * 关联记录ID
-     */
     @Column(length = 32)
     private String joinId;
-    // 预留字段
     private String extra1;
     private String extra2;
     private String extra3;

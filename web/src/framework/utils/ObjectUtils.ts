@@ -1,5 +1,4 @@
 export class ObjectUtils {
-
     static copyPropertyIfPresent<TSource extends object, TTarget extends object>(
         source: TSource | null | undefined,
         target: TTarget | null | undefined

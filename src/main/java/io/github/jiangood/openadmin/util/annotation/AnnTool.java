@@ -7,7 +7,6 @@ public class AnnTool {
     private AnnTool() {
     }
 
-
     public static boolean hasAnn(Field field, String annName) {
         Annotation[] anns = field.getAnnotations();
         for (Annotation ann : anns) {
@@ -17,6 +16,4 @@ public class AnnTool {
         }
         return false;
     }
-
-
 }

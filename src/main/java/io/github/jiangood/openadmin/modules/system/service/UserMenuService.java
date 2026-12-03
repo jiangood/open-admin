@@ -23,18 +23,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * 当前用户最终菜单解析。
- * <p>
- * 先按角色过滤出被授权的菜单，再交给业务项目提供的
- * {@link MenuCustomizer} 做展示层调整（改名、移动、排序、隐藏）。
- * 角色授权页和用户权限页不经过本类，仍展示原始菜单。
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserMenuService {
-
     private final SysRoleService sysRoleService;
     private final Optional<MenuCustomizer> menuCustomizer;
 

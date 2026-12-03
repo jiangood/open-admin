@@ -8,9 +8,6 @@ import org.springframework.stereotype.Component;
 import java.util.Collections;
 import java.util.Map;
 
-/**
- * 建表时添加注释
- */
 @Component
 public class HibernateConfig implements HibernatePropertiesCustomizer {
     @Override
@@ -18,5 +15,4 @@ public class HibernateConfig implements HibernatePropertiesCustomizer {
         hibernateProperties.put("hibernate.integrator_provider",
                 (IntegratorProvider) () -> Collections.singletonList(HibernateEntityCommentIntegrator.INSTANCE));
     }
-
 }

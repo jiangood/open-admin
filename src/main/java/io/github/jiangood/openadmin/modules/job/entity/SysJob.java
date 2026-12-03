@@ -22,7 +22,6 @@ import java.util.Map;
 @Table(name = "sys_job")
 @FieldNameConstants
 public class SysJob extends BaseEntity {
-
     public static final String JOB_SUFFIX = "Job";
     @Column(unique = true)
     @NotNull
@@ -38,18 +37,13 @@ public class SysJob extends BaseEntity {
      */
     @Column(unique = true, length = 255)
     String jobKey;
-    // 参数
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "TEXT")
     Map<String, Object> jobData;
-    // 扩展字段
     String extraInfo;
 
-
     public SysJob() {
-
     }
-
 
     public SysJob(String id) {
         this.setId(id);
@@ -69,7 +63,6 @@ public class SysJob extends BaseEntity {
     public String getJobClassName() {
         return jobClass == null ? null : jobClass.substring(jobClass.lastIndexOf('.') + 1);
     }
-
 
     @PrePersist
     @PreUpdate

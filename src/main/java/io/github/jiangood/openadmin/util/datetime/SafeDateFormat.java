@@ -7,9 +7,6 @@ import java.text.FieldPosition;
 import java.text.ParsePosition;
 import java.util.Date;
 
-/**
- * 基于 Apache Commons Lang FastDateFormat 的高性能线程安全 DateFormat 适配器
- */
 public class SafeDateFormat extends DateFormat {
     private static final String DEFAULT_PATTERN = "yyyy-MM-dd HH:mm:ss";
     private final FastDateFormat fdf;
@@ -31,6 +28,4 @@ public class SafeDateFormat extends DateFormat {
     public Date parse(String source, ParsePosition pos) {
         return fdf.parse(source, pos);
     }
-
-
 }

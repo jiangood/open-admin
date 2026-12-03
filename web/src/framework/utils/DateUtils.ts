@@ -1,17 +1,12 @@
 import {StringUtils} from './StringUtils';
 
 export interface FriendlyTimeOptions {
-    /** 默认 true（保持兼容）；false 时不足 1 分钟显示「刚刚」 */
     showSeconds?: boolean;
-    /** 默认 false；true 时不换算成「周」，统一用「天」 */
     daysOnly?: boolean;
-    /** 默认 'after'（保持兼容）；'clamp' 时未来时间按「刚刚」处理，不显示「N 分钟后」 */
     future?: 'after' | 'clamp';
-    /** 默认 undefined（保持兼容）；传入后无效时间返回该占位文案 */
     empty?: string;
 }
 
-/** epoch 秒 / 毫秒分界：1e11 秒约为 5138 年，1e11 毫秒约为 1973 年 */
 const EPOCH_MILLISECONDS_THRESHOLD = 1e11;
 
 export class DateUtils {
@@ -30,10 +25,6 @@ export class DateUtils {
     static minute(date: Date): string { return StringUtils.pad(date.getMinutes(), 2); }
     static second(date: Date): string { return StringUtils.pad(date.getSeconds(), 2); }
 
-    /**
-     * 统一解析后端时间字段：Date、epoch 秒、epoch 毫秒、ISO 串、
-     * `YYYY-MM-DD HH:mm:ss`、纯日期（按本地零点）。无效或空值返回 null。
-     */
     static toDate(value: Date | string | number | null | undefined): Date | null {
         if (value == null) return null;
         if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
@@ -48,7 +39,6 @@ export class DateUtils {
             if (normalized.includes(':')) normalized = normalized.replace(' ', 'T');
             else if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) normalized += 'T00:00:00';
         }
-        // Safari 只接受 3 位毫秒，截断 Spring/Jackson 可能输出的微秒、纳秒
         normalized = normalized.replace(/(\.\d{3})\d+/, '$1');
         const date = new Date(normalized);
         return Number.isNaN(date.getTime()) ? null : date;

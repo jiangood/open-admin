@@ -15,11 +15,7 @@ import org.springframework.util.Assert;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * 通用 CRUD Service 基类
- */
 public abstract class BaseService<T extends Persistable<String>> {
-
     @Autowired
     protected BaseRepository<T, String> repository;
 
@@ -72,23 +68,14 @@ public abstract class BaseService<T extends Persistable<String>> {
         return repository.findById(((BaseEntity) input).getId()).orElse(null);
     }
 
-    /**
-     * 根据单个字段等值查询单个实体。
-     */
     public T findByField(String key, Object value) {
         return repository.findOne(Spec.<T>of().eq(key, value)).orElse(null);
     }
 
-    /**
-     * 根据单个字段等值查询实体列表。
-     */
     public List<T> findAllByField(String key, Object value) {
         return repository.findAll(Spec.<T>of().eq(key, value));
     }
 
-    /**
-     * 判断字段值是否存在（排除指定 ID 的记录）。
-     */
     public boolean isFieldExist(String id, String fieldName, Object value) {
         Spec<T> spec = Spec.<T>of();
         if (id != null) {
@@ -98,20 +85,10 @@ public abstract class BaseService<T extends Persistable<String>> {
         return repository.exists(spec);
     }
 
-    /**
-     * 判断字段值是否唯一（排除指定 ID 的记录）。
-     */
     public boolean isUnique(String id, String fieldName, Object value) {
         return !isFieldExist(id, fieldName, value);
     }
 
-    /**
-     * 更新指定字段：先 find 再更新 (Find-then-Update)。
-     * 适用于需要触发 JPA 生命周期回调（如 @PreUpdate）的场景。
-     *
-     * @param entity         包含更新后字段值的实体对象
-     * @param fieldsToUpdate 需要更新的字段名列表
-     */
     @Transactional
     public void updateField(T entity, List<String> fieldsToUpdate) {
         Assert.notEmpty(fieldsToUpdate, "fieldsToUpdate不能为空");

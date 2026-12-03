@@ -8,34 +8,22 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/**
- * 兼容旧版长任务入口。
- *
- * @deprecated 请使用 {@link SysTaskExecutor} 的 {@code submit(...)} 方法。
- */
 @Deprecated
 @Service
 @Slf4j
 public class LongTaskRunner {
-
     @Resource
     private SysTaskLogService taskLogService;
 
     @Resource
     private TaskLogRegistry taskLogRegistry;
 
-    /**
-     * @deprecated 使用 {@link SysTaskExecutor.TaskWork}
-     */
     @Deprecated
     @FunctionalInterface
     public interface TaskWork {
         void run() throws Exception;
     }
 
-    /**
-     * @deprecated 使用 {@link SysTaskExecutor#submit(String, String, SysTaskExecutor.TaskWork)} 或带权限/指定 logId 的重载
-     */
     @Deprecated
     public String start(String type, String title, String permission) {
         String logId = type + "-" + RandomUtil.randomString(16);
@@ -45,9 +33,6 @@ public class LongTaskRunner {
         return logId;
     }
 
-    /**
-     * @deprecated 使用 {@link SysTaskExecutor} 统一提交执行
-     */
     @Deprecated
     public void execute(String logId, TaskWork work) {
         taskLogRegistry.start(logId);

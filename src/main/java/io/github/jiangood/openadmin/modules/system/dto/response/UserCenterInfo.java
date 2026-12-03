@@ -7,7 +7,6 @@ import java.util.List;
 
 @Data
 public class UserCenterInfo {
-
     private String name;
     private String phone;
     private String org;

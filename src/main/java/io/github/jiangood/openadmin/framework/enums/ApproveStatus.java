@@ -7,7 +7,6 @@ import lombok.Getter;
 @DictType(code = "approveStatus", label = "审核状态")
 @Getter
 public enum ApproveStatus {
-
     @DictItem(label = "待提交", color = "DEFAULT")
     DRAFT,
 
@@ -19,5 +18,4 @@ public enum ApproveStatus {
 
     @DictItem(label = "审核未通过", color = "ERROR")
     REJECTED
-
 }

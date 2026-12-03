@@ -17,7 +17,6 @@ import java.util.List;
 
 @Repository
 public interface SysFileRepository extends BaseRepository<SysFile, String> {
-
     @Transactional
     @Modifying(clearAutomatically = true)
     @Query("UPDATE SysFile f SET f.joinTable = :joinTable, f.joinId = :joinId, f.status = io.github.jiangood.openadmin.framework.enums.FileStatus.IN_USE " +
@@ -36,9 +35,6 @@ public interface SysFileRepository extends BaseRepository<SysFile, String> {
     @Query("SELECT f FROM SysFile f WHERE f.objectName = :objectName")
     SysFile findByObjectName(@Param("objectName") String objectName);
 
-    /**
-     * 查询所有文件存储路径，用于生成文件管理左侧文件夹树
-     */
     @Query("SELECT f.objectName FROM SysFile f WHERE f.objectName IS NOT NULL")
     List<String> findAllObjectNames();
 

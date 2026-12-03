@@ -18,12 +18,10 @@ public class Point implements Comparable<Point> {
         if (o == null) {
             throw new NullPointerException("Point argument cannot be null");
         }
-        // 先比较x坐标
         int xComparison = Integer.compare(this.x, o.x);
         if (xComparison != 0) {
             return xComparison;
         }
-        // 如果x坐标相等，则比较y坐标
         return Integer.compare(this.y, o.y);
     }
 }

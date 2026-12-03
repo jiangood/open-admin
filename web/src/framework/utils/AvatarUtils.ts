@@ -1,12 +1,9 @@
 import {UrlUtils} from './UrlUtils';
 
-/** 内置头像标识前缀，数据库中存 preset:avatar-1 这类值 */
 const PRESET_PREFIX = 'preset:';
 
-/** 内置头像文件命名规则，需与后端 AvatarPresets 保持一致 */
 const PRESET_PATTERN = /^preset:avatar-(?:[1-9]|1[0-2])$/;
 
-/** 十二生肖头像名称，需与后端 AvatarPresets 保持一致 */
 const ZODIAC_LABELS = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
 
 export interface AvatarPreset {
@@ -15,11 +12,6 @@ export interface AvatarPreset {
     url: string;
 }
 
-/**
- * 默认头像已移除。头像为空时返回空串，由 AntD Avatar 的 icon 兜底显示人形占位。
- *
- * @deprecated 不再提供默认头像图片，保留该导出仅为兼容旧引用
- */
 export const DEFAULT_AVATAR_URL = '';
 
 function presetUrl(key: string): string | null {
@@ -29,10 +21,6 @@ function presetUrl(key: string): string | null {
     return UrlUtils.contextPath(`/avatars/${key.substring(PRESET_PREFIX.length)}.svg`);
 }
 
-/**
- * 接口不可用时的兜底列表，与后端 AvatarPresets 保持一致。
- * 正常使用时优先读取 admin/public/avatar-presets 返回的数据。
- */
 export const FALLBACK_AVATAR_PRESETS: AvatarPreset[] = [
     ...ZODIAC_LABELS.map((label, index) => {
         const key = `${PRESET_PREFIX}avatar-${index + 1}`;
@@ -45,13 +33,10 @@ export const FALLBACK_AVATAR_PRESETS: AvatarPreset[] = [
 ];
 
 export class AvatarUtils {
-
-    /** 是否为内置头像标识 */
     static isPreset(avatar?: string | null): boolean {
         return !!avatar && avatar.startsWith(PRESET_PREFIX);
     }
 
-    /** 将数据库中的头像值转换为可访问的图片地址；为空或无效时返回空串，由调用方兜底占位 */
     static resolve(avatar?: string | null): string {
         if (!avatar) {
             return '';

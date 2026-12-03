@@ -16,7 +16,6 @@ import lombok.experimental.FieldNameConstants;
 @Table(name = "sys_article")
 @FieldNameConstants
 public class Article extends BaseEntity {
-
     @Column(unique = true, length = 32, nullable = false)
     private String code;
 

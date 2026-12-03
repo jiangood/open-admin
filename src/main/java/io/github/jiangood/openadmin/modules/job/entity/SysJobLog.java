@@ -26,7 +26,6 @@ import java.time.LocalDateTime;
 @Setter
 @FieldNameConstants
 public class SysJobLog extends BaseEntity {
-
     @NotNull
     @ManyToOne(fetch = FetchType.EAGER)
     SysJob sysJob;
@@ -40,9 +39,6 @@ public class SysJobLog extends BaseEntity {
      */
     String result;
 
-    /**
-     * 执行状态
-     */
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     JobStatus status;

@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SysMenuRepositoryImplTest {
-
     private static Resource yaml(String name, String content) {
         byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
         return new ByteArrayResource(bytes) {

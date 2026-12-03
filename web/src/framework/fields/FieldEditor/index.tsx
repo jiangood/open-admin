@@ -5,17 +5,10 @@ import {UrlUtils} from '../../utils';
 import type {FieldProps} from '../types';
 
 export interface FieldEditorProps extends FieldProps<string> {
-    /** 编辑器高度，默认 300 */
     height?: number;
-    /** 是否公开免登录访问，默认 true（富文本图片需公开访问） */
     isPublic?: boolean;
 }
 
-/**
- * 富文本编辑器
- *
- * 图片上传相关配置 https://www.tiny.cloud/docs/tinymce/7/image/
- */
 export class FieldEditor extends React.Component<FieldEditorProps, {loading: boolean}> {
     state = {loading: false};
     private timer: number | undefined;

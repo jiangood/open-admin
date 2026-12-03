@@ -43,7 +43,6 @@ import java.util.Objects;
 @RequestMapping("/admin/auth")
 @RequiredArgsConstructor
 public class AuthController {
-
     private final SecurityHolder securityHolder;
     private final LoginAttemptService loginAttemptService;
     private final SystemProperties systemProperties;
@@ -67,7 +66,6 @@ public class AuthController {
             loginUser = authenticate(username, password, request, response);
         } catch (SessionLimitBlockedException e) {
             authOperationLogger.loginFailed(request, username, e.getMessage(), System.currentTimeMillis() - startTime);
-            // 密码已验证通过，data 为清理票据，登录页据此打开「清理登录设备」弹窗
             return AuthErrorCode.SESSION_LIMIT_BLOCKED.result(e.getMessage()).data(e.getTicket());
         } catch (RuntimeException e) {
             authOperationLogger.loginFailed(request, username, e.getMessage(), System.currentTimeMillis() - startTime);
@@ -115,7 +113,6 @@ public class AuthController {
             if (authentication.getPrincipal() instanceof LoginUser loginUser) {
                 // 必须在会话固定防护替换 sessionId 之后登记，保证拿到最终 sessionId
                 onlineUserRegistry.record(request, loginUser);
-                // 登录成功后刷新库里的“上次登录时间”，会话中的 LoginUser 仍保留本次登录前的旧值
                 sysUserService.updateLastLoginTime(loginUser.getId());
                 return loginUser;
             }
@@ -157,11 +154,6 @@ public class AuthController {
         return password;
     }
 
-    /**
-     * 登录页自助清理会话：查询该账号当前的活动会话。
-     * <p>
-     * 必须携带登录被阻止时签发的短时票据，不能用于未验证身份的会话枚举。
-     */
     @PostMapping("login-sessions")
     @RateLimit(count = 20, duration = 60)
     public AjaxResult loginSessions(@RequestBody @Valid LoginSessionTicketReq req, HttpServletRequest request) {
@@ -174,9 +166,6 @@ public class AuthController {
         return AjaxResult.ok().data(sessions);
     }
 
-    /**
-     * 登录页自助清理会话：只允许下线票据所属账号自己的会话。
-     */
     @PostMapping("login-sessions/kick")
     @RateLimit(count = 20, duration = 60)
     public AjaxResult kickLoginSession(@RequestBody @Valid LoginSessionKickReq req, HttpServletRequest request) {
@@ -198,10 +187,6 @@ public class AuthController {
         return AjaxResult.ok("已下线");
     }
 
-    /**
-     * 清理票据绑定到发起登录的客户端，降低票据被转发后滥用的风险。
-     * 更换浏览器或网络后票据失效，重新输入密码即可获取新票据。
-     */
     private String clientKey(HttpServletRequest request) {
         if (request == null) {
             return "";
@@ -238,12 +223,8 @@ public class AuthController {
         return AjaxResult.ok();
     }
 
-    /**
-     * 登录被并发会话上限阻止。携带可选的短时清理票据。
-     */
     @Getter
     private static class SessionLimitBlockedException extends RuntimeException {
-
         private final String ticket;
 
         SessionLimitBlockedException(String message, String ticket) {
@@ -251,5 +232,4 @@ public class AuthController {
             this.ticket = ticket;
         }
     }
-
 }
