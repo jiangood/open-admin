@@ -310,6 +310,7 @@ mailService.sendAsync(MailMessage.builder()
 | `ContextMenu` | 右键菜单（`x`/`y`/`items`/`onClick`/`onClose`） |
 | `ErrorBoundary` | 渲染错误边界（`fallback`/`minimal`/`onError`），布局与页面自动包裹 |
 | `Gap` | 间隔（`size`：xs/sm/md/lg/xl/xxl；`direction`：vertical/horizontal） |
+| `FillSpace` | 填满滚动容器（`.oa-page` / `.ant-drawer-body`）的剩余高度，避免手算 `calc(100vh - Npx)`；`minHeight` 保底高度（默认 360）、`offset` 额外扣减；子元素可传渲染函数拿 `{height, width}` |
 | `OrgSwitcher` | 组织机构切换器，配合 `Layouts` 的 `showOrgSwitcher` 使用 |
 | `ValueType` | 按类型渲染字段/视图（`renderField(type, props)` / `renderView(type, props)`） |
 | `View*` | 展示组件，见[展示组件](#展示组件) |

@@ -2,6 +2,7 @@ import React from 'react'
 import { Button, Drawer } from 'antd'
 import { FullscreenExitOutlined, FullscreenOutlined } from '@ant-design/icons'
 import { TaskLogViewer, TaskLogTransport } from '../TaskLogViewer'
+import { FillSpace } from '../FillSpace'
 import { UrlUtils } from '../../utils'
 
 export interface TaskLogDrawerProps {
@@ -68,7 +69,6 @@ export default class TaskLogDrawer extends React.Component<TaskLogDrawerProps, {
     render() {
         const { open, logId, logKey, url, title, onEnd, width, running, transport, wsUrl } = this.props
         const { fullScreen } = this.state
-        const bodyHeight = typeof window !== 'undefined' ? window.innerHeight - 55 : 600
         const hasTarget = !!(logId || logKey || url)
         const canDownload = !!this.getDownloadUrl()
         const drawerSize = fullScreen ? '100vw' : (width || 860)
@@ -89,17 +89,21 @@ export default class TaskLogDrawer extends React.Component<TaskLogDrawerProps, {
                                <Button size="small" type="text" onClick={this.handleClose}>关闭</Button>
                            </div>
                        }
-                       styles={{ body: { padding: 12, height: bodyHeight, overflow: 'hidden' } }}>
+                       styles={{ body: { padding: 12 } }}>
             {open && hasTarget
-                ? <TaskLogViewer key={(logKey || logId || url || '') + '-' + (transport || 'http')}
-                                 logId={logId || undefined}
-                                 logKey={logKey}
-                                 url={url}
-                                 running={!!running}
-                                 transport={transport || 'http'}
-                                 wsUrl={wsUrl}
-                                 onEnd={onEnd}
-                                 height={bodyHeight - 24}/>
+                ? <FillSpace>
+                    {({ height }) => (
+                        <TaskLogViewer key={(logKey || logId || url || '') + '-' + (transport || 'http')}
+                                       logId={logId || undefined}
+                                       logKey={logKey}
+                                       url={url}
+                                       running={!!running}
+                                       transport={transport || 'http'}
+                                       wsUrl={wsUrl}
+                                       onEnd={onEnd}
+                                       height={height}/>
+                    )}
+                </FillSpace>
                 : null}
         </Drawer>
     }
