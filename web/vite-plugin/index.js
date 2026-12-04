@@ -4,6 +4,45 @@ import path from 'node:path';
 const VIRTUAL_ID = 'virtual:open-admin/routes';
 const RESOLVED_ID = '\0open-admin:routes';
 
+/**
+ * 默认稳定分块：React / antd 在两次发版之间通常不变，单独成 chunk 后业务代码改动不会让整包换哈希。
+ * 不能把 @ant-design/icons 并进 antd：NamedIcon 通过 import.meta.glob 按需加载全部图标，合并会让首屏多加载约 1MB。
+ * 也不要按 /node_modules/ 兜底拆 vendor：epubjs、marked、tinymce 等页面级依赖会被提前到首屏。
+ */
+const DEFAULT_CHUNK_GROUPS = [
+    {name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30},
+    {name: 'antd', test: /[\\/]node_modules[\\/](antd|@ant-design[\\/](?!icons)|rc-[^\\/]+|@rc-component)[\\/]/, priority: 20},
+];
+
+/** 项目已自行配置分块时不再注入默认值 */
+function hasOwnChunking(config) {
+    const output = config?.build?.rolldownOptions?.output ?? config?.build?.rollupOptions?.output;
+    if (!output) return false;
+    const outputs = Array.isArray(output) ? output : [output];
+    return outputs.some(item => item && (item.codeSplitting !== undefined || item.advancedChunks !== undefined || item.manualChunks !== undefined));
+}
+
+/** 部署后旧标签页懒加载的 chunk 已被删除时自动刷新；10 秒窗口避免死循环 */
+const PRELOAD_ERROR_SCRIPT = `(function () {
+    var KEY = 'oa:preload-reload-at';
+    var reload = function () {
+        var last = 0;
+        try {
+            last = Number(sessionStorage.getItem(KEY) || 0);
+        } catch (e) {
+            return;
+        }
+        if (Date.now() - last < 10000) return;
+        try {
+            sessionStorage.setItem(KEY, String(Date.now()));
+        } catch (e) {
+            return;
+        }
+        location.reload();
+    };
+    window.addEventListener('vite:preloadError', reload);
+})();`;
+
 function walk(dir, out = []) {
     if (!fs.existsSync(dir)) return out;
     for (const item of fs.readdirSync(dir)) {
@@ -288,13 +327,34 @@ function generateRoutesModule(root) {
     return `${imports.join('\n')}\n\n${PAGE_META_HELPER}\n\nexport default [\n${entries.join('\n')}\n];\n`;
 }
 
-export default function openAdmin() {
+export default function openAdmin(options = {}) {
+    const {chunkSplit = true} = options;
     let root;
+    let isBuild = false;
     return {
         name: 'open-admin',
 
+        config(userConfig) {
+            if (!chunkSplit || hasOwnChunking(userConfig)) return;
+            return {
+                build: {
+                    rolldownOptions: {
+                        output: {
+                            codeSplitting: {groups: DEFAULT_CHUNK_GROUPS},
+                        },
+                    },
+                },
+            };
+        },
+
         configResolved(resolved) {
             root = resolved.root;
+            isBuild = resolved.command === 'build';
+        },
+
+        transformIndexHtml() {
+            if (!isBuild) return;
+            return [{tag: 'script', children: PRELOAD_ERROR_SCRIPT, injectTo: 'head-prepend'}];
         },
 
         resolveId(id) {
