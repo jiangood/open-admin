@@ -37,10 +37,15 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
                 "file:./static/"
         };
 
-        // 构建产物带内容哈希，可长期强缓存；其余静态资源（index.html / 未哈希图片）保持默认协商缓存
+        // 构建产物带内容哈希，可长期强缓存
         registry.addResourceHandler("/assets/**")
                 .addResourceLocations("classpath:/META-INF/resources/assets/", "classpath:/static/assets/", "file:./static/assets/")
                 .setCacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable());
+
+        // 根目录品牌图/背景图没有哈希，给较短强缓存；index.html 仍走协商缓存
+        registry.addResourceHandler("/*.png", "/*.jpg", "/*.jpeg", "/*.webp", "/*.svg", "/*.ico", "/*.gif")
+                .addResourceLocations(list)
+                .setCacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic());
 
         registry.addResourceHandler("/**").addResourceLocations(list);
     }
