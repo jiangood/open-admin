@@ -50,11 +50,23 @@ function defaultPageMeta(relPath) {
 
 const pageMetaCache = new Map();
 
+/** 提取 pageMeta 的对象字面量源码（保留换行与注释，供路由表内联使用） */
 function readPageMetaSource(file) {
     try {
         const source = fs.readFileSync(file, 'utf8');
-        const matched = source.match(/export\s+const\s+pageMeta(?:\s*:\s*[^=]+)?\s*=\s*\{[\s\S]*?\};?/);
-        return matched ? matched[0].replace(/\s+/g, '') : '';
+        const matched = source.match(/export\s+const\s+pageMeta(?:\s*:\s*[^=]+)?\s*=\s*\{/);
+        if (!matched) return '';
+        const start = matched.index + matched[0].length - 1;
+        let depth = 0;
+        for (let i = start; i < source.length; i++) {
+            const ch = source[i];
+            if (ch === '{') depth++;
+            else if (ch === '}') {
+                depth--;
+                if (depth === 0) return source.substring(start, i + 1);
+            }
+        }
+        return '';
     } catch {
         return '';
     }
@@ -88,21 +100,23 @@ function toImportPath(root, file) {
 
 function generateRoutesModule(root) {
     const seen = new Set();
-    const imports = [];
+    const imports = [`import React from 'react';`];
     const entries = [];
     collectPageFiles(root).forEach((file, i) => {
         const pageMatch = file.match(PAGE_PATH_RE);
         const routePath = fileToRoutePath(file);
         if (!routePath || !pageMatch) return;
-        pageMetaCache.set(file, readPageMetaSource(file));
+        const metaSource = readPageMetaSource(file);
+        pageMetaCache.set(file, metaSource);
         if (seen.has(routePath)) {
             console.warn(`[open-admin] 路由 ${routePath} 被覆盖（来自 ${file}）`);
             return;
         }
         seen.add(routePath);
         const defaults = defaultPageMeta(pageMatch[1]);
-        imports.push(`import P${i}, * as M${i} from ${JSON.stringify(toImportPath(root, file))};`);
-        entries.push(`    {path: ${JSON.stringify(routePath)}, component: P${i}, meta: __resolvePageMeta(M${i}, ${JSON.stringify(defaults)})},`);
+        // 页面按需加载：只把 pageMeta 内联进路由表，避免首屏打包全部页面
+        imports.push(`const P${i} = React.lazy(() => import(${JSON.stringify(toImportPath(root, file))}));`);
+        entries.push(`    {path: ${JSON.stringify(routePath)}, component: P${i}, meta: __resolvePageMeta({pageMeta: ${metaSource || '{}'}}, ${JSON.stringify(defaults)})},`);
     });
     return `${imports.join('\n')}\n\n${PAGE_META_HELPER}\n\nexport default [\n${entries.join('\n')}\n];\n`;
 }

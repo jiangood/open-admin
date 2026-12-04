@@ -1,6 +1,6 @@
 import React from 'react';
 import { Spin } from 'antd';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import { HttpClient } from '../../utils';
 
 interface BaseRemoteSelectState {

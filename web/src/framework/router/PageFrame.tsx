@@ -1,5 +1,5 @@
 import React from 'react';
-import {Result} from 'antd';
+import {Result, Spin} from 'antd';
 import {matchRoute} from './matcher';
 import {UrlUtils} from '../utils/UrlUtils';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -45,6 +45,12 @@ export class PageFrame extends React.Component<PageFrameProps> {
             content = <Result status={404} title='页面不存在！' subTitle={<div>路由地址：{pathname}</div>}/>;
         }
 
-        return <ErrorBoundary>{content}</ErrorBoundary>;
+        return (
+            <ErrorBoundary>
+                <React.Suspense fallback={<div style={{padding: 48, textAlign: 'center'}}><Spin/></div>}>
+                    {content}
+                </React.Suspense>
+            </ErrorBoundary>
+        );
     }
 }

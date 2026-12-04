@@ -21,6 +21,10 @@ sys:
     upload-path: "${sys.data-dir}/upload"
 
 server:
+  # 默认开启响应压缩：静态资源与 JSON 走 gzip 后体积约降为 1/3，弱网下首屏差异明显
+  compression:
+    enabled: true
+    min-response-size: 1KB
   servlet:
     session:
       # 会话空闲超时（分钟）：引用 sys.session-idle-time，保持与文档一致。

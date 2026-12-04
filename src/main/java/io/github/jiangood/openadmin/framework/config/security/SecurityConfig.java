@@ -122,9 +122,11 @@ public class SecurityConfig {
     @Bean
     @Order(3)
     public SecurityFilterChain defaultFilterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()
-        );
+        // 静态资源由 WebMvc 的缓存策略控制；默认的 no-cache 头会让带哈希的 assets 无法命中缓存
+        http.headers(cfg -> cfg.cacheControl(HeadersConfigurer.CacheControlConfig::disable))
+                .authorizeHttpRequests(auth -> auth
+                        .anyRequest().permitAll()
+                );
         return http.build();
     }
 
