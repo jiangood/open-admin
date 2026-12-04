@@ -50,23 +50,190 @@ function defaultPageMeta(relPath) {
 
 const pageMetaCache = new Map();
 
+const PAGE_META_DECL_RE = /export\s+const\s+pageMeta(?:\s*:\s*[^=]+)?\s*=\s*\{/;
+/** 这些字符/关键字之后出现的 `/` 按正则字面量处理，其余按除号处理 */
+const REGEX_PRECEDING_CHARS = new Set(['', '=', '(', ',', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~', '^']);
+const REGEX_PRECEDING_WORDS = new Set(['return', 'case', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'yield', 'await', 'do', 'else', 'throw']);
+const IDENTIFIER_CHAR_RE = /[A-Za-z0-9_$]/;
+
+function skipQuoted(source, index) {
+    const quote = source[index];
+    let i = index + 1;
+    while (i < source.length) {
+        const ch = source[i];
+        if (ch === '\\') {
+            i += 2;
+            continue;
+        }
+        if (ch === quote) return i + 1;
+        i++;
+    }
+    return -1;
+}
+
+function skipRegex(source, index) {
+    let i = index + 1;
+    let inClass = false;
+    while (i < source.length) {
+        const ch = source[i];
+        if (ch === '\\') {
+            i += 2;
+            continue;
+        }
+        if (ch === '\n') return -1;
+        if (ch === '[') inClass = true;
+        else if (ch === ']') inClass = false;
+        else if (ch === '/' && !inClass) {
+            i++;
+            while (i < source.length && /[a-z]/i.test(source[i])) i++;
+            return i;
+        }
+        i++;
+    }
+    return -1;
+}
+
+/**
+ * 从对象字面量的 `{` 开始截取完整源码，跳过字符串、模板字符串、正则与注释，
+ * 避免其中的花括号干扰配对。
+ */
+function extractObjectLiteral(source, start) {
+    let i = start;
+    let depth = 0;
+    // last 为上一个有效字符，word/lastWord 用于区分正则字面量与除号（如 return /re/ 与 a / b）
+    let last = '';
+    let word = '';
+    let lastWord = '';
+    // 模板字符串与 `${...}` 表达式可互相嵌套，分别记录当前所处的模板层与表达式起始深度
+    const templates = [];
+    const expressions = [];
+
+    const finishWord = () => {
+        if (word) {
+            lastWord = word;
+            word = '';
+        }
+    };
+    const resetValue = () => {
+        word = '';
+        lastWord = '';
+        last = 'x';
+    };
+
+    while (i < source.length) {
+        const ch = source[i];
+        if (templates.length) {
+            if (ch === '\\') {
+                i += 2;
+                continue;
+            }
+            if (ch === '`') {
+                templates.pop();
+                resetValue();
+                i++;
+                continue;
+            }
+            if (ch === '$' && source[i + 1] === '{') {
+                expressions.push(depth + 1);
+                depth++;
+                templates.pop();
+                resetValue();
+                last = '';
+                i += 2;
+                continue;
+            }
+            i++;
+            continue;
+        }
+        const next = source[i + 1];
+        if (ch === '/' && next === '/') {
+            const nl = source.indexOf('\n', i + 2);
+            i = nl === -1 ? source.length : nl + 1;
+            continue;
+        }
+        if (ch === '/' && next === '*') {
+            const end = source.indexOf('*/', i + 2);
+            if (end === -1) return '';
+            i = end + 2;
+            continue;
+        }
+        if (ch === '"' || ch === "'") {
+            const end = skipQuoted(source, i);
+            if (end === -1) return '';
+            i = end;
+            resetValue();
+            continue;
+        }
+        if (ch === '`') {
+            templates.push(true);
+            word = '';
+            lastWord = '';
+            i++;
+            continue;
+        }
+        if (ch === '/' && (REGEX_PRECEDING_CHARS.has(last) || REGEX_PRECEDING_WORDS.has(word || lastWord))) {
+            const end = skipRegex(source, i);
+            if (end !== -1) {
+                i = end;
+                resetValue();
+                continue;
+            }
+        }
+        if (ch === '{') {
+            depth++;
+            word = '';
+            lastWord = '';
+            last = ch;
+            i++;
+            continue;
+        }
+        if (ch === '}') {
+            if (expressions.length && expressions[expressions.length - 1] === depth) {
+                expressions.pop();
+                depth--;
+                templates.push(true);
+                resetValue();
+                i++;
+                continue;
+            }
+            depth--;
+            if (depth === 0) return source.slice(start, i + 1);
+            word = '';
+            lastWord = '';
+            last = ch;
+            i++;
+            continue;
+        }
+        if (IDENTIFIER_CHAR_RE.test(ch)) {
+            word += ch;
+            last = ch;
+            i++;
+            continue;
+        }
+        if (/\s/.test(ch)) {
+            finishWord();
+            i++;
+            continue;
+        }
+        finishWord();
+        last = ch;
+        i++;
+    }
+    return '';
+}
+
 /** 提取 pageMeta 的对象字面量源码（保留换行与注释，供路由表内联使用） */
 function readPageMetaSource(file) {
     try {
         const source = fs.readFileSync(file, 'utf8');
-        const matched = source.match(/export\s+const\s+pageMeta(?:\s*:\s*[^=]+)?\s*=\s*\{/);
+        const matched = source.match(PAGE_META_DECL_RE);
         if (!matched) return '';
         const start = matched.index + matched[0].length - 1;
-        let depth = 0;
-        for (let i = start; i < source.length; i++) {
-            const ch = source[i];
-            if (ch === '{') depth++;
-            else if (ch === '}') {
-                depth--;
-                if (depth === 0) return source.substring(start, i + 1);
-            }
+        const metaSource = extractObjectLiteral(source, start);
+        if (!metaSource) {
+            console.warn(`[open-admin] 无法解析页面 pageMeta，已回退为默认元信息：${file}`);
         }
-        return '';
+        return metaSource;
     } catch {
         return '';
     }
