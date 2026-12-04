@@ -1,6 +1,6 @@
 import React from "react";
 import {Alert, Spin} from "antd";
-import {LoadingOutlined} from "@ant-design/icons";
+import LoadingOutlined from '@ant-design/icons/LoadingOutlined';
 import {getToken} from "../../config";
 import './index.less'
 

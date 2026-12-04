@@ -7,7 +7,8 @@ import {
     Tag,
     Tooltip
 } from 'antd'
-import {PlusOutlined, SearchOutlined} from "@ant-design/icons";
+import PlusOutlined from '@ant-design/icons/PlusOutlined';
+import SearchOutlined from '@ant-design/icons/SearchOutlined';
 import {
     CronEditor,
     CronUtils,

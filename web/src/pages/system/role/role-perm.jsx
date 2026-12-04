@@ -1,6 +1,6 @@
 import React from "react";
 import {Button, Card, Checkbox, Table, Typography} from "antd";
-import {SaveOutlined} from "@ant-design/icons";
+import SaveOutlined from '@ant-design/icons/SaveOutlined';
 import {getMessageApi, HttpClient, Page} from "../../../framework";
 
 export const pageMeta = {

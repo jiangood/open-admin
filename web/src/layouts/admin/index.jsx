@@ -1,6 +1,7 @@
 import React from 'react';
 import {ConfigProvider, Drawer, Layout, Menu, Skeleton, Watermark} from 'antd';
-import {CloseOutlined, MenuOutlined} from '@ant-design/icons';
+import CloseOutlined from '@ant-design/icons/CloseOutlined';
+import MenuOutlined from '@ant-design/icons/MenuOutlined';
 
 import "./index.less"
 import {HttpClient, NamedIcon, PageUtils, GlobalData, TreeUtils, history, Link, ARTICLE_HEADER_LEFT, OrgSwitcher, getSiderThemeConfig, getLayoutMode, getMenuMode, EventBus} from "../../framework";

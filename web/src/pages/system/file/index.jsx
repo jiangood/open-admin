@@ -1,6 +1,9 @@
 import React from 'react'
 import {Button, Card, Empty, Form, Input, Modal, Space, Splitter, Tree, Typography} from 'antd'
-import {CloudUploadOutlined, FolderOpenOutlined, FolderOutlined, ReloadOutlined} from "@ant-design/icons";
+import CloudUploadOutlined from '@ant-design/icons/CloudUploadOutlined';
+import FolderOpenOutlined from '@ant-design/icons/FolderOpenOutlined';
+import FolderOutlined from '@ant-design/icons/FolderOutlined';
+import ReloadOutlined from '@ant-design/icons/ReloadOutlined';
 
 import {PermActions, DictUtils, FieldDateRange, FieldDictSelect, FieldUploadFile, getMessageApi, HttpClient, Page, ProTable, UrlUtils, ViewImage} from "../../../framework";
 

@@ -1,6 +1,8 @@
 import React from "react";
 import {Button, Divider, Modal, Radio, Select, Space, Upload} from "antd";
-import {DeleteOutlined, EyeOutlined, PlusOutlined} from "@ant-design/icons";
+import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
+import EyeOutlined from '@ant-design/icons/EyeOutlined';
+import PlusOutlined from '@ant-design/icons/PlusOutlined';
 import Compressor from "compressorjs";
 import Cropper from "cropperjs";
 import "cropperjs/dist/cropper.css";

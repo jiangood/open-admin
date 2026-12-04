@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Drawer, Segmented } from 'antd';
-import { CheckOutlined } from '@ant-design/icons';
+import CheckOutlined from '@ant-design/icons/CheckOutlined';
 import {
     THEME_PRESETS,
     DEFAULT_COLORS,

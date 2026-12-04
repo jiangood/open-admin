@@ -1,7 +1,7 @@
 import React from 'react';
 import {Button, Empty, Form, Input, Modal, Splitter, Table} from 'antd';
 import type {FormInstance, TableColumnsType} from 'antd';
-import {CloseOutlined} from '@ant-design/icons';
+import CloseOutlined from '@ant-design/icons/CloseOutlined';
 import {OrgTree} from './OrgTree';
 import {formatUserLabel, type PickerUser} from './pickerUser';
 import {HttpClient} from '../utils';

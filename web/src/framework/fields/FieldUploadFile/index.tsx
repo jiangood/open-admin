@@ -1,7 +1,7 @@
 import React from "react";
 import {Modal, Upload} from "antd";
 import type {UploadChangeParam, UploadFile, UploadProps} from "antd";
-import { UploadOutlined } from "@ant-design/icons";
+import UploadOutlined from '@ant-design/icons/UploadOutlined';
 import {ViewFile} from "../../views";
 import {getMessageApi, ObjectUtils, UrlUtils} from "../../utils";
 import {DirectUploader} from "./DirectUploader";

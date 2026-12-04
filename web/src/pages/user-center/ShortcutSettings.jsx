@@ -1,6 +1,8 @@
 import React from "react";
 import {Button, Empty, Spin, Tree} from "antd";
-import {DeleteOutlined, HolderOutlined, SaveOutlined} from "@ant-design/icons";
+import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
+import HolderOutlined from '@ant-design/icons/HolderOutlined';
+import SaveOutlined from '@ant-design/icons/SaveOutlined';
 import {EventBus, getMessageApi, HttpClient, NamedIcon} from "../../framework";
 import "./ShortcutSettings.less";
 

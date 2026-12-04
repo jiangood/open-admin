@@ -1,6 +1,6 @@
 import {Skeleton, Tree, type TreeDataNode} from 'antd';
 import React from 'react';
-import {SolutionOutlined} from '@ant-design/icons';
+import SolutionOutlined from '@ant-design/icons/SolutionOutlined';
 import {HttpClient} from "../utils";
 
 interface RoleTreeProps {

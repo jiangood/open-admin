@@ -1,6 +1,7 @@
 import {Button, Input, Table} from 'antd'
 import React from 'react'
-import {DeleteOutlined, PlusOutlined} from "@ant-design/icons";
+import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
+import PlusOutlined from '@ant-design/icons/PlusOutlined';
 import type {FieldProps} from '../types';
 import './styles.less'
 

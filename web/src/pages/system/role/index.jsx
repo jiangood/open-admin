@@ -1,4 +1,5 @@
-import {PlusOutlined, SearchOutlined} from '@ant-design/icons'
+import PlusOutlined from '@ant-design/icons/PlusOutlined';
+import SearchOutlined from '@ant-design/icons/SearchOutlined';
 import {Form, Input, InputNumber} from 'antd'
 import React from 'react'
 import {FieldBoolean, FormModal, getMessageApi, HttpClient, Page, PageUtils, PermActions, ProTable, UserPicker, ViewText} from "../../../framework";

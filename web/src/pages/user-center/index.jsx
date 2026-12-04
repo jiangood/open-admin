@@ -15,7 +15,8 @@ import {
     Tag,
     Tooltip,
 } from "antd";
-import {EditOutlined, UserOutlined} from "@ant-design/icons";
+import EditOutlined from '@ant-design/icons/EditOutlined';
+import UserOutlined from '@ant-design/icons/UserOutlined';
 import PermView from "./PermView";
 import AvatarPicker from "./AvatarPicker";
 import {

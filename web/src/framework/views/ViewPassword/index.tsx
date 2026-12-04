@@ -1,6 +1,7 @@
 import React from "react";
 import {Space} from "antd";
-import {EyeInvisibleOutlined, EyeOutlined} from "@ant-design/icons";
+import EyeInvisibleOutlined from '@ant-design/icons/EyeInvisibleOutlined';
+import EyeOutlined from '@ant-design/icons/EyeOutlined';
 
 export class ViewPassword extends React.Component {
     state = {

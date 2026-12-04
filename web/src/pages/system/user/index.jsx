@@ -1,4 +1,4 @@
-import {PlusOutlined} from '@ant-design/icons';
+import PlusOutlined from '@ant-design/icons/PlusOutlined';
 import {Button, Card, Form, Input, Modal, Select, Splitter, Typography} from 'antd';
 import React from 'react';
 import {

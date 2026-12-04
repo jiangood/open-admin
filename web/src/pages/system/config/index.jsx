@@ -17,7 +17,8 @@ import {
     Typography,
     message
 } from 'antd'
-import {QuestionCircleOutlined, UndoOutlined} from '@ant-design/icons'
+import QuestionCircleOutlined from '@ant-design/icons/QuestionCircleOutlined';
+import UndoOutlined from '@ant-design/icons/UndoOutlined';
 import {EventBus, getMessageApi, GlobalData, HttpClient, Page, Perm} from '../../../framework'
 
 /** 下拉值统一转字符串；清空时 antd 给 undefined，按空串处理 */

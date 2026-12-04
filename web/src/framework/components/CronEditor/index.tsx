@@ -1,6 +1,6 @@
 import React from 'react';
 import {Button, Input, InputNumber, Modal, Segmented, Select, Space, TimePicker} from 'antd';
-import {ScheduleOutlined} from '@ant-design/icons';
+import ScheduleOutlined from '@ant-design/icons/ScheduleOutlined';
 import dayjs from 'dayjs';
 import type {Dayjs} from 'dayjs';
 import {CRON_INTERVAL_UNITS, CRON_WEEKDAYS, CronUtils} from '../../utils/CronUtils';

@@ -1,6 +1,6 @@
 import React from 'react'
 import {Button, Card, Col, Descriptions, Empty, Row, Space, Spin, Tabs, Tag, Tooltip} from 'antd'
-import {CaretRightOutlined} from '@ant-design/icons'
+import CaretRightOutlined from '@ant-design/icons/CaretRightOutlined';
 import {CronUtils, getMessageApi, HttpClient, Page, PageUtils, PermUtils, ProTable, TaskLogDrawer} from '../../../framework'
 
 const JOB_STATUS_META = {

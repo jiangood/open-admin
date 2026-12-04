@@ -1,10 +1,8 @@
 import React from "react";
 import {Button, Modal, Progress, Tag} from "antd";
-import {
-  DownloadOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-} from "@ant-design/icons";
+import DownloadOutlined from '@ant-design/icons/DownloadOutlined';
+import CheckCircleOutlined from '@ant-design/icons/CheckCircleOutlined';
+import CloseCircleOutlined from '@ant-design/icons/CloseCircleOutlined';
 import axios from "axios";
 import qs from 'qs';
 import type {AxiosProgressEvent, AxiosRequestConfig, AxiosResponse} from "axios";

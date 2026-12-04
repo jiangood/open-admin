@@ -1,6 +1,9 @@
 import React from 'react';
 import {Alert, Button, Form, Input, Modal, Table, Tag} from 'antd';
-import {LockOutlined, SafetyCertificateOutlined, UserOutlined, WarningOutlined} from '@ant-design/icons';
+import LockOutlined from '@ant-design/icons/LockOutlined';
+import SafetyCertificateOutlined from '@ant-design/icons/SafetyCertificateOutlined';
+import UserOutlined from '@ant-design/icons/UserOutlined';
+import WarningOutlined from '@ant-design/icons/WarningOutlined';
 import {EventBus, HttpClient, GlobalData, AuthErrorCode, getMessageApi, history} from "../framework";
 
 import "./login.less"

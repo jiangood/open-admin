@@ -1,5 +1,8 @@
 import {Avatar, Dropdown, Modal} from "antd";
-import {BgColorsOutlined, MoonOutlined, SunOutlined, UserOutlined} from "@ant-design/icons";
+import BgColorsOutlined from '@ant-design/icons/BgColorsOutlined';
+import MoonOutlined from '@ant-design/icons/MoonOutlined';
+import SunOutlined from '@ant-design/icons/SunOutlined';
+import UserOutlined from '@ant-design/icons/UserOutlined';
 import React from "react";
 import {HttpClient, PageUtils, GlobalData, history, EventBus, LOGIN_PATH, ThemeSettings, AvatarUtils, ARTICLE_HEADER_AVATAR_DROPDOWN, ARTICLE_HEADER_RIGHT, getThemeMode, toggleThemeMode} from "../../framework";
 

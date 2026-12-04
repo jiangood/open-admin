@@ -1,6 +1,7 @@
 import React from 'react'
 import { Button, Drawer } from 'antd'
-import { FullscreenExitOutlined, FullscreenOutlined } from '@ant-design/icons'
+import FullscreenExitOutlined from '@ant-design/icons/FullscreenExitOutlined';
+import FullscreenOutlined from '@ant-design/icons/FullscreenOutlined';
 import { TaskLogViewer, TaskLogTransport } from '../TaskLogViewer'
 import { FillSpace } from '../FillSpace'
 import { UrlUtils } from '../../utils'

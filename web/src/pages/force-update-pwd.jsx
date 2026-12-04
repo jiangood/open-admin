@@ -1,6 +1,7 @@
 import React from "react";
 import {Button, Form, Input} from "antd";
-import {LockOutlined, SafetyCertificateOutlined} from '@ant-design/icons';
+import LockOutlined from '@ant-design/icons/LockOutlined';
+import SafetyCertificateOutlined from '@ant-design/icons/SafetyCertificateOutlined';
 import {getMessageApi, GlobalData, HttpClient, history, LOGIN_PATH} from "../framework";
 
 import "./force-update-pwd.less";

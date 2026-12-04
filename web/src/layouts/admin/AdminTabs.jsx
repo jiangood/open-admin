@@ -1,5 +1,6 @@
 import React from 'react';
-import {CloseOutlined, DownOutlined} from '@ant-design/icons';
+import CloseOutlined from '@ant-design/icons/CloseOutlined';
+import DownOutlined from '@ant-design/icons/DownOutlined';
 import {Dropdown} from 'antd';
 import {ContextMenu} from '../../framework';
 import './AdminTabs.less';

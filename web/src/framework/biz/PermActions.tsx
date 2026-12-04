@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Dropdown, Popconfirm, Space } from 'antd';
-import { EllipsisOutlined } from '@ant-design/icons';
+import EllipsisOutlined from '@ant-design/icons/EllipsisOutlined';
 import { PermUtils } from '../utils';
 import { getModalApi } from '../utils/ModalApi';
 

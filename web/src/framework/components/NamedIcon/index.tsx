@@ -1,4 +1,4 @@
-import {WarningOutlined} from '@ant-design/icons';
+import WarningOutlined from '@ant-design/icons/WarningOutlined';
 import React, {useEffect, useState} from 'react';
 
 type IconComponent = React.ComponentType<React.ComponentProps<typeof WarningOutlined>>;
