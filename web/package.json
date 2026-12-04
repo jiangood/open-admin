@@ -55,7 +55,7 @@
     "lint": "eslint src --max-warnings=0",
     "lint:fix": "eslint src --fix"
   },
-  "version": "3.4.2-SNAPSHOT.20261204055155",
+  "version": "3.4.2-SNAPSHOT.20261204065102",
   "overrides": {
     "zod-validation-error": "^4.0.2"
   },
