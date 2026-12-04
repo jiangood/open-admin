@@ -8,7 +8,7 @@ import {HttpClient, NamedIcon, PageUtils, GlobalData, TreeUtils, history, Link, 
 import { HeaderRight } from "./HeaderRight";
 import { TabLayout } from "./TabLayout";
 import { SinglePageLayout } from "./SinglePageLayout";
-import { classifyMenus, findActiveTopMenu, findAncestorKeys, containsMenuKey, expandForMenu } from "./menuUtils";
+import { classifyMenus, findActiveTopMenu, findAncestorKeys, containsMenuKey, expandForMenu, stripTopLevelIcons } from "./menuUtils";
 const {Header, Sider, Content} = Layout;
 export default class AdminLayout extends React.Component {
 
@@ -361,7 +361,7 @@ return <Layout className='main-layout'>
                     <Menu
                         mode="horizontal"
                         className="top-full-menu"
-                        items={menuTree}
+                        items={stripTopLevelIcons(menuTree)}
                         selectedKeys={currentMenuKey ? [currentMenuKey] : []}
                         onClick={this.onLeftMenuClick}
                     />

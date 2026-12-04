@@ -47,6 +47,11 @@ export function classifyMenus(menuTree) {
     return topMenus;
 }
 
+/** 全顶部模式：一级菜单只保留文字，图标仅在下拉子菜单中使用 */
+export function stripTopLevelIcons(nodes) {
+    return (nodes || []).map(({icon, ...node}) => node);
+}
+
 /**
  * 从菜单定义查找其所属的一级菜单。
  *
