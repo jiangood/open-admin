@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useCallback} from 'react';
 import {Result, Spin} from 'antd';
 import {matchRoute} from './matcher';
 import {UrlUtils} from '../utils/UrlUtils';
@@ -9,48 +9,39 @@ interface PageFrameProps {
     show?: boolean;
 }
 
-export class PageFrame extends React.Component<PageFrameProps> {
-    componentRef = React.createRef<{onShow?: () => void}>();
+interface PageInstance {
+    onShow?: () => void;
+}
 
-    componentDidMount() {
-        this.callOnShowIfActive();
-    }
+export function PageFrame({url, show}: PageFrameProps) {
+    const qIndex = url.indexOf('?');
+    const pathname = qIndex === -1 ? url : url.substring(0, qIndex);
+    const search = qIndex === -1 ? '' : url.substring(qIndex);
 
-    componentDidUpdate(prevProps: PageFrameProps) {
-        if (!prevProps.show && this.props.show) {
-            this.callOnShowIfActive();
+    const matched = matchRoute(pathname);
+
+    // 页面通过 React.lazy 异步挂载，ref 会晚于 PageFrame 自身挂载。
+    // 依赖 show 使 ref 在 Tab 激活时重新挂载，从而在实例挂载和切回 Tab 时调用 onShow()。
+    const setComponentRef = useCallback((instance: PageInstance | null) => {
+        if (instance && show) {
+            instance.onShow?.();
         }
+    }, [show]);
+
+    let content;
+    if (matched) {
+        const {component: Comp, params} = matched;
+        const location = {pathname, search, query: UrlUtils.getParams(url)};
+        content = <Comp ref={setComponentRef} params={params} location={location}/>;
+    } else {
+        content = <Result status={404} title='页面不存在！' subTitle={<div>路由地址：{pathname}</div>}/>;
     }
 
-    callOnShowIfActive() {
-        if (this.props.show && this.componentRef.current?.onShow) {
-            this.componentRef.current.onShow();
-        }
-    }
-
-    render() {
-        const {url} = this.props;
-        const qIndex = url.indexOf('?');
-        const pathname = qIndex === -1 ? url : url.substring(0, qIndex);
-        const search = qIndex === -1 ? '' : url.substring(qIndex);
-
-        const matched = matchRoute(pathname);
-
-        let content;
-        if (matched) {
-            const {component: Comp, params} = matched;
-            const location = {pathname, search, query: UrlUtils.getParams(url)};
-            content = <Comp ref={this.componentRef} params={params} location={location}/>;
-        } else {
-            content = <Result status={404} title='页面不存在！' subTitle={<div>路由地址：{pathname}</div>}/>;
-        }
-
-        return (
-            <ErrorBoundary>
-                <React.Suspense fallback={<div style={{padding: 48, textAlign: 'center'}}><Spin/></div>}>
-                    {content}
-                </React.Suspense>
-            </ErrorBoundary>
-        );
-    }
+    return (
+        <ErrorBoundary>
+            <React.Suspense fallback={<div style={{padding: 48, textAlign: 'center'}}><Spin/></div>}>
+                {content}
+            </React.Suspense>
+        </ErrorBoundary>
+    );
 }
