@@ -20,7 +20,7 @@ export function applyServerUiDefaults(config?: Record<string, unknown> | null) {
     }
 
     const menuMode = config[UI_MENU_MODE_KEY];
-    if (menuMode === 'side' || menuMode === 'top') {
+    if (menuMode === 'side' || menuMode === 'top' || menuMode === 'top_side') {
         setDefaultMenuMode(menuMode);
     }
 }

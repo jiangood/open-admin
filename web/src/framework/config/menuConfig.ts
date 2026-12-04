@@ -1,12 +1,12 @@
 import { EventBus } from '../utils/EventBus';
 
-export type MenuMode = 'side' | 'top';
+export type MenuMode = 'side' | 'top' | 'top_side';
 
 const MENU_MODE_KEY = 'oa-menu-mode';
 
-export const DEFAULT_MENU_MODE: MenuMode = 'top';
+export const DEFAULT_MENU_MODE: MenuMode = 'top_side';
 
-const MENU_MODES: MenuMode[] = ['side', 'top'];
+const MENU_MODES: MenuMode[] = ['side', 'top', 'top_side'];
 
 function readStoredMenuMode(): MenuMode | null {
     if (typeof window === 'undefined') return null;

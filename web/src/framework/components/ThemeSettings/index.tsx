@@ -83,12 +83,13 @@ export function ThemeSettings({ open, onClose }: ThemeSettingsProps) {
                 value={menuMode}
                 onChange={value => setMenuMode(value as MenuMode)}
                 options={[
-                    { label: '顶部菜单', value: 'top' },
-                    { label: '侧边菜单', value: 'side' },
+                    { label: '全顶部', value: 'top' },
+                    { label: '顶部+侧边', value: 'top_side' },
+                    { label: '全侧边', value: 'side' },
                 ]}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: 'var(--oa-color-text-secondary, rgba(0, 0, 0, 0.45))' }}>
-                顶部菜单会将一级目录显示在顶栏，根级无目录菜单归入「业务模块」；移动端固定使用抽屉导航，此设置影响桌面端。
+                全顶部将完整菜单都放在顶栏，通过悬浮下拉展开；顶部+侧边只在顶栏显示一级菜单，子菜单在左侧；移动端固定使用抽屉导航，此设置影响桌面端。
             </div>
 
             <SectionTitle>主题色</SectionTitle>

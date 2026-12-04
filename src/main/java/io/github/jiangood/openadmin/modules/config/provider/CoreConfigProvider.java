@@ -12,8 +12,9 @@ import java.util.List;
 @Component
 public class CoreConfigProvider implements ConfigProvider {
     private static final List<Option> MENU_MODE_OPTIONS = List.of(
-            new Option("top", "顶部菜单"),
-            new Option("side", "侧边菜单")
+            new Option("top", "全顶部菜单"),
+            new Option("top_side", "顶部+侧边菜单"),
+            new Option("side", "全侧边菜单")
     );
 
     private static final List<Option> THEME_PRESET_OPTIONS = List.of(
@@ -59,9 +60,9 @@ public class CoreConfigProvider implements ConfigProvider {
                                 .asPublic()
                                 .hint("开启后保留已打开的页签；关闭则为单页模式；用户可在顶栏自行切换"))
                         .add(Configs.select(CoreConfigKeys.UI_MENU_MODE, "菜单模式", MENU_MODE_OPTIONS)
-                                .defaultValue("top")
+                                .defaultValue("top_side")
                                 .asPublic()
-                                .hint("顶部菜单将一级目录显示在顶栏，根级无目录菜单会归入「业务模块」；移动端固定使用抽屉导航"))
+                                .hint("全顶部菜单将全部层级放在顶栏下拉展开，不显示侧边栏；顶部+侧边菜单只在顶栏显示一级目录，子菜单在左侧；全侧边菜单将完整菜单树放在左侧；移动端固定使用抽屉导航"))
         );
     }
 }

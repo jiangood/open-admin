@@ -38,7 +38,7 @@ export default class AdminLayout extends React.Component {
 
         layoutMode: getLayoutMode(),
 
-        // 菜单模式：side 侧边 / top 顶部；移动端固定使用汉堡抽屉
+        // 菜单模式：top 全顶部 / top_side 顶部+侧边 / side 全侧边；移动端固定使用汉堡抽屉
         menuMode: getMenuMode(),
 
         // 手机端：左侧栏完全收起，改由顶栏汉堡按钮 + 抽屉展示菜单
@@ -168,7 +168,7 @@ export default class AdminLayout extends React.Component {
         const menuDef = pathname !== '' && pathname !== '/' ? pathMenuMap[pathname] : null;
         const currentMenuKey = menuDef ? menuDef.id : null;
 
-        if (menuMode === 'top' && !isMobile) {
+        if (menuMode === 'top_side' && !isMobile) {
             // 能匹配到菜单时切到所属一级菜单；匹配不到（首页/个人中心等）保持当前一级菜单
             const matched = findActiveTopMenu(topMenus, menuDef, menuMap);
             const activeTopMenuKey = matched
@@ -189,6 +189,19 @@ export default class AdminLayout extends React.Component {
                 openKeys: inSide
                     ? expandForMenu(sideMenus, sameTop ? this.state.openKeys : [], currentMenuKey)
                     : [],
+            });
+            return;
+        }
+
+        if (menuMode === 'top' && !isMobile) {
+            // 全顶部模式下顶栏一级菜单就是菜单树的根节点，不做「业务模块」归组
+            const ancestors = currentMenuKey ? findAncestorKeys(menuTree, currentMenuKey) : null;
+            const rootKey = ancestors && ancestors.length > 0 ? ancestors[0] : currentMenuKey;
+            this.setState({
+                currentMenuKey,
+                openKeys: [],
+                activeTopMenuKey: rootKey || this.state.activeTopMenuKey,
+                sideMenus: [],
             });
             return;
         }
@@ -227,7 +240,7 @@ export default class AdminLayout extends React.Component {
         if (!menu || !menu.path) return;
 
         const {menuMode, isMobile, menuTree, sideMenus, topMenus, menuMap, openKeys} = this.state;
-        const useFullTree = menuMode === 'side' || isMobile;
+        const useFullTree = menuMode !== 'top_side' || isMobile;
         const container = useFullTree ? menuTree : sideMenus;
 
         const next = {
@@ -249,11 +262,12 @@ export default class AdminLayout extends React.Component {
         PageUtils.open(menu.path);
     }
 
-    /** 顶部菜单模式下当前激活的一级菜单；侧边/移动端为 null */
+    /** 顶部菜单（top / top_side）下当前激活的一级菜单；全侧边/移动端为 null */
     getActiveTopMenu() {
-        const {menuMode, isMobile, topMenus, activeTopMenuKey} = this.state;
-        if (menuMode !== 'top' || isMobile || !activeTopMenuKey) return null;
-        return (topMenus || []).find(t => t.key === activeTopMenuKey) || null;
+        const {menuMode, isMobile, topMenus, menuTree, activeTopMenuKey} = this.state;
+        if (menuMode === 'side' || isMobile || !activeTopMenuKey) return null;
+        const nodes = menuMode === 'top' ? menuTree : topMenus;
+        return (nodes || []).find(t => t.key === activeTopMenuKey) || null;
     }
 
     render() {
@@ -273,7 +287,7 @@ export default class AdminLayout extends React.Component {
 
 return <Layout className='main-layout'>
              {/* 手机端不渲染左侧栏，改由顶栏汉堡按钮 + 抽屉展示菜单；桌面端保留原侧栏折叠行为 */}
-             {!this.state.isMobile && (
+             {!this.state.isMobile && this.state.menuMode !== 'top' && (
                  <ConfigProvider theme={getSiderThemeConfig()}>
                  <Sider id='left-sider'
                         width={180}
@@ -303,6 +317,13 @@ return <Layout className='main-layout'>
                             onClick={this.openMobileMenu}>
                         <MenuOutlined/>
                     </button>
+                    {this.state.menuMode === 'top' && !this.state.isMobile && (
+                        <div className='header-brand'>
+                            <img src="./logo.png" alt={siteInfo.title || '首页'}
+                                 onClick={() => history.push('/')}/>
+                            <span>{siderTitle}</span>
+                        </div>
+                    )}
                     {this.renderTopMenu()}
                     {this.state.headerLeftArticles.map(a => (
                         <button key={a.code} type="button" className='item'
@@ -327,11 +348,28 @@ return <Layout className='main-layout'>
     }
 
 
-    /** 顶部菜单模式：顶栏一级菜单。移动端固定抽屉导航，不渲染横向菜单 */
+    /** 顶部菜单：top 渲染完整菜单树，top_side 只渲染一级菜单。移动端固定抽屉导航，不渲染横向菜单 */
     renderTopMenu = () => {
-        const {menuMode, menuLoading, topMenus, activeTopMenuKey, isMobile} = this.state;
-        if (isMobile || menuMode !== 'top' || menuLoading) return null;
-        if (!topMenus || topMenus.length === 0) return null;
+        const {menuMode, menuLoading, topMenus, activeTopMenuKey, isMobile, menuTree, currentMenuKey} = this.state;
+        if (isMobile || menuLoading) return null;
+
+        // 全顶部模式：完整菜单树放在顶栏，子菜单通过悬浮下拉展开
+        if (menuMode === 'top') {
+            if (!menuTree || menuTree.length === 0) return null;
+            return (
+                <div className="top-full-menu-wrap">
+                    <Menu
+                        mode="horizontal"
+                        className="top-full-menu"
+                        items={menuTree}
+                        selectedKeys={currentMenuKey ? [currentMenuKey] : []}
+                        onClick={this.onLeftMenuClick}
+                    />
+                </div>
+            );
+        }
+
+        if (menuMode !== 'top_side' || !topMenus || topMenus.length === 0) return null;
 
         return (
             <nav className="top-nav">
@@ -354,7 +392,7 @@ return <Layout className='main-layout'>
     activateMenuForShortcut(shortcut) {
         const {menuMode, isMobile, menuTree, menuMap, topMenus, openKeys} = this.state;
 
-        if (menuMode === 'top' && !isMobile) {
+        if (menuMode === 'top_side' && !isMobile) {
             const matched = findActiveTopMenu(topMenus, menuMap[shortcut.id], menuMap);
             const activeTopMenuKey = matched ? matched.key : this.state.activeTopMenuKey;
             const topMenu = (topMenus || []).find(t => t.key === activeTopMenuKey);
@@ -415,7 +453,7 @@ return <Layout className='main-layout'>
 
         const {menuMode, isMobile, menuTree, sideMenus} = this.state;
         // 顶部菜单模式桌面端只渲染当前一级菜单的子菜单；侧边模式与移动端抽屉渲染完整树
-        const items = (inDrawer || isMobile || menuMode === 'side') ? menuTree : sideMenus;
+        const items = (inDrawer || isMobile || menuMode !== 'top_side') ? menuTree : sideMenus;
 
         return <Menu items={items}
                      theme={inDrawer ? 'light' : 'dark'}

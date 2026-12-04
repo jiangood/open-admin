@@ -53,7 +53,7 @@ class SiteConfigIntegrationTest {
         Map<String, Object> configBefore = (Map<String, Object>) before.get("config");
         assertEquals("antd", configBefore.get("sys.ui.theme-preset"));
         assertEquals(true, configBefore.get("sys.ui.tabs-enabled"));
-        assertEquals("top", configBefore.get("sys.ui.menu-mode"));
+        assertEquals("top_side", configBefore.get("sys.ui.menu-mode"));
 
         sysConfigService.update(Map.of(
                 "sys.ui.theme-preset", "cyan",
@@ -71,6 +71,6 @@ class SiteConfigIntegrationTest {
         Map<String, Object> configReset = (Map<String, Object>) reset.get("config");
         assertEquals("antd", configReset.get("sys.ui.theme-preset"));
         assertEquals(true, configReset.get("sys.ui.tabs-enabled"));
-        assertEquals("top", configReset.get("sys.ui.menu-mode"));
+        assertEquals("top_side", configReset.get("sys.ui.menu-mode"));
     }
 }

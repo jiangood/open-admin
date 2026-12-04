@@ -77,6 +77,50 @@
       }
     }
 
+    /* 全顶部模式：无侧栏时在顶栏展示 logo 与系统名 */
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      padding-right: 12px;
+
+      img {
+        height: 28px;
+        cursor: pointer;
+      }
+
+      span {
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--oa-color-text, rgba(0, 0, 0, 0.88));
+      }
+    }
+
+    /* 全顶部模式：完整菜单树放在顶栏，超出部分由 antd 自动收进「更多」 */
+    .top-full-menu-wrap {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      align-items: center;
+
+      .top-full-menu {
+        flex: 1;
+        min-width: 0;
+        background: transparent;
+        border-bottom: none;
+        line-height: 47px;
+
+        &.ant-menu-horizontal > .ant-menu-item,
+        &.ant-menu-horizontal > .ant-menu-submenu {
+          height: 47px;
+          line-height: 47px;
+          padding-inline: 12px;
+        }
+      }
+    }
+
     /* headerExtra 容器：给业务稳定的样式钩子，内部溢出省略才能生效 */
     .header-extra {
       display: flex;
