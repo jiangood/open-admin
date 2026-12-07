@@ -5,6 +5,11 @@
   /* 页面底色统一走变量：暗色由 darkColorBgLayout / antd 算法决定，业务可覆盖 */
   background: var(--oa-color-bg-layout, #f5f5f5);
 
+  /* 页面内边距走类而不是内联样式，便于按断点收敛与业务覆盖 */
+  &.oa-page--padded {
+    padding: var(--oa-page-padding, 16px);
+  }
+
   .oa-page-header {
     margin-bottom: 16px;
 
@@ -20,5 +25,12 @@
       align-items: center;
       gap: 8px;
     }
+  }
+}
+
+/* 手机端：页面级左右留白归零，卡片/表格贴边；上下保留少量空间避免贴住页签与滚动底部 */
+@media (max-width: 768px) {
+  .oa-page.oa-page--padded {
+    padding: var(--oa-page-padding-mobile, 8px 0 12px);
   }
 }

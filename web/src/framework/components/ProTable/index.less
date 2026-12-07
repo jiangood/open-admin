@@ -141,5 +141,15 @@
             }
         }
     }
+
+    /* 手机端配合页面 0 边距：表格卡片贴边，去掉左右边框与圆角，避免屏幕边缘出现圆角缺口 */
+    @media (max-width: 768px) {
+        .filter-bar,
+        .pro-table-wrapper {
+            border-radius: 0;
+            border-left: none;
+            border-right: none;
+        }
+    }
 }
 

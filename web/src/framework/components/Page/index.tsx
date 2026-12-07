@@ -25,16 +25,14 @@ export class Page extends React.Component<PageProps> {
     render() {
         const { padding = true, debug = false, actions, children } = this.props;
         const style: React.CSSProperties = {};
+        const className = padding ? 'oa-page oa-page--padded' : 'oa-page';
 
-        if (padding) {
-            style.padding = 16;
-        }
         // 页面底色由 .oa-page 统一使用 --oa-color-bg-layout，避免内联值脱离变量体系
         if (debug) {
             style.backgroundColor = 'rgba(255, 0, 0, 0.08)';
         }
 
-        return <div className={'oa-page'} style={style}>
+        return <div className={className} style={style}>
             {actions != null && (
                 <div className="oa-page-header">
                     <div className="oa-page-header-top">
