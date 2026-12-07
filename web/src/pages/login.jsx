@@ -1,5 +1,5 @@
 import React from 'react';
-import {Alert, Button, Form, Input, Modal, Table, Tag} from 'antd';
+import {Alert, Button, Checkbox, Form, Input, Modal, Table, Tag} from 'antd';
 import LockOutlined from '@ant-design/icons/LockOutlined';
 import SafetyCertificateOutlined from '@ant-design/icons/SafetyCertificateOutlined';
 import UserOutlined from '@ant-design/icons/UserOutlined';
@@ -23,7 +23,8 @@ function getRedirect(query) {
 }
 
 function postLogin(values, query, success, error) {
-    HttpClient.post('/admin/auth/login', values, null, {autoShowErrorMessage: false}).then(rs => {
+    const {rememberMe, ...credentials} = values
+    HttpClient.post('/admin/auth/login', credentials, {rememberMe: !!rememberMe}, {autoShowErrorMessage: false}).then(rs => {
         EventBus.emit('loginSuccess')
         history.push(getRedirect(query))
         success?.(rs)
@@ -333,11 +334,13 @@ export default class LoginPage extends React.Component {
     }
 
     getForm = () => {
+        const {siteInfo = {}} = this.state
+        const rememberMeDays = Number(siteInfo.rememberMeDays)
         const form = (
             <Form
                 name="normal_login"
                 className="login-form"
-                initialValues={{remember: true}}
+                initialValues={{rememberMe: false}}
                 onFinish={this.submit}
                 requiredMark={false}
                 colon={false}
@@ -349,6 +352,14 @@ export default class LoginPage extends React.Component {
                     <Input.Password autoComplete="current-password" prefix={<LockOutlined/>} placeholder="密码"
                            size='large'
                     />
+                </Form.Item>
+
+                <Form.Item name="rememberMe" valuePropName="checked">
+                    <Checkbox>
+                        记住我
+                        {rememberMeDays > 0 &&
+                            <span className="login-remember-hint">{rememberMeDays} 天内免登录</span>}
+                    </Checkbox>
                 </Form.Item>
 
                 <Form.Item className="login-submit">

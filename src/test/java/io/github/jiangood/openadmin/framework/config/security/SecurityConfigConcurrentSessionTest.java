@@ -13,6 +13,7 @@ import org.springframework.security.core.session.SessionInformation;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
 import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.session.ConcurrentSessionFilter;
@@ -82,6 +83,13 @@ class SecurityConfigConcurrentSessionTest {
         boolean present = ((DefaultSecurityFilterChain) securityFilterChain).getFilters().stream()
                 .anyMatch(SessionRestoreFilter.class::isInstance);
         assertTrue(present, "过滤链中未注册 SessionRestoreFilter，应用重启后在线用户与并发会话控制无法恢复");
+    }
+
+    @Test
+    void filterChainShouldContainRememberMeFilter() {
+        boolean present = ((DefaultSecurityFilterChain) securityFilterChain).getFilters().stream()
+                .anyMatch(RememberMeAuthenticationFilter.class::isInstance);
+        assertTrue(present, "过滤链中未注册 RememberMeAuthenticationFilter");
     }
 
     @Test

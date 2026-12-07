@@ -2,6 +2,7 @@ package io.github.jiangood.openadmin.framework.config;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import io.github.jiangood.openadmin.util.RequestTool;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -34,6 +35,8 @@ public class SystemProperties {
     private List<String> loginExcludePathPatterns;
     private String dataDir = "/data";
     private int sessionIdleTime = 180;
+    @Min(1)
+    private int rememberMeDays = 7;
     private int loginLockMinutes = 5;
     private int loginLockMaxAttempts = 10;
     private boolean jobEnable = true;

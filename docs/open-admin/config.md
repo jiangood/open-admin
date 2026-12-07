@@ -14,6 +14,7 @@
 | `sys.file.s3.*` | S3 对象存储配置 | — |
 | `sys.data-dir` | 数据根目录（**不带结尾斜杠**）：会话落盘、日志、上传文件均在其下派生；换挂载点只改这一项 | /data |
 | `sys.session-idle-time` | Session 超时（分钟），通过 `server.servlet.session.timeout` 生效 | 180 |
+| `sys.remember-me-days` | 「记住我」令牌有效期（天），只影响新签发的令牌 | 7 |
 | `sys.login-lock-minutes` | 登录锁定时长（分钟） | 5 |
 | `sys.login-lock-max-attempts` | 登录异常最大次数，超过则锁定 | 10 |
 | `sys.maximum-sessions` | 最大并发会话数（同一账号同时在线数），超出时按 `sys.max-sessions-prevents-login` 处理 | 5 |
@@ -21,6 +22,7 @@
 | `server.servlet.session.persistent` | 优雅停机时把登录会话落盘，重启后恢复（重启免登录） | true |
 | `server.servlet.session.store-dir` | 会话落盘目录，由 `sys.data-dir` 派生，需可写并位于持久卷 | ${sys.data-dir}/session |
 | `server.servlet.session.timeout` | 会话空闲超时，默认引用 `sys.session-idle-time` | 180m |
+| `server.servlet.session.cookie.same-site` | 会话 cookie 的 SameSite 策略；「记住我」cookie 固定为 Lax | lax |
 | `server.servlet.session.cookie.name` | 会话 cookie 名；同一域名/IP 下部署多套应用时必须各不相同 | JSESSIONID |
 | `server.compression.enabled` | 响应 gzip 压缩（静态资源与 JSON 等）；前置代理已压缩时可关闭 | true |
 | `logging.file.path` | 文件日志目录，由 `sys.data-dir` 派生 | ${sys.data-dir}/logs |
@@ -31,9 +33,11 @@
 | `sys.job-log-retain-days` | 定时任务执行记录保留天数；任务执行后惰性清理（同一天最多一次，异步执行），`<=0` 表示不清理 | 30 |
 | `sys.job-log-size-warn-mb` | 定时任务日志文件总占用告警阈值（MB），仅用于管理页红色提示，不自动清理；`<=0` 关闭告警 | 1024 |
 
+> **「记住我」密钥自动生成**：签名密钥保存在 `${sys.data-dir}/config/generated.properties`（首次启动自动创建，权限 600），无需配置环境变量。删除文件中的 `sys.remember-me-key` 并重启即可轮换密钥，所有旧令牌立即失效。登录页的「记住我」提示文案由 `sys.remember-me-days` 经 `public/site-info` 下发，改配置后刷新页面即生效。
+
 > 框架的 `.opencode/skills/` 与 `docs/open-admin/` 由 `oa-upgrade-docs` skill 按 `docs/framework-sync.json` 清单，从对应 tag 源码归档同步到业务项目根目录（无需配置）。同步范围与规则以清单为准。
 
-> **数据目录只配一个开关**：会话落盘（`${sys.data-dir}/session`）、日志（`${sys.data-dir}/logs`）、上传文件（`${sys.data-dir}/upload`）都从 `sys.data-dir` 派生，它是**不带结尾斜杠**的根目录。换挂载点/数据卷时只改 `sys.data-dir` 即可，不要在结尾加 `/`（否则会拼出 `/data//session` 之类的路径）。需要单独指定某项时，在业务项目里覆盖对应的派生项（如 `server.servlet.session.store-dir`）。
+> **数据目录只配一个开关**：会话落盘（`${sys.data-dir}/session`）、日志（`${sys.data-dir}/logs`）、上传文件（`${sys.data-dir}/upload`）、自动生成值（`${sys.data-dir}/config/generated.properties`）都从 `sys.data-dir` 派生，它是**不带结尾斜杠**的根目录。换挂载点/数据卷时只改 `sys.data-dir` 即可，不要在结尾加 `/`（否则会拼出 `/data//session` 之类的路径）。需要单独指定某项时，在业务项目里覆盖对应的派生项（如 `server.servlet.session.store-dir`）。
 
 > **静态资源缓存与压缩**：框架默认开启 gzip 响应压缩；`/assets/**` 下是带内容哈希的构建产物，响应头为 `Cache-Control: public, max-age=31536000, immutable`，版本更新后文件名变化自然失效；根目录的品牌图/背景图（`logo.png`、`login_bg.jpg` 等）缓存 7 天；`index.html` 等未哈希页面仍走协商缓存（`Last-Modified`）。
 

@@ -3,12 +3,14 @@ package io.github.jiangood.openadmin.framework.config.security;
 import cn.hutool.core.collection.CollUtil;
 import io.github.jiangood.openadmin.framework.auth.AuthErrorCode;
 import io.github.jiangood.openadmin.framework.auth.online.OnlineUserRegistry;
+import io.github.jiangood.openadmin.framework.config.GeneratedValueStore;
 import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import io.github.jiangood.openadmin.util.ArrayTool;
 import io.github.jiangood.openadmin.util.ResponseTool;
 import io.github.jiangood.openadmin.util.dto.AjaxResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.web.server.servlet.CookieSameSiteSupplier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -33,6 +35,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.List;
 
 @Slf4j
@@ -41,6 +45,8 @@ import java.util.List;
 @EnableWebSecurity
 @EnableMethodSecurity  // 必须启用这个注解
 public class SecurityConfig {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private final SystemProperties systemProperties;
     private final Environment environment;
 
@@ -53,7 +59,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    PermissionRefreshFilter permissionRefreshFilter,
                                                    SessionRegistry sessionRegistry,
-                                                   OnlineUserRegistry onlineUserRegistry) throws Exception {
+                                                   OnlineUserRegistry onlineUserRegistry,
+                                                   GeneratedValueStore generatedValueStore) throws Exception {
         http.securityMatcher("/admin/**", "/file/**", "/ureport/**")
                 .headers(cfg -> cfg
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
@@ -98,6 +105,16 @@ public class SecurityConfig {
                     });
                 });
 
+        String rememberMeKey = generatedValueStore.getOrCreate(
+                "sys.remember-me-key",
+                SecurityConfig::generateRememberMeKey);
+        http.rememberMe(cfg -> cfg
+                .key(rememberMeKey)
+                .tokenValiditySeconds(systemProperties.getRememberMeDays() * 24 * 60 * 60)
+                .rememberMeParameter("rememberMe")
+                .rememberMeCookieName(rememberMeCookieName()));
+        log.info("已启用记住我，有效期 {} 天", systemProperties.getRememberMeDays());
+
         http.addFilterAfter(permissionRefreshFilter, UsernamePasswordAuthenticationFilter.class);
 
         // 应用重启后 Tomcat 会恢复 HttpSession，但内存态的会话注册表为空，这里按需补登记
@@ -133,6 +150,21 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public CookieSameSiteSupplier rememberMeCookieSameSiteSupplier() {
+        return CookieSameSiteSupplier.ofLax().whenHasName(rememberMeCookieName());
+    }
+
+    private String rememberMeCookieName() {
+        return environment.getProperty("server.servlet.session.cookie.name", "JSESSIONID") + "-REMEMBER";
+    }
+
+    private static String generateRememberMeKey() {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     @Bean

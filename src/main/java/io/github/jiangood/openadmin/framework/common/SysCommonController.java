@@ -51,6 +51,7 @@ public class SysCommonController {
         Dict data = new Dict();
         data.put("copyright", systemProperties.getCopyright());
         data.put("loginBoxBottomTip", sysConfigService.getString(CoreConfigKeys.LOGIN_BOX_BOTTOM_TIP));
+        data.put("rememberMeDays", systemProperties.getRememberMeDays());
         data.put("title", sysConfigService.getString(CoreConfigKeys.TITLE));
         data.put("shortTitle", sysConfigService.getString(CoreConfigKeys.SHORT_TITLE));
 

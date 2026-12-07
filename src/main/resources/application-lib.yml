@@ -35,6 +35,9 @@ server:
       # 换挂载点只改 sys.data-dir，未挂载 /data 时可设 persistent: false 关闭落盘。
       persistent: true
       store-dir: "${sys.data-dir}/session"
+      # 会话 cookie 默认 SameSite=Lax，降低 CSRF 风险；跨站嵌入场景可改为 none（需 HTTPS）
+      cookie:
+        same-site: lax
 
 spring:
   autoconfigure:

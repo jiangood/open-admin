@@ -196,6 +196,34 @@
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   }
 
+  /* 「记住我」：深色玻璃面板上显式给浅色文字，否则会继承 antd 的黑色正文 */
+  .ant-checkbox-wrapper {
+    color: var(--login-text-dim);
+    font-size: 14px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    transition: color 0.2s;
+
+    &:hover {
+      color: var(--login-text);
+    }
+  }
+
+  /* 未选中时用玻璃底 + 浅色描边，选中态仍用主题主色 */
+  .ant-checkbox:not(.ant-checkbox-checked) {
+    background-color: var(--login-field-bg);
+    border-color: var(--login-hairline);
+  }
+
+  .ant-checkbox-wrapper:hover .ant-checkbox:not(.ant-checkbox-checked) {
+    border-color: rgba(255, 255, 255, 0.36);
+  }
+
+  .login-remember-hint {
+    margin-left: 6px;
+    font-size: 12px;
+    opacity: 0.72;
+  }
+
   /* 提交按钮：主色渐变 + 悬浮辉光，作为面板唯一强视觉锚点 */
   .login-submit {
     margin-bottom: 0;

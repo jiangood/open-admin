@@ -28,6 +28,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.RememberMeServices;
+import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -108,6 +110,10 @@ public class AuthController {
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
             securityContextRepository.saveContext(SecurityContextHolder.getContext(), request, response);
+            RememberMeServices rememberMeServices = securityHolder.getSharedObject(RememberMeServices.class);
+            if (rememberMeServices != null) {
+                rememberMeServices.loginSuccess(request, response, authentication);
+            }
             loginAttemptService.onSuccess(username);
 
             if (authentication.getPrincipal() instanceof LoginUser loginUser) {
@@ -206,12 +212,18 @@ public class AuthController {
     }
 
     @PostMapping("logout")
-    public AjaxResult logout(HttpServletRequest request) {
+    public AjaxResult logout(HttpServletRequest request, HttpServletResponse response) {
         long startTime = System.currentTimeMillis();
         // 清理 SecurityContext 之前取出操作者，否则日志里没有用户
         LoginUser loginUser = LoginTool.getUser();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         SecurityContextHolder.clearContext();
+
+        RememberMeServices rememberMeServices = securityHolder.getSharedObject(RememberMeServices.class);
+        if (rememberMeServices instanceof LogoutHandler handler) {
+            handler.logout(request, response, authentication);
+        }
 
         HttpSession session = request.getSession(false);
         if (session != null) {
