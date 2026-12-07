@@ -67,6 +67,20 @@ class GeneratedValueStoreTest {
         }
     }
 
+    @Test
+    void shouldKeepValueInMemoryWhenDirectoryNotWritable() throws Exception {
+        Path blocked = tempDir.resolve("blocked");
+        Files.writeString(blocked, "not a directory");
+        SystemProperties properties = new SystemProperties();
+        properties.setDataDir(blocked.toString());
+
+        GeneratedValueStore store = new GeneratedValueStore(properties);
+
+        assertEquals("value-1", store.getOrCreate("sys.remember-me-key", () -> "value-1"));
+        assertEquals("value-1", store.get("sys.remember-me-key"));
+        assertFalse(Files.exists(blocked.resolve("config/generated.properties")));
+    }
+
     private GeneratedValueStore store() {
         SystemProperties properties = new SystemProperties();
         properties.setDataDir(tempDir.toString());

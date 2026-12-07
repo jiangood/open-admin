@@ -47,8 +47,11 @@ public class GeneratedValueStore {
             throw new IllegalStateException("生成配置项失败: " + key);
         }
         values.setProperty(key, value);
-        persist();
-        log.info("已生成配置项 {} 并写入 {}", key, file);
+        if (persist()) {
+            log.info("已生成配置项 {} 并写入 {}", key, file);
+        } else {
+            log.warn("已生成配置项 {}，但无法写入 {}，仅在当前进程内生效", key, file);
+        }
         return value;
     }
 
@@ -87,7 +90,10 @@ public class GeneratedValueStore {
         loaded = true;
     }
 
-    private void persist() {
+    /**
+     * 数据目录可能不可写（例如容器只读挂载），此时保留内存中的值，避免拖垮应用启动。
+     */
+    private boolean persist() {
         Path parent = file.getParent();
         try {
             Files.createDirectories(parent);
@@ -102,8 +108,10 @@ public class GeneratedValueStore {
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
             }
+            return true;
         } catch (IOException | RuntimeException e) {
-            throw new IllegalStateException("写入生成配置文件失败: " + file, e);
+            log.debug("写入生成配置文件失败: {}", file, e);
+            return false;
         }
     }
 
