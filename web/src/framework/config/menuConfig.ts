@@ -14,6 +14,7 @@ function readStoredMenuMode(): MenuMode | null {
         const mode = localStorage.getItem(MENU_MODE_KEY);
         if (mode && MENU_MODES.includes(mode as MenuMode)) return mode as MenuMode;
     } catch {
+        // 隐私模式下 localStorage 不可用，忽略
     }
     return null;
 }
@@ -27,6 +28,7 @@ function removeStoredMenuMode() {
     try {
         localStorage.removeItem(MENU_MODE_KEY);
     } catch {
+        // 忽略
     }
 }
 
@@ -58,6 +60,7 @@ export function setMenuMode(mode: MenuMode) {
         try {
             localStorage.setItem(MENU_MODE_KEY, mode);
         } catch {
+            // 忽略
         }
     }
     EventBus.emit('menuModeChange', mode);

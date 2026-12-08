@@ -78,6 +78,7 @@ export function getBrowserFingerprint(): string {
             return stored;
         }
     } catch {
+        // 隐私模式下 localStorage 不可用，忽略
     }
 
     let fingerprint = '';
@@ -94,6 +95,7 @@ export function getBrowserFingerprint(): string {
     try {
         localStorage.setItem(STORAGE_KEY, fingerprint);
     } catch {
+        // 隐私模式下 localStorage 不可用，忽略
     }
     return fingerprint;
 }

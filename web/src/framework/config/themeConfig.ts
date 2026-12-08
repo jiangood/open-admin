@@ -202,6 +202,7 @@ function readStoredPresetKey(): string | null {
         const key = localStorage.getItem(THEME_PRESET_KEY);
         if (key && THEME_PRESETS.some(p => p.key === key)) return key;
     } catch {
+        // 隐私模式下 localStorage 不可用，忽略
     }
     return null;
 }
@@ -219,6 +220,7 @@ function persistPreset(key: string) {
     try {
         localStorage.setItem(THEME_PRESET_KEY, key);
     } catch {
+        // 忽略
     }
 }
 
@@ -228,6 +230,7 @@ function readStoredDensity(): ThemeDensity {
         const key = localStorage.getItem(THEME_DENSITY_KEY);
         if (key && DENSITY_PRESETS.some(p => p.key === key)) return key as ThemeDensity;
     } catch {
+        // 隐私模式下 localStorage 不可用，忽略
     }
     return DEFAULT_DENSITY_KEY;
 }
@@ -238,6 +241,7 @@ function readStoredRadius(): ThemeRadius {
         const key = localStorage.getItem(THEME_RADIUS_KEY);
         if (key && RADIUS_PRESETS.some(p => p.key === key)) return key as ThemeRadius;
     } catch {
+        // 隐私模式下 localStorage 不可用，忽略
     }
     return DEFAULT_RADIUS_KEY;
 }
@@ -247,6 +251,7 @@ function writeStored(key: string, value: string) {
     try {
         localStorage.setItem(key, value);
     } catch {
+        // 忽略
     }
 }
 
@@ -255,6 +260,7 @@ function removeStored(key: string) {
     try {
         localStorage.removeItem(key);
     } catch {
+        // 忽略
     }
 }
 
@@ -515,6 +521,7 @@ export function setThemeMode(mode: ThemeMode) {
         try {
             localStorage.setItem(THEME_MODE_KEY, mode);
         } catch {
+            // 隐私模式下 localStorage 不可用，忽略
         }
     }
     invalidate();

@@ -14,6 +14,7 @@ function readStoredLayoutMode(): LayoutMode | null {
         const mode = localStorage.getItem(LAYOUT_MODE_KEY);
         if (mode && LAYOUT_MODES.includes(mode as LayoutMode)) return mode as LayoutMode;
     } catch {
+        // 隐私模式下 localStorage 不可用，忽略
     }
     return null;
 }
@@ -27,6 +28,7 @@ function removeStoredLayoutMode() {
     try {
         localStorage.removeItem(LAYOUT_MODE_KEY);
     } catch {
+        // 忽略
     }
 }
 
@@ -64,6 +66,7 @@ export function setLayoutMode(mode: LayoutMode) {
         try {
             localStorage.setItem(LAYOUT_MODE_KEY, mode);
         } catch {
+            // 忽略
         }
     }
     EventBus.emit('layoutChange', mode);

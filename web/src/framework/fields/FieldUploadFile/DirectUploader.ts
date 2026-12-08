@@ -104,6 +104,7 @@ export class DirectUploader {
                     uploadId: info.uploadId,
                 }, null, {autoShowErrorMessage: false});
             } catch (_) {
+                // ignore
             }
             // 若是 S3 侧 PUT 失败，尝试回退代理上传（记录已清理/标记为待删，新代理上传会生成新文件）
             if (e && typeof e === 'object' && (e as any).__directPutFailed) {
@@ -157,6 +158,7 @@ export class DirectUploader {
                 try {
                     xhr.setRequestHeader(k, v);
                 } catch {
+                    // 忽略浏览器禁止设置的头
                 }
             }
             xhr.upload.onprogress = (evt) => {
