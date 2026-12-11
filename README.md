@@ -201,6 +201,14 @@ node scripts/release.mjs --help                   # 全部参数与退出码
 - 排障：失败时会打印恢复命令与日志路径
 - 手工等价命令见 README「开发命令」
 
+**Maven Central 发布额度（组织级，必读）**：自 2026-10-01 起按自然月统计，每个组织每月最多 **7 个正式 release**、**1,167 个文件**、**78 MB**，超限进入 30 天宽限期。快照（`-SNAPSHOT`）不计入额度。
+
+- 正式发版前先登录 [Usage Center](https://central.sonatype.com/publishing/usage) 确认当月用量；失败的发布会留下 tag，实际用量仍以 Usage Center 为准
+- 同一自然月尽量合并改动，避免为小修复连续发版
+- 发布失败不要重复打同一个版本 tag（Central 版本不可变），修好后用下一个版本号
+- 紧急安全修复先联系 `central-support@sonatype.com`，不要直接硬发
+- 官方说明：<https://central.sonatype.org/publish/maven-central-publishing-limits>
+
 ### 非正式版（SNAPSHOT）
 
 用于联调/预发布验证，不创建正式 GitHub Release，也不会更新 npm 的 `latest` 标签。版本与 tag 规则：

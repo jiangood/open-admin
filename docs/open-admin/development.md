@@ -48,20 +48,9 @@
 
 ## 系统参数
 
-运行时可改的参数优先实现 `ConfigProvider`，不要为每个参数单独写 Controller 和页面：
+运行时可改的参数优先实现 `ConfigProvider`，不要为每个参数单独写 Controller 和页面。key 命名、默认值、`.asSecret()` / `.asPublic()` / `.asHidden()` / `deprecatedKeys()` 等声明方式与约束见 [config.md](config.md#系统参数运行时可改)。
 
-- key 以模块前缀开头，全小写、点分隔，段落内可用连字符（如 `cvs.capture.interval`），全局唯一
-- 默认值写在代码里（`.defaultValue(...)`）；需要部署期覆盖时，在 `application.yml` 中使用同名 key，优先级低于数据库覆盖值
-- 敏感值加 `.asSecret()`；配置修改接口不要直接挂 `@Log`，操作日志由框架只记录变更的 key
-- 需要随 `/admin/public/site-info` 下发给未登录页面的展示类参数加 `.asPublic()`，值会放在 `siteInfo.config` 中
-- 代理地址用 `Configs.proxyUrl(...)`（`proxy` 类型）：一个字段包含类型、主机、端口与凭据，接口回显自动把密码替换成 `***`
-- 指纹、初始化标记等内部键加 `.asHidden()`：不出现在配置页，也不能被页面接口修改；业务侧用 `putInternal` / `removeInternal` 读写
-- 已下线的 key 通过 `ConfigProvider.deprecatedKeys()` 声明，启动时自动清理数据库残留行（只记录 key，不记录值）
-- 业务代码通过 `SysConfigService` 的 `getBool/getInt/getString/getList` 读取，不要直接查 `SysConfigRepository`
-- 只把「运行期读取、改了立即生效」的参数放进来；启动期装配的配置仍留在 `application.yml`
-- 启动期配置不会出现在可编辑分组中；「系统参数」页面右侧的只读卡片会展示框架内置的关键启动参数，业务模块无需额外实现
-
-完整声明方式见 [config.md](config.md) 的「系统参数（运行时可改）」。
+业务代码通过 `SysConfigService` 的 `getBool/getInt/getString/getList` 读取，不要直接查 `SysConfigRepository`；只把「运行期读取、改了立即生效」的参数放进来，启动期装配的配置仍留在 `application.yml`。
 
 ## 定时任务（Quartz）
 
@@ -105,33 +94,7 @@ public JobRegistrar reminderJobs() {
 - 若任务类存在**多个构造器**（含无参构造），Spring 不会自动选择，必须用 `@Autowired` 显式标注其中一个，否则默认走无参构造、`final` 字段不会注入（运行时 NPE）；
 - 任务实例每次触发重建，不要在字段中缓存跨触发的可变状态。
 
-### 执行结果与状态
-
-`BaseJob.execute` 返回 `JobResult`（状态 + 一句话说明），每次执行在 `sys_job_log` 中生成一行：开始时写 `RUNNING`，结束时更新为终态。
-
-| 状态 | 产生方式 | 说明 |
-|---|---|---|
-| `RUNNING` | 框架 | 已开始、未结束；服务重启后由启动对账收尾 |
-| `SUCCESS` | `JobResult.ok(...)` | 正常完成 |
-| `PARTIAL` | `JobResult.partial(...)` | 主体完成，存在子项失败；`message` 需带失败数量 |
-| `SKIPPED` | `JobResult.skip(...)` | 条件不满足主动跳过，不算成功也不算失败 |
-| `FAILED` | `JobResult.fail(...)` | 跑通了，但业务结论为失败 |
-| `EXCEPTION` | 框架 | 抛出 `Exception` / `Error`；返回 `null`、缺状态或返回 `RUNNING` 也按此处理 |
-| `CANCELLED` | 框架 | 管理端中断执行线程（`InterruptedException`） |
-
-- 失败口径：`PARTIAL` + `FAILED` + `EXCEPTION` + `CANCELLED`；`SKIPPED` 与 `RUNNING` 不计入失败。
-- `message` 落库前截断到 240 字符（`result` 列 `varchar(255)`），完整内容写任务日志。
-- 业务异常不抛回 Quartz（不触发重试）；`Error` 记录后原样向上抛出。
-- 僵死兜底：记录为 `RUNNING` 但调度器中已无对应执行（按 Quartz 触发实例 ID `fireInstanceId` 精确比对，与任务名无关）时，启动完成与每次任务结束后会标记为 `EXCEPTION`；任务线程卡住但仍在调度器中的不会自动处理。
-- 过期执行记录与日志文件按 `sys.job-log-retain-days`（默认 30 天，`<=0` 不清理）惰性清理：任意定时任务执行结束后触发一次检查（同一自然日最多清理一次，清理在独立线程异步执行）；没有任务执行就不会触发清理。删除任务时也会一并删除其执行记录与日志文件。
-
-### 日志写入与在线查看
-
-任务的 `logger` 参数由 `BaseJob` 通过 `FileLog` 绑定到 `job/{logId}`，任务内所有日志都会写入该文件；日志文件为**追加**模式。
-
-前端「执行情况 → 日志」弹窗使用框架 `LogViewer` 组件：任务运行中按 1.5s 增量拉取新增内容（只读文件新增字节，不会整文件重读），任务结束后停止轮询并补拉最后一段；「在新窗口打开」走 `admin/sys/log/raw/job/{logId}` 返回纯文本。
-
-`admin/sys/log/{key}` 的查看权限按 key 前缀注册（定时任务日志注册为 `job:read`）。业务模块自己的文件日志（如 `FileLog.bind("order/" + id)`）需要实现 `LogKeyPermissionProvider` 声明前缀权限，否则该日志一律拒绝访问——详见 [api.md](api.md#运行日志)。
+执行结果与状态、僵死兜底、执行记录清理和日志查看见 [api.md · 定时任务](api.md#定时任务) 与 [运行日志](api.md#运行日志)；定时任务日志注册为 `job:read`，业务文件日志需实现 `LogKeyPermissionProvider` 声明前缀权限。
 
 ## 临时文件确认
 

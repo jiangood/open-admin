@@ -102,16 +102,19 @@ public class DataSyncJob extends BaseJob {
 }
 ```
 
-`execute` 返回 `JobResult`（状态 + 一句话说明），任务实现只使用四个入口：
+`execute` 返回 `JobResult`（状态 + 一句话说明），每次执行在 `sys_job_log` 中生成一行：开始时写 `RUNNING`，结束时更新为终态。
 
-| 入口 | 状态 | 含义 |
+| 状态 | 产生方式 | 说明 |
 |---|---|---|
-| `JobResult.ok("...")` | `SUCCESS` | 正常完成 |
-| `JobResult.partial("...")` | `PARTIAL` | 主体完成，存在子项失败 |
-| `JobResult.skip("...")` | `SKIPPED` | 条件不满足主动跳过（不算成功也不算失败） |
-| `JobResult.fail("...")` | `FAILED` | 跑通了，但业务结论为失败 |
+| `RUNNING` | 框架 | 已开始、未结束；服务重启后由启动对账收尾 |
+| `SUCCESS` | `JobResult.ok(...)` | 正常完成 |
+| `PARTIAL` | `JobResult.partial(...)` | 主体完成，存在子项失败；`message` 需带失败数量 |
+| `SKIPPED` | `JobResult.skip(...)` | 条件不满足主动跳过，不算成功也不算失败 |
+| `FAILED` | `JobResult.fail(...)` | 跑通了，但业务结论为失败 |
+| `EXCEPTION` | 框架 | 抛出 `Exception` / `Error`；返回 `null`、缺状态或返回 `RUNNING` 也按此处理 |
+| `CANCELLED` | 框架 | 管理端中断执行线程（`InterruptedException`） |
 
-抛出 `Exception` / `Error` 记为 `EXCEPTION`（异常），`InterruptedException` 记为 `CANCELLED`；返回 `null`、缺少状态或返回 `RUNNING` 一律按 `EXCEPTION` 处理。`message` 落库前截断到 240 字符，完整信息请写入任务日志。**状态是成功/失败判定的唯一依据**，返回 `fail("...")` 或抛异常才算失败。
+失败口径：`PARTIAL` + `FAILED` + `EXCEPTION` + `CANCELLED`；`SKIPPED` 与 `RUNNING` 不计入失败。业务异常不抛回 Quartz（不触发重试），`Error` 记录后原样向上抛出。`message` 落库前截断到 240 字符（`result` 列 `varchar(255)`），完整信息写入任务日志。**状态是成功/失败判定的唯一依据**。
 
 启动时框架会按 `BaseJob` 子类 / `@JobDescription` 自动补建缺失的 `sys_job` 记录（默认禁用，不覆盖已有配置），也支持 `JobRegistrar` SPI 显式注册；`key` / `defaultCron` / `defaultEnabled` / `autoRegister` 见 [development.md](development.md) 的「自动注册」。
 
@@ -144,7 +147,7 @@ public class DataSyncJob extends BaseJob {
 
 前端展示的文件日志（定时任务、以及业务模块自己的异步任务）统一由 `modules/logviewer/` 提供：日志写入、增量读取与查看权限按 key 前缀解耦。
 
-写入（`FileLog`）：`bind(key)` 把当前线程绑定到 `${logging.file.path}/{key}.log`，`logger()` 取日志 logger，`unbind()` 解绑；写入哪个文件只取决于当前线程绑定的 key，与包名/类名无关。
+写入（`FileLog`）：`bind(key)` 把当前线程绑定到 `${logging.file.path}/{key}.log`，`logger()` 取日志 logger，`unbind()` 解绑；写入哪个文件只取决于当前线程绑定的 key，与包名/类名无关。`BaseJob` 会把任务的 `logger` 参数绑定到 `job/{logId}`，日志文件为追加模式。
 
 | 端点 | HTTP | 权限 | 说明 |
 |------|------|------|------|
@@ -167,7 +170,7 @@ public class OrderLogPermissionProvider implements LogKeyPermissionProvider {
 }
 ```
 
-前端可直接使用框架的 `LogViewer` 组件增量跟随运行中的日志（参见[组件](#组件)）。
+前端可直接使用框架的 `LogViewer` 组件增量跟随运行中的日志（参见[组件](#组件)）：任务运行中按 1.5s 只拉取文件新增字节，任务结束后停止轮询并补拉最后一段；「在新窗口打开」走 `admin/sys/log/raw/{key}`。
 
 日志如果属于业务数据、需要行级/数据权限校验，不要复用上面的通用接口（它只能校验权限码）：由业务模块自己提供读取接口，并让 `LogViewer` 通过 `url` 指向它，返回同样的 `{content, nextOffset, eof}` 即可复用增量跟随。
 
