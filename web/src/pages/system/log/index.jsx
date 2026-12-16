@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button, Descriptions, Drawer, Form, Input, Tag, Tooltip, Typography} from "antd";
+import {Button, Descriptions, Drawer, Form, Input, Tag, Typography} from "antd";
 import {
     ViewText,
     FieldDateRange,
@@ -42,17 +42,6 @@ export default class LogPage extends React.Component {
             width: 105,
         },
         {
-            title: (
-                <Tooltip title='浏览器按设备特征生成：同一浏览器的值相同，更换设备/浏览器或清除浏览器数据后会变化'>
-                    浏览器指纹
-                </Tooltip>
-            ),
-            dataIndex: 'fingerprint',
-            width: 180,
-            responsive: ['xl'],
-            render: (v) => this.renderFingerprint(v),
-        },
-        {
             title: '时间',
             dataIndex: 'operationTime',
             sorter: true,
@@ -88,18 +77,6 @@ export default class LogPage extends React.Component {
         return Object.keys(params).length ? params : undefined;
     };
 
-    renderFingerprint = (fingerprint) => {
-        if (!fingerprint) {
-            return '-';
-        }
-        return (
-            <Tooltip title={fingerprint}>
-                <Typography.Text copyable={{text: fingerprint, tooltips: ['复制指纹', '已复制']}}
-                                 style={{fontFamily: 'monospace', fontSize: 12}}>{fingerprint}</Typography.Text>
-            </Tooltip>
-        );
-    };
-
     copyParams = (text) => {
         if (navigator.clipboard) {
             navigator.clipboard.writeText(text)
@@ -124,12 +101,6 @@ export default class LogPage extends React.Component {
                         <Descriptions.Item label='操作者'>{record.username || '-'}</Descriptions.Item>
                         <Descriptions.Item label='时间'>{record.operationTime || '-'}</Descriptions.Item>
                         <Descriptions.Item label='IP'>{record.ip || '-'}</Descriptions.Item>
-                        <Descriptions.Item label='浏览器指纹'>
-                            {record.fingerprint
-                                ? <Typography.Text copyable={{tooltips: ['复制', '已复制']}}
-                                                   style={{fontFamily: 'monospace'}}>{record.fingerprint}</Typography.Text>
-                                : '-'}
-                        </Descriptions.Item>
                         <Descriptions.Item label='耗时'>
                             {record.duration == null ? '-' : `${record.duration} ms`}
                         </Descriptions.Item>
@@ -197,9 +168,6 @@ export default class LogPage extends React.Component {
                         </Form.Item>
                         <Form.Item label='IP' name='ip'>
                             <Input allowClear/>
-                        </Form.Item>
-                        <Form.Item label='浏览器指纹' name='fingerprint'>
-                            <Input allowClear placeholder='完整指纹'/>
                         </Form.Item>
                         <Form.Item label='时间' name='dateRange'>
                             <FieldDateRange/>

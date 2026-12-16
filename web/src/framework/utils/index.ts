@@ -6,7 +6,6 @@ export * from "./StringUtils"
 export * from "./EventBus";
 export * from "./TreeUtils";
 export * from "./StorageUtils"
-export * from './BrowserFingerprint'
 export * from './AuthUtils'
 export * from './DeviceUtils'
 export * from './ObjectUtils'

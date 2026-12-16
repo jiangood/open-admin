@@ -3,7 +3,6 @@ import type {AxiosProgressEvent, AxiosRequestConfig} from "axios";
 import qs from 'qs';
 import {AuthErrorCode, emitLoginExpired, isLoginExpired, resolveLoginExpiredMessage} from "./AuthUtils";
 import {getMessageApi} from "./MessageApi";
-import {BROWSER_FINGERPRINT_HEADER, getBrowserFingerprint} from "./BrowserFingerprint";
 
 export interface AjaxError {
     code?: number | string;
@@ -52,14 +51,6 @@ const axiosInstance = axios.create({
     withCredentials: true,
     headers: {'Content-Type': 'application/json'},
     paramsSerializer: (params: Record<string, unknown>) => qs.stringify(params, {indices: false})
-});
-
-axiosInstance.interceptors.request.use((config) => {
-    const fingerprint = getBrowserFingerprint();
-    if (fingerprint) {
-        config.headers.set(BROWSER_FINGERPRINT_HEADER, fingerprint);
-    }
-    return config;
 });
 
 export class HttpClient {

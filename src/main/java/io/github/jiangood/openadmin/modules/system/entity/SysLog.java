@@ -18,8 +18,7 @@ import java.time.LocalDateTime;
 @FieldNameConstants
 @Table(name = "sys_log", indexes = {
         @Index(columnList = "operation"),
-        @Index(columnList = "userId, operationTime"),
-        @Index(columnList = "fingerprint")
+        @Index(columnList = "userId, operationTime")
 })
 public class SysLog extends BaseEntity {
     @Column(nullable = false, length = 100)
@@ -57,14 +56,6 @@ public class SysLog extends BaseEntity {
 
     @Column(length = 64)
     private String ip;
-
-    /**
-     * 浏览器指纹，由前端生成并随请求头上报，用于判断是否为同一浏览器。
-     * <p>
-     * 客户端可伪造；旧数据或非浏览器请求（如接口直连）可能为空。
-     */
-    @Column(length = 64)
-    private String fingerprint;
 
     private LocalDateTime operationTime;
 }
