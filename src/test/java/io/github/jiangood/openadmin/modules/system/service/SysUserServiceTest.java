@@ -1,6 +1,5 @@
 package io.github.jiangood.openadmin.modules.system.service;
 
-import io.github.jiangood.openadmin.framework.config.security.PermissionStaleService;
 import io.github.jiangood.openadmin.modules.system.dto.converter.UserConverter;
 import io.github.jiangood.openadmin.modules.system.dto.response.UserVO;
 import io.github.jiangood.openadmin.modules.system.entity.DataPermType;
@@ -37,8 +36,6 @@ class SysUserServiceTest {
     private SysMenuRepository sysMenuRepository;
     @Mock
     private UserConverter userConverter;
-    @Mock
-    private PermissionStaleService permissionStaleService;
 
     private SysUserService sysUserService;
     private PasswordEncoder passwordEncoder;
@@ -47,7 +44,7 @@ class SysUserServiceTest {
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
         sysUserService = new SysUserService(sysUserRepository, roleRepository, sysOrgService,
-                sysMenuRepository, userConverter, permissionStaleService, passwordEncoder);
+                sysMenuRepository, userConverter, passwordEncoder);
         ReflectionTestUtils.setField(sysUserService, "repository", sysUserRepository);
     }
 
@@ -262,7 +259,6 @@ class SysUserServiceTest {
         verify(sysUserRepository).save(user);
         assertTrue(passwordEncoder.matches(newPwd, user.getPassword()));
         assertNull(user.getLastPasswordChangeTime());
-        verify(permissionStaleService).markUserStale(user.getAccount());
     }
 
     @Test

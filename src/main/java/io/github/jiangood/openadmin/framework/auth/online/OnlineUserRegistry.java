@@ -15,14 +15,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Component
 public class OnlineUserRegistry {
-    public static final String SESSION_ATTR = OnlineUserRegistry.class.getName() + ".ONLINE_USER";
-
     private final Map<String, OnlineUser> sessions = new ConcurrentHashMap<>();
 
     public void record(HttpServletRequest request, LoginUser loginUser) {
@@ -49,43 +46,6 @@ public class OnlineUserRegistry {
         onlineUser.setLoginTime(LocalDateTime.now());
 
         sessions.put(session.getId(), onlineUser);
-        // 随 session 一起落盘，供应用重启后恢复
-        session.setAttribute(SESSION_ATTR, onlineUser);
-    }
-
-    public void restore(HttpServletRequest request, LoginUser loginUser) {
-        if (request == null || loginUser == null) {
-            return;
-        }
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            return;
-        }
-
-        String sessionId = session.getId();
-        Object saved = session.getAttribute(SESSION_ATTR);
-        OnlineUser onlineUser;
-        if (saved instanceof OnlineUser value && Objects.equals(value.getUserId(), loginUser.getId())) {
-            onlineUser = value;
-        } else {
-            onlineUser = new OnlineUser();
-            onlineUser.setId(IdTool.uuidV7());
-            onlineUser.setLoginTime(LocalDateTime.now());
-            onlineUser.setIp(IpTool.getIp(request));
-            onlineUser.setUserAgent(request.getHeader("User-Agent"));
-        }
-
-        onlineUser.setSessionId(sessionId);
-        onlineUser.setUserId(loginUser.getId());
-        onlineUser.setUsername(loginUser.getUsername());
-        onlineUser.setName(loginUser.getName());
-        onlineUser.setUnitId(loginUser.getUnitId());
-        onlineUser.setUnitName(loginUser.getUnitName());
-        onlineUser.setOrgId(loginUser.getOrgId());
-        onlineUser.setOrgName(loginUser.getOrgName());
-
-        sessions.put(sessionId, onlineUser);
-        session.setAttribute(SESSION_ATTR, onlineUser);
     }
 
     public void remove(String sessionId) {

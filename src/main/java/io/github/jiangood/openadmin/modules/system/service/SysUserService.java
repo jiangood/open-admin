@@ -9,7 +9,6 @@ import io.github.jiangood.openadmin.util.dto.TreeOption;
 import io.github.jiangood.openadmin.util.tree.TreeTool;
 import io.github.jiangood.openadmin.modules.system.dto.response.UserCenterPermVO;
 import io.github.jiangood.openadmin.framework.config.MenuDefinition;
-import io.github.jiangood.openadmin.framework.config.security.PermissionStaleService;
 import io.github.jiangood.openadmin.framework.data.BaseEntity;
 import io.github.jiangood.openadmin.framework.data.BaseService;
 import io.github.jiangood.openadmin.framework.data.specification.Spec;
@@ -57,8 +56,6 @@ public class SysUserService extends BaseService<SysUser> {
     private final SysMenuRepository sysMenuRepository;
 
     private final UserConverter userConverter;
-
-    private final PermissionStaleService permissionStaleService;
 
     private final PasswordEncoder passwordEncoder;
 
@@ -253,7 +250,6 @@ public class SysUserService extends BaseService<SysUser> {
 
         sysUser.setPassword(PasswordTool.encode(plainPassword));
         sysUser.setLastPasswordChangeTime(null);
-        permissionStaleService.markUserStale(sysUser.getAccount());
         sysUserRepository.save(sysUser);
     }
 
@@ -420,7 +416,6 @@ public class SysUserService extends BaseService<SysUser> {
 
     @CacheEvict(value = "userPerms", key = "#userId")
     public void markPermsStale(String userId, String username) {
-        permissionStaleService.markUserStale(username);
     }
 
     public GrantUserPermReq getPermInfo(String id) {

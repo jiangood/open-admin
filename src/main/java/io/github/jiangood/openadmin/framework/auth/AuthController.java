@@ -4,23 +4,16 @@ import cn.hutool.core.thread.ThreadUtil;
 import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import io.github.jiangood.openadmin.framework.config.security.SecurityHolder;
 import io.github.jiangood.openadmin.framework.ratelimit.RateLimit;
-import io.github.jiangood.openadmin.util.IpTool;
 import io.github.jiangood.openadmin.util.PasswordTool;
 import io.github.jiangood.openadmin.util.dto.AjaxResult;
 import io.github.jiangood.openadmin.framework.auth.dto.LoginReq;
-import io.github.jiangood.openadmin.framework.auth.dto.LoginSessionKickReq;
-import io.github.jiangood.openadmin.framework.auth.dto.LoginSessionTicketReq;
-import io.github.jiangood.openadmin.framework.auth.dto.LoginSessionVO;
-import io.github.jiangood.openadmin.framework.auth.online.OnlineUser;
 import io.github.jiangood.openadmin.framework.auth.online.OnlineUserRegistry;
-import io.github.jiangood.openadmin.framework.auth.online.OnlineUserService;
 import io.github.jiangood.openadmin.framework.config.security.LoginUser;
 import io.github.jiangood.openadmin.modules.system.service.SysUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -37,8 +30,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.List;
-import java.util.Objects;
 
 @Slf4j
 @RestController
@@ -49,8 +40,6 @@ public class AuthController {
     private final LoginAttemptService loginAttemptService;
     private final SystemProperties systemProperties;
     private final OnlineUserRegistry onlineUserRegistry;
-    private final OnlineUserService onlineUserService;
-    private final LoginSessionCleanupTicketService loginSessionCleanupTicketService;
     private final SysUserService sysUserService;
     private final AuthOperationLogger authOperationLogger;
 
@@ -68,15 +57,12 @@ public class AuthController {
             loginUser = authenticate(username, password, request, response);
         } catch (SessionLimitBlockedException e) {
             authOperationLogger.loginFailed(request, username, e.getMessage(), System.currentTimeMillis() - startTime);
-            return AuthErrorCode.SESSION_LIMIT_BLOCKED.result(e.getMessage()).data(e.getTicket());
+            return AuthErrorCode.SESSION_LIMIT_BLOCKED.result(e.getMessage());
         } catch (RuntimeException e) {
             authOperationLogger.loginFailed(request, username, e.getMessage(), System.currentTimeMillis() - startTime);
             throw e;
         }
 
-        if (loginUser != null) {
-            loginSessionCleanupTicketService.invalidateByUser(loginUser.getId());
-        }
         authOperationLogger.loginSuccess(request, username, loginUser, System.currentTimeMillis() - startTime);
         return AjaxResult.ok("登录成功");
     }
@@ -127,12 +113,7 @@ public class AuthController {
             // 账号密码正确，但会话数已达上限且开启了「阻止新登录」，不能误导成密码错误
             if (systemProperties.isMaxSessionsPreventsLogin()) {
                 log.warn("登录被阻止，账号在线会话数已达上限: {}", username);
-                LoginUser loginUser = authentication != null && authentication.getPrincipal() instanceof LoginUser value
-                        ? value : null;
-                String ticket = loginUser == null ? null
-                        : loginSessionCleanupTicketService.create(loginUser.getId(), loginUser.getUsername(),
-                        clientKey(request));
-                throw new SessionLimitBlockedException(systemProperties.getConcurrentLoginBlockedMessage(), ticket);
+                throw new SessionLimitBlockedException(systemProperties.getConcurrentLoginBlockedMessage());
             }
             throw AuthErrorCode.BAD_CREDENTIALS.exception();
         } catch (AuthenticationException e) {
@@ -160,57 +141,6 @@ public class AuthController {
         return password;
     }
 
-    @PostMapping("login-sessions")
-    @RateLimit(count = 20, duration = 60)
-    public AjaxResult loginSessions(@RequestBody @Valid LoginSessionTicketReq req, HttpServletRequest request) {
-        LoginSessionCleanupTicketService.Ticket ticket = loginSessionCleanupTicketService.verify(req.getTicket(),
-                clientKey(request));
-        List<LoginSessionVO> sessions = onlineUserService.listByUserForCleanup(ticket.userId())
-                .stream()
-                .map(this::toLoginSessionVo)
-                .toList();
-        return AjaxResult.ok().data(sessions);
-    }
-
-    @PostMapping("login-sessions/kick")
-    @RateLimit(count = 20, duration = 60)
-    public AjaxResult kickLoginSession(@RequestBody @Valid LoginSessionKickReq req, HttpServletRequest request) {
-        long startTime = System.currentTimeMillis();
-        LoginSessionCleanupTicketService.Ticket ticket = loginSessionCleanupTicketService.verify(req.getTicket(),
-                clientKey(request));
-
-        OnlineUser target = onlineUserService.findById(req.getId());
-        if (target == null) {
-            throw AuthErrorCode.SESSION_ALREADY_OFFLINE.exception();
-        }
-        if (!Objects.equals(target.getUserId(), ticket.userId())) {
-            throw AuthErrorCode.SESSION_NOT_OWNED.exception();
-        }
-
-        onlineUserService.kickForUser(req.getId(), ticket.userId());
-        authOperationLogger.loginSessionCleanup(request, ticket.userId(), ticket.username(),
-                target.getIp(), System.currentTimeMillis() - startTime);
-        return AjaxResult.ok("已下线");
-    }
-
-    private String clientKey(HttpServletRequest request) {
-        if (request == null) {
-            return "";
-        }
-        return IpTool.getIp(request) + "|" + String.valueOf(request.getHeader("User-Agent"));
-    }
-
-    private LoginSessionVO toLoginSessionVo(OnlineUser source) {
-        LoginSessionVO vo = new LoginSessionVO();
-        vo.setId(source.getId());
-        vo.setIp(source.getIp());
-        vo.setInnerIp(source.isInnerIp());
-        vo.setUserAgent(source.getUserAgent());
-        vo.setLoginTime(source.getLoginTime());
-        vo.setLastActiveTime(source.getLastActiveTime());
-        return vo;
-    }
-
     @PostMapping("logout")
     public AjaxResult logout(HttpServletRequest request, HttpServletResponse response) {
         long startTime = System.currentTimeMillis();
@@ -235,13 +165,9 @@ public class AuthController {
         return AjaxResult.ok();
     }
 
-    @Getter
     private static class SessionLimitBlockedException extends RuntimeException {
-        private final String ticket;
-
-        SessionLimitBlockedException(String message, String ticket) {
+        SessionLimitBlockedException(String message) {
             super(message);
-            this.ticket = ticket;
         }
     }
 }

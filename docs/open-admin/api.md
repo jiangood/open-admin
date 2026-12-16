@@ -61,7 +61,7 @@ public AjaxResult update(@RequestBody CustomerUpdateReq req) {
 - 详情模板可用 SpEL 的 `?:` 兜底，如 `${#input.name ?: #input.id}`，避免出现空的「」
 - **不要拼接密码、令牌等敏感字段**：`params` 会按字段名自动脱敏，`detail` 不会
 - 日志页的「操作详情」列来自 `detail`，请求参数在行详情抽屉里查看
-- 登录/登出由框架手动写入（登录时尚未认证、登出时上下文已清空，切面拿不到操作者）：操作名为「认证-登录」「认证-登录失败」「认证-登出」「认证-登录页清理会话」，失败登录会记录原因（如「账号或密码错误」「账户已被锁定」），不记录请求参数，避免密码进入日志
+- 登录/登出由框架手动写入（登录时尚未认证、登出时上下文已清空，切面拿不到操作者）：操作名为「认证-登录」「认证-登录失败」「认证-登出」，失败登录会记录原因（如「账号或密码错误」「账户已被锁定」），不记录请求参数，避免密码进入日志
 
 ### 工具类
 
@@ -240,32 +240,13 @@ mailService.sendAsync(MailMessage.builder()
 
 说明：
 
-- 在线记录保存在内存，**仅单实例部署准确**；应用重启后 `HttpSession` 会从落盘文件恢复，在线记录则在用户下一次请求时自动补登记（重启后尚未访问的用户不会立即出现），多实例部署需要 Spring Session 等共享会话方案（见 [config.md](config.md)）。
+- 在线记录保存在内存，**仅单实例部署准确**；应用重启后会话与在线记录都会清空，用户需重新登录。多实例部署需要 Spring Session 等共享会话方案（见 [config.md](config.md)）。
 - `lastActiveTime` 由 Spring Security `SessionRegistry` 的 `lastRequest` 实时计算，无需业务上报。
 - `lastOperation` / `lastOperationTime` 按「用户 + IP」从操作日志表 `sys_log` 批量取最新一条；`lastOperationTimeText` 由 `FriendlyTool.getPastTime` 计算。同一账号从不同 IP 登录时，各会话只显示与自己 IP 一致的最近操作。登录成功本身也会写入一条「认证-登录」，所以刚登录的会话最近操作通常显示为登录。
 - 「最近操作」跳转格式：`/system/log?userId=...&username=...&ip=...`，操作日志页支持 `username`（模糊）、`userId`（精确）、`ip`（精确）筛选。
 - 强制下线调用 `SessionInformation.expireNow()`，对方下一次请求会收到 401，并复用并发登录提示（见下文「框架内置事件」）。
 - 不允许强制下线当前登录会话；会话被踢后记录立即从列表移除，对方会话在下一次请求时失效。
 - 并发登录被顶下线的旧会话、以及空闲超时的会话，会在下次查询列表时自动清理，不会长期残留。
-
-### 登录页自助清理会话
-
-当 `sys.maximum-sessions` 超限且 `sys.max-sessions-prevents-login=true` 时，`POST admin/auth/login` 在密码验证通过后会返回失败响应：
-
-- `code`：`10005`（认证业务码，非 HTTP 状态码）
-- `data`：短时清理票据，固定 5 分钟有效
-- `message`：并发超限提示文案
-
-前端据此打开「清理登录设备」弹窗；票据只能查询/下线该账号自己的会话，不能用于登录，也不能访问其它接口。票据绑定发起登录的客户端（IP + User-Agent），登录成功后立即作废该账号所有未使用票据。
-
-| 端点 | HTTP | 权限 | 说明 |
-|------|------|------|------|
-| `admin/auth/login-sessions` | POST | 清理票据 | 请求体 `{ticket}`；返回该账号活动会话，按登录时间倒序 |
-| `admin/auth/login-sessions/kick` | POST | 清理票据 | 请求体 `{ticket, id}`；只允许下线票据所属账号的会话 |
-
-字段：`id`（随机标识，非 sessionId）/ `ip` / `innerIp` / `userAgent` / `loginTime` / `lastActiveTime`。清理操作会写入「认证-登录页清理会话」操作日志，不记录票据。
-
-> 票据与在线会话记录一样保存在当前节点内存，**仅单实例部署准确**；多实例部署需要 Spring Session / Redis 等共享方案，否则清理请求必须落到签发票据的节点。
 
 ### 个人中心
 
@@ -289,7 +270,7 @@ mailService.sendAsync(MailMessage.builder()
 
 - 是否会出现多处登录取决于 `sys.maximum-sessions`：默认 `5`，配合 `sys.max-sessions-prevents-login`（默认 `true`）时超出上限的新登录会被拒绝、旧会话继续有效；将该开关设为 `false` 则改为踢掉旧会话。调大后多个会话并存，个人中心在会话数大于 1 时显示提示。
 - 服务端会校验会话归属，只能下线自己的会话，也允许用户自助下线自己的其他设备。
-- 在线记录保存在内存，**仅单实例部署准确**（同「在线用户」）；应用重启后随用户请求自动恢复登记。
+- 在线记录保存在内存，**仅单实例部署准确**（同「在线用户」）；应用重启后会话与在线记录都会清空，用户需重新登录。
 
 ## 前端
 

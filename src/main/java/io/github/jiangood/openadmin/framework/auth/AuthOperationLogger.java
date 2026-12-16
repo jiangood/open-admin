@@ -19,7 +19,6 @@ public class AuthOperationLogger {
     static final String OPERATION_LOGIN = "认证-登录";
     static final String OPERATION_LOGIN_FAILED = "认证-登录失败";
     static final String OPERATION_LOGOUT = "认证-登出";
-    static final String OPERATION_LOGIN_SESSION_CLEANUP = "认证-登录页清理会话";
 
     private static final int OPERATION_MAX_LENGTH = 100;
     private static final int USERNAME_MAX_LENGTH = 50;
@@ -43,15 +42,6 @@ public class AuthOperationLogger {
                 "账号「" + account + "」登录失败：" + message, account, duration);
         sysLog.setSuccess(false);
         sysLog.setError(message);
-        save(sysLog);
-    }
-
-    public void loginSessionCleanup(HttpServletRequest request, String userId, String account,
-                                    String targetIp, long duration) {
-        SysLog sysLog = base(request, OPERATION_LOGIN_SESSION_CLEANUP,
-                "账号「" + account + "」在登录页下线会话（IP " + targetIp + "）", account, duration);
-        sysLog.setSuccess(true);
-        sysLog.setUserId(userId);
         save(sysLog);
     }
 

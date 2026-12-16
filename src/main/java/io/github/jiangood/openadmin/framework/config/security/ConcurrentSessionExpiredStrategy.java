@@ -21,7 +21,6 @@ public class ConcurrentSessionExpiredStrategy implements SessionInformationExpir
     public void onExpiredSessionDetected(SessionInformationExpiredEvent event) throws IOException {
         HttpServletResponse response = event.getResponse();
 
-        // 被顶下线的会话立即销毁：避免应用重启时 Tomcat 把已失效会话落盘、随后又被恢复
         HttpSession session = event.getRequest().getSession(false);
         if (session != null) {
             session.invalidate();

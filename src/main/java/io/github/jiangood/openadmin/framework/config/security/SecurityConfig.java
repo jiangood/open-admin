@@ -2,7 +2,6 @@ package io.github.jiangood.openadmin.framework.config.security;
 
 import cn.hutool.core.collection.CollUtil;
 import io.github.jiangood.openadmin.framework.auth.AuthErrorCode;
-import io.github.jiangood.openadmin.framework.auth.online.OnlineUserRegistry;
 import io.github.jiangood.openadmin.framework.config.GeneratedValueStore;
 import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import io.github.jiangood.openadmin.util.ArrayTool;
@@ -28,8 +27,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.session.ConcurrentSessionFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -52,14 +49,10 @@ public class SecurityConfig {
 
     private final SecurityHolder securityHolder;
 
-    // 注意：PermissionRefreshFilter 必须作为方法参数注入，不能构造注入，
-    // 否则会形成循环依赖：SecurityConfig -> PermissionRefreshFilter -> UserDetailsService -> SysUserService -> passwordEncoder(SecurityConfig)
     @Bean
     @Order(1)
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   PermissionRefreshFilter permissionRefreshFilter,
                                                    SessionRegistry sessionRegistry,
-                                                   OnlineUserRegistry onlineUserRegistry,
                                                    GeneratedValueStore generatedValueStore) throws Exception {
         http.securityMatcher("/admin/**", "/file/**", "/ureport/**")
                 .headers(cfg -> cfg
@@ -89,12 +82,11 @@ public class SecurityConfig {
                     int maximumSessions = systemProperties.getMaximumSessions();
                     boolean preventsLogin = systemProperties.isMaxSessionsPreventsLogin();
                     log.info("设置最大并发会话数为 {}，超出时{}", maximumSessions, preventsLogin ? "阻止新登录" : "踢出旧会话");
-                    log.info("会话 cookie: name={} path={} timeout={} persistent={}",
+                    log.info("会话 cookie: name={} path={} timeout={}",
                             environment.getProperty("server.servlet.session.cookie.name", "JSESSIONID"),
                             environment.getProperty("server.servlet.session.cookie.path",
                                     environment.getProperty("server.servlet.context-path", "/")),
-                            environment.getProperty("server.servlet.session.timeout", "180m"),
-                            environment.getProperty("server.servlet.session.persistent", "false"));
+                            environment.getProperty("server.servlet.session.timeout", "180m"));
 
                     cfg.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED);
                     cfg.sessionConcurrency(configurer -> {
@@ -114,12 +106,6 @@ public class SecurityConfig {
                 .rememberMeParameter("rememberMe")
                 .rememberMeCookieName(rememberMeCookieName()));
         log.info("已启用记住我，有效期 {} 天", systemProperties.getRememberMeDays());
-
-        http.addFilterAfter(permissionRefreshFilter, UsernamePasswordAuthenticationFilter.class);
-
-        // 应用重启后 Tomcat 会恢复 HttpSession，但内存态的会话注册表为空，这里按需补登记
-        // 放在 ConcurrentSessionFilter 之前，保证同一请求内恢复的会话也能参与并发控制
-        http.addFilterBefore(new SessionRestoreFilter(sessionRegistry, onlineUserRegistry), ConcurrentSessionFilter.class);
 
         http.exceptionHandling(cfg -> {
             cfg.accessDeniedHandler((request, response, e) -> ResponseTool.response(response, AjaxResult.FORBIDDEN))

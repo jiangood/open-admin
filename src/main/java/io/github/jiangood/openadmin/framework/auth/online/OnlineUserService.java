@@ -68,10 +68,6 @@ public class OnlineUserService {
         return listByUser(userId, currentSessionId());
     }
 
-    public List<OnlineUser> listByUserForCleanup(String userId) {
-        return listByUser(userId, null);
-    }
-
     private List<OnlineUser> listByUser(String userId, String currentSessionId) {
         if (userId == null) {
             return List.of();
@@ -112,18 +108,6 @@ public class OnlineUserService {
 
         String currentSessionId = currentSessionId();
         Assert.state(!Objects.equals(target.getSessionId(), currentSessionId), "不能下线当前登录设备");
-
-        expire(target);
-    }
-
-    public void kickForUser(String id, String userId) {
-        OnlineUser target = onlineUserRegistry.findById(id);
-        if (target == null) {
-            throw AuthErrorCode.SESSION_ALREADY_OFFLINE.exception();
-        }
-        if (!Objects.equals(target.getUserId(), userId)) {
-            throw AuthErrorCode.SESSION_NOT_OWNED.exception();
-        }
 
         expire(target);
     }

@@ -19,10 +19,6 @@ public enum AuthErrorCode {
 
     SESSION_LIMIT_BLOCKED(10005, null),
 
-    TICKET_EXPIRED(10006, "登录验证已过期，请重新输入密码"),
-
-    TICKET_CREATE_FAILED(10007, "无法签发登录清理票据"),
-
     SESSION_ALREADY_OFFLINE(10008, "该登录设备已下线"),
 
     SESSION_NOT_OWNED(10009, "无权操作该登录设备");

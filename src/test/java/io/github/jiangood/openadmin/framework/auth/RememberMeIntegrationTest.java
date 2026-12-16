@@ -26,9 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
-                // CI 等环境不一定能写 /data；同时避免测试依赖会话落盘目录
-                "sys.data-dir=target/test-data",
-                "server.servlet.session.persistent=false"
+                // CI 等环境不一定能写 /data
+                "sys.data-dir=target/test-data"
         })
 class RememberMeIntegrationTest {
     private static final String PASSWORD = "Admin@123456";
