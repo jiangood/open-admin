@@ -10,8 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest
@@ -38,7 +36,7 @@ class SysOrgServiceTest {
         SysOrg input = BeanTool.copy(req, new SysOrg());
         input.setType(req.getType());
 
-        sysOrgService.save(input, List.of("id", "name", "enabled", "type"));
+        sysOrgService.save(input);
 
         assertEquals(countBefore, sysOrgRepository.count(), "更新不应该新增机构");
         SysOrg db = sysOrgRepository.findById(org.getId()).orElse(null);

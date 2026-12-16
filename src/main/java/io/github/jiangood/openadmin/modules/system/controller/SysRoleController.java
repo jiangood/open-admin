@@ -63,7 +63,7 @@ public class SysRoleController {
     @PostMapping("create")
     public AjaxResult create(@RequestBody RoleReq req) {
         SysRole role = BeanUtil.copyProperties(req, SysRole.class);
-        role = sysRoleService.save(role, null);
+        role = sysRoleService.save(role);
 
         for (SysUser user : role.getUsers()) {
             sysUserService.markPermsStale(user.getId(), user.getAccount());
@@ -75,9 +75,9 @@ public class SysRoleController {
     @Log(value = "角色-更新", detail = "修改角色「${#req.name ?: #req.id}」")
     @HasPermission("sys-role:update")
     @PostMapping("update")
-    public AjaxResult update(@RequestBody RoleReq req, @RequestHeader("X-Body-Fields") List<String> updateFields) {
+    public AjaxResult update(@RequestBody RoleReq req) {
         SysRole role = BeanUtil.copyProperties(req, SysRole.class);
-        role = sysRoleService.save(role, updateFields);
+        role = sysRoleService.save(role);
 
         for (SysUser user : role.getUsers()) {
             sysUserService.markPermsStale(user.getId(), user.getAccount());
@@ -131,7 +131,7 @@ public class SysRoleController {
         return AjaxResult.ok().data(sysMenuService.menuPermTree());
     }
 
-    @HasPermission("sys-role:update")
+    @HasPermission("sys-role:grant-permission")
     @PostMapping("save-perms")
     public AjaxResult savePerms(@RequestBody SaveRolePermReq request) {
         SysRole sysRole = sysRoleService.savePerms(request.getId(), request.getPerms(), request.getMenus());

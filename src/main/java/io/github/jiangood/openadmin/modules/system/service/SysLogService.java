@@ -54,13 +54,4 @@ public class SysLogService extends BaseService<SysLog> {
         return findAll(q, pageable);
     }
 
-    @Transactional
-    public SysLog save(SysLog input, List<String> requestKeys) {
-        if (input.isNew()) {
-            return repository.save(input);
-        }
-
-        this.updateField(input, requestKeys);
-        return repository.findById(input.getId()).orElse(null);
-    }
 }

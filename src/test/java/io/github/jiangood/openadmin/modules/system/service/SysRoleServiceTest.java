@@ -27,9 +27,6 @@ class SysRoleServiceTest {
     private SysRoleRepository roleRepository;
 
     @Mock
-    private jakarta.persistence.EntityManager entityManager;
-
-    @Mock
     private SysMenuRepository sysMenuRepository;
 
     @Mock
@@ -41,7 +38,6 @@ class SysRoleServiceTest {
     void setUp() {
         sysRoleService = new SysRoleService(roleRepository, sysMenuRepository, sysUserRepository);
         ReflectionTestUtils.setField(sysRoleService, "repository", roleRepository);
-        ReflectionTestUtils.setField(sysRoleService, "entityManager", entityManager);
     }
 
     @Test
@@ -262,6 +258,38 @@ class SysRoleServiceTest {
         assertNotNull(result.getMenus());
         assertTrue(result.getMenus().contains("sys"));
         assertTrue(result.getMenus().contains("sys-user"));
+    }
+
+    @Test
+    void update_onlyCopiesEditableFieldsAndKeepsPermsMenus() {
+        SysRole role = new SysRole();
+        role.setId("5");
+        role.setName("旧名称");
+        role.setCode("old-code");
+        role.setPerms(List.of("old:perm"));
+        role.setMenus(List.of("old-menu"));
+
+        when(roleRepository.findById("5")).thenReturn(Optional.of(role));
+
+        SysRole input = new SysRole();
+        input.setId("5");
+        input.setName("新名称");
+        input.setCode("new-code");
+        input.setSeq(2);
+        input.setRemark("备注");
+        input.setEnabled(false);
+        input.setPerms(List.of("evil:perm"));
+        input.setMenus(List.of("evil-menu"));
+
+        SysRole result = sysRoleService.save(input);
+
+        assertEquals("新名称", result.getName());
+        assertEquals("new-code", result.getCode());
+        assertEquals(2, result.getSeq());
+        assertEquals("备注", result.getRemark());
+        assertFalse(result.getEnabled());
+        assertEquals(List.of("old:perm"), result.getPerms());
+        assertEquals(List.of("old-menu"), result.getMenus());
     }
 
     @Test

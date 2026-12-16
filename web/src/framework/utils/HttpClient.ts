@@ -183,10 +183,6 @@ export class HttpClient {
         return url.startsWith('admin') ? '/' + url : url;
     }
 
-    private static isPlainObject(data: unknown): data is Record<string, unknown> {
-        return data !== null && typeof data === 'object' && !Array.isArray(data);
-    }
-
     private static coreRequest<T = unknown>(settings: AjaxSettings): Promise<AjaxBody<T>> {
         const {url, method, params, data, headers, autoShowErrorMessage: autoShowErrorMessageOpt, toastError} = settings;
         const autoShowErrorMessage = autoShowErrorMessageOpt ?? toastError ?? true;
@@ -194,11 +190,6 @@ export class HttpClient {
 
         if (typeof FormData !== 'undefined' && data instanceof FormData) {
             config.headers = {...config.headers, 'Content-Type': undefined};
-        } else if (method === 'POST' && HttpClient.isPlainObject(data)) {
-            const bodyFields = Object.keys(data)
-                .filter((key) => data[key] !== undefined)
-                .join(',');
-            config.headers = {...config.headers, 'X-Body-Fields': bodyFields};
         }
 
         const promise = new Promise<AjaxBody<T>>((resolve, reject) => {

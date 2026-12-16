@@ -77,10 +77,10 @@ public class SysUserController {
     @Log(value = "用户-更新", detail = "修改用户「${#input.name ?: #input.account ?: #input.id}」")
     @HasPermission("sys-user:update")
     @PostMapping("update")
-    public AjaxResult update(@RequestBody UserReq input, @RequestHeader("X-Body-Fields") List<String> updateFields) throws Exception {
+    public AjaxResult update(@RequestBody UserReq input) throws Exception {
         SysUser entity = BeanUtil.copyProperties(input, SysUser.class);
-        sysUserService.update(entity, updateFields);
-        sysUserService.markPermsStale(entity.getId(), entity.getAccount());
+        SysUser saved = sysUserService.update(entity);
+        sysUserService.markPermsStale(saved.getId(), saved.getAccount());
         return AjaxResult.ok("更新成功");
     }
 

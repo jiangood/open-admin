@@ -22,7 +22,7 @@ public class ArticleService extends BaseService<Article> {
     private final SysFileService sysFileService;
 
     @Transactional
-    public Article save(Article input, List<String> requestKeys) {
+    public Article save(Article input) {
         if (input.isNew()) {
             if (articleRepository.existsByCode(input.getCode())) {
                 throw new BusinessException("文章编码已存在");
@@ -32,16 +32,11 @@ public class ArticleService extends BaseService<Article> {
             sysFileService.confirmTempFiles(result);
             return result;
         }
-        if (input.getCode() != null && !this.isUnique(input.getId(), Article.Fields.code, input.getCode())) {
-            throw new BusinessException("文章编码已存在");
-        }
-        this.updateField(input, requestKeys);
-        return articleRepository.findById(input.getId()).orElse(null);
+        return update(input);
     }
 
     @Transactional
-    @Override
-    public Article update(Article input, List<String> requestKeys) {
+    public Article update(Article input) {
         Article old = articleRepository.findById(input.getId()).orElse(null);
         Assert.notNull(old, "文章不存在");
 
@@ -52,11 +47,17 @@ public class ArticleService extends BaseService<Article> {
         // 先丢弃旧文件引用（与保存同事务，保存失败整体回滚）
         sysFileService.discardTempFiles(old);
 
-        this.updateField(input, requestKeys);
+        old.setCode(input.getCode());
+        old.setTitle(input.getTitle());
+        old.setMainImage(input.getMainImage());
+        old.setContent(input.getContent());
+        old.setPosition(input.getPosition());
+        old.setSeq(input.getSeq());
+        old.setEnabled(input.getEnabled());
         // 冲刷文章变更，避免随后带 clearAutomatically 的批量更新清空持久化上下文导致变更丢失
         articleRepository.flush();
 
-        sysFileService.confirmTempFiles(input);
+        sysFileService.confirmTempFiles(old);
 
         return articleRepository.findById(input.getId()).orElse(null);
     }

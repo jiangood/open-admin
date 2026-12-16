@@ -46,16 +46,12 @@ class SysUserServicePermViewTest {
     private SysUserService sysUserService;
     private PasswordEncoder passwordEncoder;
 
-    @Mock
-    private jakarta.persistence.EntityManager entityManager;
-
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
         sysUserService = new SysUserService(sysUserRepository, roleRepository, sysOrgService,
                 sysMenuRepository, userConverter, permissionStaleService, passwordEncoder);
         ReflectionTestUtils.setField(sysUserService, "repository", sysUserRepository);
-        ReflectionTestUtils.setField(sysUserService, "entityManager", entityManager);
     }
 
     private MenuDefinition menuWithPerms() {

@@ -43,16 +43,16 @@ public class ArticleController {
     @PostMapping("create")
     public AjaxResult create(@RequestBody ArticleReq req) {
         Article param = BeanUtil.copyProperties(req, Article.class);
-        Article result = articleService.save(param, null);
+        Article result = articleService.save(param);
         return AjaxResult.ok().data(result.getId()).msg("创建成功");
     }
 
     @Log(value = "文章-更新", detail = "修改文章「${#req.title ?: #req.code ?: #req.id}」")
     @HasPermission("article:update")
     @PostMapping("update")
-    public AjaxResult update(@RequestBody ArticleReq req, @RequestHeader("X-Body-Fields") List<String> updateFields) {
+    public AjaxResult update(@RequestBody ArticleReq req) {
         Article param = BeanUtil.copyProperties(req, Article.class);
-        Article result = articleService.update(param, updateFields);
+        Article result = articleService.update(param);
         return AjaxResult.ok().data(result.getId()).msg("更新成功");
     }
 

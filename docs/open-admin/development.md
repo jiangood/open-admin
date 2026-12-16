@@ -27,16 +27,16 @@
 | 分页查询 | GET | `admin/xxx/page` | `page(Pageable)` |
 | 详情 | GET | `admin/xxx/info/{id}` | `info(@PathVariable id)` |
 | 创建 | POST | `admin/xxx/create` | `create(@RequestBody dto)` |
-| 更新 | POST | `admin/xxx/update` | `update(@RequestBody dto, @RequestHeader(value = "X-Body-Fields", required = false) List<String> fields)` |
+| 更新 | POST | `admin/xxx/update` | `update(@RequestBody dto)` |
 | 删除 | POST | `admin/xxx/delete` | `delete(@Valid @RequestBody IdReq req)` |
 
-> **部分更新语义**：`update` 采用 PATCH 式语义 —— 请求头 `X-Body-Fields` 携带本次 body 的顶层字段名（逗号分隔），后端只更新其中列出的字段，未列出的保持原值；显式传 `null` 的字段会被清空。前端 `HttpClient` 对 POST 的普通对象 body 会自动附加该请求头（值为 `undefined` 的键会被序列化丢弃，故不在其中），业务页面无需手动处理。
+> **完整更新语义**：`update` 表示提交全部可编辑字段。请求体使用专用的 `XxxUpdateReq`，只包含允许更新的字段；Service 中显式加载数据库记录并逐字段赋值，不要用 `BeanUtil.copyProperties` 直接覆盖实体，也不要按字符串字段名反射写入。密码、权限集合、关联对象、审计字段等敏感或只读字段不得放进 UpdateDTO。启用/停用、重置密码、授权等单字段动作使用独立接口和独立权限码。
 
 ### CRUD 辅助（CrudOps）
 
 业务 Controller 可使用 `io.github.jiangood.openadmin.framework.web.CrudOps`，统一详情、分页、成功响应以及更新/删除校验，避免每个模块重复写同样的判断。完整方法表、校验语义与示例见 [api.md · CrudOps CRUD 辅助](api.md#crudops-crud-辅助)。
 
-> `X-Body-Fields` 为可选请求头，缺失时由 `CrudOps` 返回「没有提交任何字段」，而不是框架层的 400「缺少请求头」。
+`CrudOps.requireUpdate(id, existingSupplier, notFoundMsg)` 只校验 id 非空、记录存在，不再接收字段列表。
 
 ## 后端要点
 
@@ -119,28 +119,31 @@ private String content;        // 富文本 HTML，自动提取其中引用的�
 ```java
 // 新增 —— 确认临时文件与保存放同一事务（@Transactional 方法内），冲突时文章一并回滚
 @Transactional
-public Article save(Article input, List<String> requestKeys) {
+public Article save(Article input) {
     Article result = articleRepository.save(input);
     sysFileService.confirmTempFiles(result);
     return result;
 }
 
-// 更新 —— 先丢弃旧引用，再保存并确认新引用（整个流程在同一 @Transactional 方法内）
+// 更新 —— 先丢弃旧引用，再显式赋值并确认新引用（整个流程在同一 @Transactional 方法内）
 @Transactional
-public Article update(Article input, List<String> requestKeys) {
+public Article update(Article input) {
     Article old = articleRepository.findById(input.getId()).orElse(null);
     Assert.notNull(old, "文章不存在");
 
     sysFileService.discardTempFiles(old);
-    this.updateField(input, requestKeys); // 或 articleRepository.save(input)
-    sysFileService.confirmTempFiles(input);
+    old.setTitle(input.getTitle());
+    old.setContent(input.getContent());
+    // 其余可编辑字段逐项显式赋值
+    articleRepository.flush();
+    sysFileService.confirmTempFiles(old);
     return articleRepository.findById(input.getId()).orElse(null);
 }
 ```
 
 > **事务边界（必须遵守）**：`discardTempFiles` 与 `confirmTempFiles` 本身各带 `@Transactional`（`REQUIRED` 传播，会加入调用方已开启的事务），但**把 discardTempFiles + save + confirmTempFiles 拆到多个独立提交（如 Controller 非事务方法里逐条调用）是错误用法**。删除/保存失败时，先前的 discardTempFiles 已独立提交，文件被标记 `PENDING_DELETE`，随后会被 `CleanTempFileJob` 物理删除，造成"业务记录还在、图片已丢"。因此 discardTempFiles + save + confirmTempFiles 必须整体放在**同一个 `@Transactional` Service 方法**内，且不要拆到 Controller 层。
 
-**注意**：`discardTempFiles` 必须放在 `save` **之前**。因为 `old` 是 JPA 托管实体，`save` 内部的 `updateField` 会直接改写它，保存后再取 `old` 的字段得到的已是新值，导致丢弃/确认落空（文件停留在"临时"）。更新流程统一采用"先丢弃旧值 → save → 确认新值"的顺序；内容中未变更的文件会先 discardTempFiles 再 confirmTempFiles，最终仍为使用中。
+**注意**：`discardTempFiles` 必须放在修改 `old` 字段**之前**。因为 `old` 是 JPA 托管实体，显式 setter 或 `save` 会直接改写它，保存后再取 `old` 的字段得到的已是新值，导致丢弃/确认落空（文件停留在"临时"）。更新流程统一采用"先丢弃旧值 → 显式赋值并 flush → 确认新值"的顺序；内容中未变更的文件会先 discardTempFiles 再 confirmTempFiles，最终仍为使用中。
 
 确认/丢弃临时文件方法均为 `@Transactional`（`REQUIRED`，加入调用方事务）。完整示例见框架 `ArticleService`（save/update/deleteById 三个方法）。旧方法名 `claim` / `unclaim` 已标记 `@Deprecated`，仍可用但建议迁移到新名。
 

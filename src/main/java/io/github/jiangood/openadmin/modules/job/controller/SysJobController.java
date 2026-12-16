@@ -72,16 +72,16 @@ public class SysJobController {
     public AjaxResult create(@RequestBody JobReq req) throws Exception {
         SysJob param = BeanUtil.copyProperties(req, SysJob.class);
         validateJobClass(param.getJobClass());
-        service.save(param, null);
+        service.saveJob(param);
         return AjaxResult.ok().msg("创建成功");
     }
 
     @Log(value = "定时任务-更新", detail = "修改任务「${#req.name ?: #req.id}」")
     @HasPermission("job:update")
     @PostMapping("update")
-    public AjaxResult update(@RequestBody JobReq req, @RequestHeader("X-Body-Fields") List<String> updateFields) throws Exception {
+    public AjaxResult update(@RequestBody JobReq req) throws Exception {
         SysJob param = BeanUtil.copyProperties(req, SysJob.class);
-        service.save(param, updateFields);
+        service.saveJob(param);
         return AjaxResult.ok().msg("更新成功");
     }
 

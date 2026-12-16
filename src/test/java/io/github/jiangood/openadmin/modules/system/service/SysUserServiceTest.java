@@ -3,6 +3,7 @@ package io.github.jiangood.openadmin.modules.system.service;
 import io.github.jiangood.openadmin.framework.config.security.PermissionStaleService;
 import io.github.jiangood.openadmin.modules.system.dto.converter.UserConverter;
 import io.github.jiangood.openadmin.modules.system.dto.response.UserVO;
+import io.github.jiangood.openadmin.modules.system.entity.DataPermType;
 import io.github.jiangood.openadmin.modules.system.entity.SysUser;
 import io.github.jiangood.openadmin.modules.system.repository.SysMenuRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysRoleRepository;
@@ -42,16 +43,12 @@ class SysUserServiceTest {
     private SysUserService sysUserService;
     private PasswordEncoder passwordEncoder;
 
-    @Mock
-    private jakarta.persistence.EntityManager entityManager;
-
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
         sysUserService = new SysUserService(sysUserRepository, roleRepository, sysOrgService,
                 sysMenuRepository, userConverter, permissionStaleService, passwordEncoder);
         ReflectionTestUtils.setField(sysUserService, "repository", sysUserRepository);
-        ReflectionTestUtils.setField(sysUserService, "entityManager", entityManager);
     }
 
     @Test
@@ -146,6 +143,47 @@ class SysUserServiceTest {
         sysUserService.deleteById("1");
 
         verify(sysUserRepository).delete(user);
+    }
+
+    @Test
+    void testUpdate_ignoresProtectedFields() {
+        SysUser db = new SysUser();
+        db.setId("1");
+        db.setAccount("old-account");
+        db.setName("旧名称");
+        db.setPassword("hashed-password");
+        db.setDataPermType(DataPermType.ALL);
+        db.setLastLoginTime(LocalDateTime.of(2026, 1, 1, 0, 0));
+        db.setUnitId("unit-old");
+        db.setOrgId("org-old");
+
+        SysUser input = new SysUser();
+        input.setId("1");
+        input.setAccount("new-account");
+        input.setName("新名称");
+        input.setPhone("13800000000");
+        input.setEmail("new@example.com");
+        input.setEnabled(false);
+        input.setPassword("hacked-password");
+        input.setDataPermType(DataPermType.CUSTOM);
+        input.setUnitId("unit-hacked");
+        input.setOrgId(null);
+
+        when(sysUserRepository.findById("1")).thenReturn(Optional.of(db));
+        when(sysUserRepository.exists(any(org.springframework.data.jpa.domain.Specification.class))).thenReturn(false);
+
+        SysUser result = sysUserService.update(input);
+
+        assertEquals("new-account", result.getAccount());
+        assertEquals("新名称", result.getName());
+        assertEquals("13800000000", result.getPhone());
+        assertEquals("new@example.com", result.getEmail());
+        assertFalse(result.getEnabled());
+        assertEquals("hashed-password", result.getPassword());
+        assertEquals(DataPermType.ALL, result.getDataPermType());
+        assertEquals(LocalDateTime.of(2026, 1, 1, 0, 0), result.getLastLoginTime());
+        assertNull(result.getUnitId());
+        assertNull(result.getOrgId());
     }
 
     @Test

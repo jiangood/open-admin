@@ -31,7 +31,7 @@ public class SysJobService extends BaseService<SysJob> {
     private final JobLogSizeService jobLogSizeService;
 
     @Transactional(rollbackFor = Exception.class)
-    public SysJob save(SysJob input, List<String> requestKeys) throws Exception {
+    public SysJob saveJob(SysJob input) throws Exception {
         SysJob db;
         String oldName = null;
         if (input.isNew()) {
@@ -40,8 +40,13 @@ public class SysJobService extends BaseService<SysJob> {
             SysJob old = repository.findById(input.getId()).orElse(null);
             Assert.notNull(old, "任务不存在");
             oldName = old.getName();
-            this.updateField(input, requestKeys);
-            db = repository.findById(input.getId()).orElse(null);
+            old.setName(input.getName());
+            old.setCron(input.getCron());
+            old.setEnabled(input.getEnabled());
+            old.setJobClass(input.getJobClass());
+            old.setJobData(input.getJobData());
+            old.setExtraInfo(input.getExtraInfo());
+            db = old;
         }
 
         // 先校验调度参数，确保后续 Quartz 操作不会因参数错误失败：

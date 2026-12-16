@@ -49,9 +49,9 @@ public class SysDictController {
 
     @HasPermission("sys-dict:update")
     @PostMapping("type-update")
-    public AjaxResult typeUpdate(@RequestBody DictTypeReq req, @RequestHeader("X-Body-Fields") List<String> updateFields) {
+    public AjaxResult typeUpdate(@RequestBody DictTypeReq req) {
         SysDictType param = BeanUtil.copyProperties(req, SysDictType.class);
-        SysDictType result = sysDictTypeService.update(param, updateFields);
+        SysDictType result = sysDictTypeService.update(param);
         return AjaxResult.ok().data(result.getId()).msg("更新成功");
     }
 
@@ -95,16 +95,16 @@ public class SysDictController {
     @PostMapping("create")
     public AjaxResult create(@RequestBody DictItemReq req) {
         SysDictItem param = BeanUtil.copyProperties(req, SysDictItem.class);
-        SysDictItem result = itemService.save(param, null);
+        SysDictItem result = itemService.save(param);
         return AjaxResult.ok().data(result.getId()).msg("创建成功");
     }
 
     @Log(value = "字典-更新", detail = "修改字典项「${#req.label ?: #req.code ?: #req.id}」")
     @HasPermission("sys-dict:update")
     @PostMapping("update")
-    public AjaxResult update(@RequestBody DictItemReq req, @RequestHeader("X-Body-Fields") List<String> updateFields) {
+    public AjaxResult update(@RequestBody DictItemReq req) {
         SysDictItem param = BeanUtil.copyProperties(req, SysDictItem.class);
-        SysDictItem result = itemService.save(param, updateFields);
+        SysDictItem result = itemService.save(param);
         return AjaxResult.ok().data(result.getId()).msg("更新成功");
     }
 

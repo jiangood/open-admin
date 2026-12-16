@@ -103,8 +103,9 @@ public class SysOrgService extends BaseService<SysOrg> {
 
     @Transactional(rollbackFor = Exception.class)
     @CacheEvict(key = "#input.id", condition = "#input.id != null")
-    public SysOrg save(SysOrg input, List<String> requestKeys) {
+    public SysOrg save(SysOrg input) {
         if (input.isNew()) {
+            input.setLeader(resolveLeader(input.getLeader()));
             return sysOrgRepository.save(input);
         }
 
@@ -113,8 +114,24 @@ public class SysOrgService extends BaseService<SysOrg> {
         List<String> childIdListById = this.findChildIdListById(id);
         Assert.state(!childIdListById.contains(input.getPid()), "父节点不能为本节点的子节点，请重新选择父节点");
 
-        this.updateField(input, requestKeys);
-        return sysOrgRepository.findById(id).orElse(null);
+        SysOrg db = sysOrgRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("机构不存在"));
+        db.setPid(input.getPid());
+        db.setName(input.getName());
+        db.setSeq(input.getSeq());
+        db.setEnabled(input.getEnabled());
+        db.setType(input.getType());
+        db.setExtra1(input.getExtra1());
+        db.setExtra2(input.getExtra2());
+        db.setExtra3(input.getExtra3());
+        db.setLeader(resolveLeader(input.getLeader()));
+        return db;
+    }
+
+    private SysUser resolveLeader(SysUser leader) {
+        if (leader == null || leader.getId() == null || leader.getId().isBlank()) {
+            return null;
+        }
+        return sysUserRepository.findById(leader.getId()).orElse(null);
     }
 
     public List<SysOrg> getLeafs(Collection<SysOrg> orgs) {

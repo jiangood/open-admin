@@ -46,4 +46,18 @@ public class SysDictTypeService extends BaseService<SysDictType> {
     public boolean isTypeCodeExist(String typeCode, String excludeId) {
         return this.isFieldExist(excludeId, SysDictType.Fields.typeCode, typeCode);
     }
+
+    @Transactional
+    public SysDictType update(SysDictType input) {
+        SysDictType db = repository.findById(input.getId()).orElse(null);
+        if (db == null) {
+            throw new IllegalArgumentException("字典类型不存在");
+        }
+        db.setPid(input.getPid());
+        db.setTypeCode(input.getTypeCode());
+        db.setTypeLabel(input.getTypeLabel());
+        db.setEnabled(input.getEnabled());
+        db.setSeq(input.getSeq());
+        return db;
+    }
 }

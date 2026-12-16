@@ -136,12 +136,24 @@ public class SysRoleService extends BaseService<SysRole> {
     }
 
     @Transactional
-    public SysRole save(SysRole input, List<String> requestKeys) {
+    public SysRole save(SysRole input) {
         if (input.isNew()) {
-            return repository.save(input);
+            SysRole role = new SysRole();
+            copyEditableFields(input, role);
+            return repository.save(role);
         }
 
-        this.updateField(input, requestKeys);
-        return repository.findById(input.getId()).orElse(null);
+        SysRole db = repository.findById(input.getId())
+                .orElseThrow(() -> new IllegalArgumentException(MSG_ROLE_NOT_EXIST));
+        copyEditableFields(input, db);
+        return db;
+    }
+
+    private void copyEditableFields(SysRole input, SysRole target) {
+        target.setName(input.getName());
+        target.setCode(input.getCode());
+        target.setSeq(input.getSeq());
+        target.setRemark(input.getRemark());
+        target.setEnabled(input.getEnabled());
     }
 }

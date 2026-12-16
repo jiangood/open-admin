@@ -1,8 +1,6 @@
 package io.github.jiangood.openadmin.framework.data;
 
-import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangood.openadmin.framework.data.specification.Spec;
-import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Persistable;
@@ -18,9 +16,6 @@ import java.util.Optional;
 public abstract class BaseService<T extends Persistable<String>> {
     @Autowired
     protected BaseRepository<T, String> repository;
-
-    @Autowired
-    private EntityManager entityManager;
 
     public List<T> findAll() {
         return repository.findAll();
@@ -62,12 +57,6 @@ public abstract class BaseService<T extends Persistable<String>> {
         return repository.save(entity);
     }
 
-    @Transactional
-    public T update(T input, List<String> fieldsToUpdate) {
-        updateField(input, fieldsToUpdate);
-        return repository.findById(((BaseEntity) input).getId()).orElse(null);
-    }
-
     public T findByField(String key, Object value) {
         return repository.findOne(Spec.<T>of().eq(key, value)).orElse(null);
     }
@@ -87,21 +76,5 @@ public abstract class BaseService<T extends Persistable<String>> {
 
     public boolean isUnique(String id, String fieldName, Object value) {
         return !isFieldExist(id, fieldName, value);
-    }
-
-    @Transactional
-    public void updateField(T entity, List<String> fieldsToUpdate) {
-        Assert.notEmpty(fieldsToUpdate, "fieldsToUpdate不能为空");
-        String id = (String) entityManager.getEntityManagerFactory()
-                .getPersistenceUnitUtil().getIdentifier(entity);
-        Assert.notNull(id, "id不能为空");
-
-        T db = repository.findById(id).orElse(null);
-        Assert.notNull(db, "数据不存在");
-
-        for (String fieldName : fieldsToUpdate) {
-            Object fieldValue = BeanUtil.getFieldValue(entity, fieldName);
-            BeanUtil.setFieldValue(db, fieldName, fieldValue);
-        }
     }
 }

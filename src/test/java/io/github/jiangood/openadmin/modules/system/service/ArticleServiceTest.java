@@ -2,9 +2,6 @@ package io.github.jiangood.openadmin.modules.system.service;
 
 import io.github.jiangood.openadmin.modules.system.entity.Article;
 import io.github.jiangood.openadmin.modules.system.repository.ArticleRepository;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.PersistenceUnitUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,7 +12,6 @@ import org.springframework.data.domain.Persistable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -33,12 +29,6 @@ class ArticleServiceTest {
     private SysUserService sysUserService;
     @Mock
     private SysFileService sysFileService;
-    @Mock
-    private EntityManager entityManager;
-    @Mock
-    private EntityManagerFactory entityManagerFactory;
-    @Mock
-    private PersistenceUnitUtil persistenceUnitUtil;
 
     private ArticleService articleService;
 
@@ -46,7 +36,6 @@ class ArticleServiceTest {
     void setUp() {
         articleService = new ArticleService(articleRepository, sysUserService, sysFileService);
         ReflectionTestUtils.setField(articleService, "repository", articleRepository);
-        ReflectionTestUtils.setField(articleService, "entityManager", entityManager);
     }
 
     @Test
@@ -54,7 +43,7 @@ class ArticleServiceTest {
         when(articleRepository.findById("no-such-id")).thenReturn(Optional.empty());
 
         Article input = newArticle("no-such-id");
-        assertThrows(IllegalArgumentException.class, () -> articleService.update(input, List.of("title")));
+        assertThrows(IllegalArgumentException.class, () -> articleService.update(input));
 
         verify(sysFileService, never()).discardTempFiles(any());
         verify(sysFileService, never()).confirmTempFiles(any());
@@ -68,16 +57,13 @@ class ArticleServiceTest {
         old.setContent("<img src=\"/file/public/img/202601/old.jpg\">");
         when(articleRepository.findById("a1")).thenReturn(Optional.of(old));
 
-        when(entityManager.getEntityManagerFactory()).thenReturn(entityManagerFactory);
-        when(entityManagerFactory.getPersistenceUnitUtil()).thenReturn(persistenceUnitUtil);
-        when(persistenceUnitUtil.getIdentifier(any())).thenReturn("a1");
-
         Article input = newArticle("a1");
         input.setCode("new-code");
+        input.setTitle("new-title");
         input.setMainImage("public/img/202601/new.jpg");
         input.setContent("<img src=\"/file/public/img/202601/new.jpg\">");
 
-        articleService.update(input, List.of("code", "title", "mainImage", "content"));
+        articleService.update(input);
 
         InOrder inOrder = inOrder(sysFileService);
         inOrder.verify(sysFileService).discardTempFiles(any(Persistable.class));
@@ -94,7 +80,7 @@ class ArticleServiceTest {
         Article input = newArticle("a1");
         input.setCode("dup-code");
 
-        assertThrows(RuntimeException.class, () -> articleService.update(input, List.of("code")));
+        assertThrows(RuntimeException.class, () -> articleService.update(input));
 
         verify(sysFileService, never()).discardTempFiles(any());
         verify(sysFileService, never()).confirmTempFiles(any());

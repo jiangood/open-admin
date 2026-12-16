@@ -74,7 +74,7 @@ public class SysOrgController {
         SysOrg input2 = BeanTool.copy(input, new SysOrg());
         input2.setType(input.getType());
 
-        sysOrgService.save(input2, null);
+        sysOrgService.save(input2);
         var loginUser = LoginTool.getUser();
         sysUserService.markPermsStale(loginUser.getId(), loginUser.getUsername());
 
@@ -84,14 +84,14 @@ public class SysOrgController {
     @Log(value = "机构-更新", detail = "修改机构「${#input.name ?: #input.id}」")
     @HasPermission("sys-org:update")
     @PostMapping("update")
-    public AjaxResult update(@RequestBody OrgReq input, @RequestHeader("X-Body-Fields") List<String> requestBodyKeys) {
+    public AjaxResult update(@RequestBody OrgReq input) {
         if (input.getLeader() != null && CharSequenceUtil.isEmpty(input.getLeader().getId())) {
             input.setLeader(null);
         }
         SysOrg input2 = BeanTool.copy(input, new SysOrg());
         input2.setType(input.getType());
 
-        sysOrgService.save(input2, requestBodyKeys);
+        sysOrgService.save(input2);
         var loginUser = LoginTool.getUser();
         sysUserService.markPermsStale(loginUser.getId(), loginUser.getUsername());
 

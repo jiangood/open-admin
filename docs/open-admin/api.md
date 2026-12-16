@@ -24,18 +24,17 @@ repository.findAll(spec, pageable);
 | `info(Optional<T>, notFoundMsg)` | 存在返回 `data`，否则 `AjaxResult.err(msg)` |
 | `page(service, pageable, specCustomizer)` | 构造 Spec 并分页；`specCustomizer` 可为 `null` |
 | `created()` / `created(saved)` / `updated()` / `deleted()` | 标准成功响应 |
-| `requireUpdate(id, fields, existingSupplier, notFoundMsg)` | 校验 id 非空、确有字段提交、记录存在，返回已有记录 |
+| `requireUpdate(id, existingSupplier, notFoundMsg)` | 校验 id 非空、记录存在，返回已有记录 |
 | `requireDelete(existing, notFoundMsg)` | 校验记录存在，返回已有记录（便于写日志详情） |
 
-校验失败抛 `BusinessException`，由全局异常处理器转成 `AjaxResult.err` 业务文案。`requireUpdate` 先校验 id/字段，再按需查询，id 为空时不会执行无效查询。
+校验失败抛 `BusinessException`，由全局异常处理器转成 `AjaxResult.err` 业务文案。`requireUpdate` 先校验 id，再按需查询，id 为空时不会执行无效查询。
 
 ```java
 @PostMapping("update")
-public AjaxResult update(@RequestBody Customer input,
-        @RequestHeader(value = "X-Body-Fields", required = false) List<String> updateFields) {
-    CrudOps.requireUpdate(input.getId(), updateFields,
-            () -> service.findById(input.getId()), "记录不存在");
-    service.save(input, updateFields);
+public AjaxResult update(@RequestBody CustomerUpdateReq req) {
+    CrudOps.requireUpdate(req.id(),
+            () -> service.findById(req.id()), "记录不存在");
+    service.update(req);
     return CrudOps.updated();
 }
 ```
@@ -59,7 +58,7 @@ public AjaxResult update(@RequestBody Customer input,
 | `OperationLogContext.setDetail("删除用户「" + user.getName() + "」")` | 代码补充详情，适合只有 id、或需要旧值的场景（优先级高于注解模板） |
 
 - 求值失败或结果为 null 时按空串处理，不影响业务方法；详情最长 500 字符
-- 部分更新场景可用 SpEL 的 `?:` 兜底，如 `${#input.name ?: #input.id}`，避免出现空的「」
+- 详情模板可用 SpEL 的 `?:` 兜底，如 `${#input.name ?: #input.id}`，避免出现空的「」
 - **不要拼接密码、令牌等敏感字段**：`params` 会按字段名自动脱敏，`detail` 不会
 - 日志页的「操作详情」列来自 `detail`，请求参数在行详情抽屉里查看
 - 每条日志同时记录 IP 与浏览器指纹：前端 `HttpClient` 自动附加请求头 `X-Browser-Fingerprint`（值为浏览器本地缓存的设备特征哈希），日志页可按完整指纹筛选；指纹可被伪造，仅作辅助排查，不能作为安全凭证

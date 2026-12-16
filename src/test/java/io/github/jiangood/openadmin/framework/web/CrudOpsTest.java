@@ -26,29 +26,14 @@ class CrudOpsTest {
     @Test
     void requireUpdateRejectsBlankId() {
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> CrudOps.requireUpdate("  ", List.of("name"), Optional.of("row"), "记录不存在"));
+                () -> CrudOps.requireUpdate("  ", Optional.of("row"), "记录不存在"));
         assertEquals(CrudOps.MSG_ID_REQUIRED, ex.getMessage());
-    }
-
-    @Test
-    void requireUpdateRejectsEmptyFields() {
-        BusinessException nullFields = assertThrows(BusinessException.class,
-                () -> CrudOps.requireUpdate("id", null, Optional.of("row"), "记录不存在"));
-        assertEquals(CrudOps.MSG_NO_FIELDS, nullFields.getMessage());
-
-        BusinessException emptyFields = assertThrows(BusinessException.class,
-                () -> CrudOps.requireUpdate("id", List.of(), Optional.of("row"), "记录不存在"));
-        assertEquals(CrudOps.MSG_NO_FIELDS, emptyFields.getMessage());
-
-        BusinessException blankFields = assertThrows(BusinessException.class,
-                () -> CrudOps.requireUpdate("id", List.of(" ", ""), Optional.of("row"), "记录不存在"));
-        assertEquals(CrudOps.MSG_NO_FIELDS, blankFields.getMessage());
     }
 
     @Test
     void requireUpdateDoesNotQueryWhenIdMissing() {
         AtomicBoolean queried = new AtomicBoolean(false);
-        assertThrows(BusinessException.class, () -> CrudOps.requireUpdate(null, List.of("name"), () -> {
+        assertThrows(BusinessException.class, () -> CrudOps.requireUpdate(null, () -> {
             queried.set(true);
             return Optional.empty();
         }, "记录不存在"));
@@ -58,13 +43,13 @@ class CrudOpsTest {
     @Test
     void requireUpdateRejectsMissingRecord() {
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> CrudOps.requireUpdate("id", List.of("name"), Optional.empty(), "客户不存在"));
+                () -> CrudOps.requireUpdate("id", Optional.empty(), "客户不存在"));
         assertEquals("客户不存在", ex.getMessage());
     }
 
     @Test
     void requireUpdateReturnsExistingRecord() {
-        String existing = CrudOps.requireUpdate("id", List.of("name"), Optional.of("row"), "记录不存在");
+        String existing = CrudOps.requireUpdate("id", Optional.of("row"), "记录不存在");
         assertEquals("row", existing);
     }
 

@@ -70,7 +70,7 @@ class ArticleFileTempTest {
         updateParam.setPosition(ArticlePosition.NONE);
         updateParam.setSeq(0);
         updateParam.setEnabled(true);
-        articleController.update(updateParam, keys());
+        articleController.update(updateParam);
 
         SysFile newFile = sysFileRepository.findByObjectName(newImage);
         assertEquals(FileStatus.IN_USE, newFile.getStatus());
@@ -106,7 +106,7 @@ class ArticleFileTempTest {
         updateParam.setPosition(ArticlePosition.NONE);
         updateParam.setSeq(0);
         updateParam.setEnabled(true);
-        articleController.update(updateParam, keys());
+        articleController.update(updateParam);
 
         assertEquals(FileStatus.IN_USE, sysFileRepository.findByObjectName(kept).getStatus());
         assertEquals(FileStatus.IN_USE, sysFileRepository.findByObjectName(added).getStatus());
@@ -135,7 +135,7 @@ class ArticleFileTempTest {
         updateParam.setSeq(0);
         updateParam.setEnabled(true);
 
-        assertThrows(BusinessException.class, () -> articleController.update(updateParam, keys()));
+        assertThrows(BusinessException.class, () -> articleController.update(updateParam));
 
         SysFile file = sysFileRepository.findByObjectName(shared);
         assertEquals("sys_article", file.getJoinTable());
@@ -198,7 +198,4 @@ class ArticleFileTempTest {
         return article.getId();
     }
 
-    private List<String> keys() {
-        return List.of("code", "title", "mainImage", "content", "position", "seq", "enabled");
-    }
 }

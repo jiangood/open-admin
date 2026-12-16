@@ -59,7 +59,7 @@ class SysJobServiceTest {
         SysJob job = newJob("not-a-cron", CleanTempFileJob.class.getName(), true);
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        assertThrows(IllegalArgumentException.class, () -> service.save(job, null));
+        assertThrows(IllegalArgumentException.class, () -> service.saveJob(job));
         verify(quartzService, never()).deleteJobByName(any());
         verify(quartzService, never()).deleteJob(any());
         verify(quartzService, never()).scheduleJob(any());
@@ -70,7 +70,7 @@ class SysJobServiceTest {
         SysJob job = newJob("0 */5 * * * ?", "com.example.NoSuchJob", true);
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        assertThrows(IllegalArgumentException.class, () -> service.save(job, null));
+        assertThrows(IllegalArgumentException.class, () -> service.saveJob(job));
         verify(quartzService, never()).deleteJobByName(any());
         verify(quartzService, never()).deleteJob(any());
         verify(quartzService, never()).scheduleJob(any());
@@ -81,7 +81,7 @@ class SysJobServiceTest {
         SysJob job = newJob("0 */5 * * * ?", CleanTempFileJob.class.getName(), true);
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        service.save(job, null);
+        service.saveJob(job);
 
         verify(quartzService).deleteJob(any());
         verify(quartzService).scheduleJob(any());
@@ -92,7 +92,7 @@ class SysJobServiceTest {
         SysJob job = newJob("not-a-cron", CleanTempFileJob.class.getName(), false);
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        service.save(job, null);
+        service.saveJob(job);
 
         verify(quartzService).deleteJob(any());
         verify(quartzService, never()).scheduleJob(any());

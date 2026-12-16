@@ -8,14 +8,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Persistable;
 import org.springframework.util.StringUtils;
 
-import java.util.Collection;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 public final class CrudOps {
     public static final String MSG_ID_REQUIRED = "id不能为空";
-    public static final String MSG_NO_FIELDS = "没有提交任何字段";
     public static final String MSG_RECORD_NOT_FOUND = "记录不存在";
 
     private CrudOps() {
@@ -54,23 +52,18 @@ public final class CrudOps {
     }
 
     public static <T> T requireUpdate(String id,
-                                      Collection<String> declaredFields,
                                       Supplier<Optional<T>> existingSupplier,
                                       String notFoundMsg) {
         if (!StringUtils.hasText(id)) {
             throw new BusinessException(MSG_ID_REQUIRED);
         }
-        if (declaredFields == null || declaredFields.stream().noneMatch(StringUtils::hasText)) {
-            throw new BusinessException(MSG_NO_FIELDS);
-        }
         return found(existingSupplier).orElseThrow(() -> new BusinessException(defaultNotFound(notFoundMsg)));
     }
 
     public static <T> T requireUpdate(String id,
-                                      Collection<String> declaredFields,
                                       Optional<T> existing,
                                       String notFoundMsg) {
-        return requireUpdate(id, declaredFields, () -> existing, notFoundMsg);
+        return requireUpdate(id, () -> existing, notFoundMsg);
     }
 
     public static <T> T requireDelete(Optional<T> existing, String notFoundMsg) {

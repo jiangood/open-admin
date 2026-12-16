@@ -127,20 +127,28 @@ public class SysUserService extends BaseService<SysUser> {
     }
 
     @Transactional
-    @Override
-    public SysUser update(SysUser input, List<String> fieldsToUpdate) {
-        Assert.state(this.isUnique(input.getId(), SysUser.Fields.account, input.getAccount()), "用户名已存在");
-        resolveOrg(input);
-        fieldsToUpdate.removeAll(List.of(
-            SysUser.Fields.password,
-            SysUser.Fields.dataPermType,
-            SysUser.Fields.lastPasswordChangeTime,
-            SysUser.Fields.shortcutMenus
-        ));
-        if (fieldsToUpdate.contains(SysUser.Fields.orgId) || fieldsToUpdate.contains(SysUser.Fields.unitId)) {
-            fieldsToUpdate.add(SysUser.Fields.unitId);
+    public SysUser update(SysUser input) {
+        SysUser db = sysUserRepository.findById(input.getId()).orElse(null);
+        Assert.notNull(db, MSG_USER_NOT_EXIST);
+        Assert.state(input.getAccount() == null
+                || this.isUnique(input.getId(), SysUser.Fields.account, input.getAccount()), "用户名已存在");
+
+        db.setAccount(input.getAccount());
+        db.setName(input.getName());
+        db.setPhone(input.getPhone());
+        db.setEmail(input.getEmail());
+        db.setEnabled(input.getEnabled());
+        db.setExtra1(input.getExtra1());
+        db.setExtra2(input.getExtra2());
+        db.setExtra3(input.getExtra3());
+        if (input.getOrgId() == null) {
+            db.setOrgId(null);
+            db.setUnitId(null);
+        } else {
+            db.setOrgId(input.getOrgId());
+            db.setUnitId(resolveUnitId(input.getOrgId()));
         }
-        return super.update(input, fieldsToUpdate);
+        return db;
     }
 
     private void resolveOrg(SysUser input) {
