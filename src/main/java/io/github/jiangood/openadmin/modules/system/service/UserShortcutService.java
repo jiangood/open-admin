@@ -26,7 +26,7 @@ public class UserShortcutService {
     public static final int MAX_SHORTCUTS = 10;
 
     private final SysUserRepository sysUserRepository;
-    private final UserMenuService userMenuService;
+    private final SysRoleService sysRoleService;
 
     @Transactional(readOnly = true)
     public List<UserCenterShortcutVO> list(String userId) {
@@ -42,7 +42,7 @@ public class UserShortcutService {
     @Transactional(readOnly = true)
     public List<TreeOption> options(String userId) {
         SysUser user = requireUser(userId);
-        List<MenuDefinition> menus = userMenuService.resolve(user);
+        List<MenuDefinition> menus = sysRoleService.ownMenu(user.getRoles());
         Map<String, MenuDefinition> menuMap = menus.stream()
                 .filter(menu -> !menu.isDivider())
                 .collect(Collectors.toMap(MenuDefinition::getId, menu -> menu,
@@ -102,7 +102,7 @@ public class UserShortcutService {
     }
 
     private Map<String, MenuDefinition> pageMenuMap(SysUser user) {
-        return pageMenus(userMenuService.resolve(user)).stream()
+        return pageMenus(sysRoleService.ownMenu(user.getRoles())).stream()
                 .collect(Collectors.toMap(MenuDefinition::getId, menu -> menu,
                         (oldValue, newValue) -> oldValue, LinkedHashMap::new));
     }

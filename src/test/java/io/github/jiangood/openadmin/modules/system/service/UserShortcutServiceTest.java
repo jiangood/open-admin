@@ -30,7 +30,7 @@ class UserShortcutServiceTest {
     private SysUserRepository sysUserRepository;
 
     @Mock
-    private UserMenuService userMenuService;
+    private SysRoleService sysRoleService;
 
     private UserShortcutService userShortcutService;
 
@@ -38,7 +38,7 @@ class UserShortcutServiceTest {
 
     @BeforeEach
     void setUp() {
-        userShortcutService = new UserShortcutService(sysUserRepository, userMenuService);
+        userShortcutService = new UserShortcutService(sysUserRepository, sysRoleService);
 
         user = new SysUser();
         user.setId("u1");
@@ -76,7 +76,7 @@ class UserShortcutServiceTest {
     @Test
     void list_shouldKeepSavedOrderAndSkipInvalidMenus() {
         user.setShortcutMenus(List.of("sys-role", "missing", "sys-user", "sys-role"));
-        when(userMenuService.resolve(user)).thenReturn(menus());
+        when(sysRoleService.ownMenu(user.getRoles())).thenReturn(menus());
 
         List<UserCenterShortcutVO> list = userShortcutService.list("u1");
 
@@ -86,7 +86,7 @@ class UserShortcutServiceTest {
 
     @Test
     void options_shouldContainOnlyAuthorizedPageMenusWithAncestors() {
-        when(userMenuService.resolve(user)).thenReturn(menus());
+        when(sysRoleService.ownMenu(user.getRoles())).thenReturn(menus());
 
         List<TreeOption> tree = userShortcutService.options("u1");
 
@@ -99,17 +99,6 @@ class UserShortcutServiceTest {
                 root.getChildren().stream().map(TreeOption::getKey).toList());
         assertTrue(root.getChildren().stream().allMatch(node -> Boolean.TRUE.equals(node.getLeaf())));
         assertTrue(root.getChildren().stream().noneMatch(node -> Boolean.TRUE.equals(node.getDisableCheckbox())));
-    }
-
-    @Test
-    void options_shouldUseResolvedMenuName() {
-        List<MenuDefinition> resolved = menus();
-        resolved.get(1).setName("自定义用户管理");
-        when(userMenuService.resolve(user)).thenReturn(resolved);
-
-        List<TreeOption> tree = userShortcutService.options("u1");
-
-        assertEquals("自定义用户管理", tree.get(0).getChildren().get(0).getTitle());
     }
 
     @Test
@@ -126,7 +115,7 @@ class UserShortcutServiceTest {
 
     @Test
     void save_shouldRejectUnauthorizedMenu() {
-        when(userMenuService.resolve(user)).thenReturn(menus());
+        when(sysRoleService.ownMenu(user.getRoles())).thenReturn(menus());
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userShortcutService.save("u1", List.of("sys-user", "not-exist")));
@@ -136,7 +125,7 @@ class UserShortcutServiceTest {
 
     @Test
     void save_shouldPersistNormalizedOrder() {
-        when(userMenuService.resolve(user)).thenReturn(menus());
+        when(sysRoleService.ownMenu(user.getRoles())).thenReturn(menus());
 
         List<UserCenterShortcutVO> saved = userShortcutService.save("u1",
                 List.of("sys-role", " ", "sys-user", "sys-role"));
@@ -149,7 +138,7 @@ class UserShortcutServiceTest {
     @Test
     void save_shouldAllowClearing() {
         user.setShortcutMenus(List.of("sys-user"));
-        when(userMenuService.resolve(user)).thenReturn(menus());
+        when(sysRoleService.ownMenu(user.getRoles())).thenReturn(menus());
 
         List<UserCenterShortcutVO> saved = userShortcutService.save("u1", List.of());
 
