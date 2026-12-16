@@ -1,3 +1,36 @@
+/* 侧栏滚动条：轨道透明、隐藏箭头，滑块用低对比度文字色，悬停加深 */
+.sidebar-scrollbar(@color) {
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, @color 30%, transparent) transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, @color 30%, transparent);
+    background-clip: padding-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, @color 52%, transparent);
+  }
+
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
 .main-layout {
   height: 100vh;
   overflow: hidden;
@@ -230,8 +263,8 @@
       max-height: 40vh;
       overflow-y: auto;
       padding-bottom: 4px;
-      scrollbar-width: thin;
       border-bottom: 1px solid color-mix(in srgb, var(--oa-sider-text, rgba(255, 255, 255, 0.85)) 14%, transparent);
+      .sidebar-scrollbar(var(--oa-sider-text, rgba(255, 255, 255, 0.85)));
 
       .shortcut-menu-title {
         padding: 8px 16px 4px;
@@ -252,8 +285,7 @@
       flex: 1;
       min-height: 0;
       overflow: auto;
-      scrollbar-width: thin;
-      scrollbar-color: unset;
+      .sidebar-scrollbar(var(--oa-sider-text, rgba(255, 255, 255, 0.85)));
 
       /* 菜单分隔线：加大上下间距，让不同菜单分组更清晰 */
       .ant-menu-item-divider {
@@ -363,6 +395,7 @@
     overflow-y: auto;
     padding-bottom: 4px;
     border-bottom: 1px solid var(--oa-color-border, #e8e8e8);
+    .sidebar-scrollbar(var(--oa-color-text, rgba(0, 0, 0, 0.88)));
 
     .shortcut-menu-title {
       padding: 8px 16px 4px;
@@ -375,6 +408,6 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    scrollbar-width: thin;
+    .sidebar-scrollbar(var(--oa-color-text, rgba(0, 0, 0, 0.88)));
   }
 }
