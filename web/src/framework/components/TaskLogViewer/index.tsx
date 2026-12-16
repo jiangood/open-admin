@@ -39,7 +39,7 @@ export class TaskLogViewer extends React.Component<TaskLogViewerProps> {
         if (!wsUrl) return null;
         let url = wsUrl;
         if (!url.startsWith("ws://") && !url.startsWith("wss://") && !url.startsWith("http://") && !url.startsWith("https://")) {
-            url = UrlUtils.getWebsocketBaseUrl() + UrlUtils.contextPath(url);
+            url = UrlUtils.toWebsocketUrl(url);
         } else if (url.startsWith("http://")) {
             url = "ws://" + url.substring(7);
         } else if (url.startsWith("https://")) {

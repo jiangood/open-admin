@@ -47,7 +47,7 @@ interface DownloadSettings {
 }
 
 const axiosInstance = axios.create({
-    baseURL: import.meta.env.VITE_SERVER_SERVLET_CONTEXT_PATH,
+    baseURL: getApiBaseUrl(),
     withCredentials: true,
     headers: {'Content-Type': 'application/json'},
     paramsSerializer: (params: Record<string, unknown>) => qs.stringify(params, {indices: false})

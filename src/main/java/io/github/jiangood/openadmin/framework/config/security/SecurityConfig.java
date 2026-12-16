@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -35,6 +36,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 
 @Slf4j
 @Configuration
@@ -55,6 +57,7 @@ public class SecurityConfig {
                                                    SessionRegistry sessionRegistry,
                                                    GeneratedValueStore generatedValueStore) throws Exception {
         http.securityMatcher("/admin/**", "/file/**", "/ureport/**")
+                .cors(Customizer.withDefaults())
                 .headers(cfg -> cfg
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
@@ -126,7 +129,8 @@ public class SecurityConfig {
     @Order(3)
     public SecurityFilterChain defaultFilterChain(HttpSecurity http) throws Exception {
         // 静态资源由 WebMvc 的缓存策略控制；默认的 no-cache 头会让带哈希的 assets 无法命中缓存
-        http.headers(cfg -> cfg.cacheControl(HeadersConfigurer.CacheControlConfig::disable))
+        http.cors(Customizer.withDefaults())
+                .headers(cfg -> cfg.cacheControl(HeadersConfigurer.CacheControlConfig::disable))
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll()
                 );
@@ -139,8 +143,39 @@ public class SecurityConfig {
     }
 
     @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        List<String> origins = systemProperties.getAllowedOrigins();
+        if (CollUtil.isNotEmpty(origins)) {
+            List<String> normalized = origins.stream()
+                    .filter(origin -> origin != null && !origin.isBlank())
+                    .map(origin -> origin.trim().replaceAll("/+$", ""))
+                    .toList();
+            if (normalized.contains("*")) {
+                throw new IllegalStateException("sys.allowed-origins 不允许配置 *（跨源请求需携带凭证）");
+            }
+            configuration.setAllowedOrigins(normalized);
+            configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+            configuration.setAllowedHeaders(List.of("*"));
+            configuration.setExposedHeaders(List.of("Content-Disposition", "Content-Range", "Accept-Ranges", "Content-Length"));
+            configuration.setAllowCredentials(true);
+            configuration.setMaxAge(3600L);
+        }
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
+    @Bean
     public CookieSameSiteSupplier rememberMeCookieSameSiteSupplier() {
-        return CookieSameSiteSupplier.ofLax().whenHasName(rememberMeCookieName());
+        String sameSite = environment.getProperty("server.servlet.session.cookie.same-site", "lax")
+                .trim().toLowerCase(Locale.ROOT);
+        CookieSameSiteSupplier supplier = switch (sameSite) {
+            case "none" -> CookieSameSiteSupplier.ofNone();
+            case "strict" -> CookieSameSiteSupplier.ofStrict();
+            default -> CookieSameSiteSupplier.ofLax();
+        };
+        return supplier.whenHasName(rememberMeCookieName());
     }
 
     private String rememberMeCookieName() {

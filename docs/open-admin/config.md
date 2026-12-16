@@ -20,7 +20,9 @@
 | `sys.maximum-sessions` | 最大并发会话数（同一账号同时在线数），超出时按 `sys.max-sessions-prevents-login` 处理 | 5 |
 | `sys.max-sessions-prevents-login` | 并发会话数超限时是否阻止新登录：`true` 阻止新登录（旧会话继续有效），`false` 踢出旧会话 | true |
 | `server.servlet.session.timeout` | 会话空闲超时，默认引用 `sys.session-idle-time` | 180m |
-| `server.servlet.session.cookie.same-site` | 会话 cookie 的 SameSite 策略；「记住我」cookie 固定为 Lax | lax |
+| `server.servlet.session.cookie.same-site` | 会话 cookie 与「记住我」cookie 的 SameSite 策略（`lax` / `strict` / `none`）；跨站客户端场景用 `none`（需同时 `secure: true` 且 HTTPS） | lax |
+| `server.servlet.session.cookie.secure` | 会话 cookie 是否仅通过 HTTPS 发送；`SameSite=None` 时必须为 `true`（线上经反向代理需正确传递 `X-Forwarded-Proto`） | false |
+| `sys.allowed-origins` | 允许跨源携带凭证访问 API 的前端来源列表（精确匹配，如 `https://tauri.localhost`）；留空表示不允许任何跨源请求，禁止配置 `*` | 空 |
 | `server.servlet.session.cookie.name` | 会话 cookie 名；同一域名/IP 下部署多套应用时必须各不相同 | JSESSIONID |
 | `server.compression.enabled` | 响应 gzip 压缩（静态资源与 JSON 等）；前置代理已压缩时可关闭 | true |
 | `logging.file.path` | 文件日志目录，由 `sys.data-dir` 派生 | ${sys.data-dir}/logs |
@@ -30,6 +32,22 @@
 | `sys.job-auto-register` | 启动时扫描 `BaseJob` 子类 / `@JobDescription` 并补建缺失的定时任务记录（只补建，不覆盖已有配置） | true |
 | `sys.job-log-retain-days` | 定时任务执行记录保留天数；任务执行后惰性清理（同一天最多一次，异步执行），`<=0` 表示不清理 | 30 |
 | `sys.job-log-size-warn-mb` | 定时任务日志文件总占用告警阈值（MB），仅用于管理页红色提示，不自动清理；`<=0` 关闭告警 | 1024 |
+
+> **跨站客户端（Tauri / WebView 等内嵌前端）**：页面源与接口源不同时，需把客户端源加入白名单，并允许跨站 Cookie；Web 同源访问不受影响：
+>
+> ```yaml
+> sys:
+>   allowed-origins:
+>     - https://tauri.localhost
+> server:
+>   servlet:
+>     session:
+>       cookie:
+>         same-site: none
+>         secure: true
+> ```
+>
+> 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；接口响应会暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`。客户端可注入运行时接口地址 `window.__OPEN_ADMIN_API_BASE__ = 'https://example.com'`（在框架脚本执行前），`HttpClient`、`UrlUtils.contextPath()`、下载与 WebSocket 地址会自动使用该地址；未注入时仍走构建期 `VITE_SERVER_SERVLET_CONTEXT_PATH`。
 
 > **「记住我」密钥自动生成**：签名密钥保存在 `${sys.data-dir}/config/generated.properties`（首次启动自动创建，权限 600），无需配置环境变量。删除文件中的 `sys.remember-me-key` 并重启即可轮换密钥，所有旧令牌立即失效。登录页的「记住我」提示文案由 `sys.remember-me-days` 经 `public/site-info` 下发，改配置后刷新页面即生效。
 
@@ -395,7 +413,7 @@ docker run -d --name rustfs -p 9000:9000 -p 9001:9001 \
 | 后端 `application.yml` | `server.servlet.context-path` |
 | 前端 `web/.env` | `VITE_SERVER_SERVLET_CONTEXT_PATH` |
 
-前端 `HttpClient` 自动带上 context-path 前缀；硬编码 URL 用 `UrlUtils.contextPath(path)` 拼接。
+前端 `HttpClient` 自动带上 context-path 前缀；硬编码 URL 用 `UrlUtils.contextPath(path)` 拼接。内嵌客户端可在页面脚本前注入 `window.__OPEN_ADMIN_API_BASE__`（如 `https://jt.example.com`）覆盖构建期配置，使接口、附件与下载地址指向线上源站；`UrlUtils.toWebsocketUrl(path)` 可把相对路径转换为对应 WebSocket 地址，`getApiOrigin()` 返回接口地址的 origin。
 
 ## 主题定制
 

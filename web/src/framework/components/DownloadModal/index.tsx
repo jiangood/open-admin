@@ -7,9 +7,10 @@ import axios from "axios";
 import qs from 'qs';
 import type {AxiosProgressEvent, AxiosRequestConfig, AxiosResponse} from "axios";
 import {emitLoginExpired, isLoginExpired} from "../../utils/AuthUtils";
+import {getApiBaseUrl} from "../../utils/ApiConfig";
 
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_SERVER_SERVLET_CONTEXT_PATH,
+  baseURL: getApiBaseUrl(),
   withCredentials: true,
   headers: {'Content-Type': 'application/json'},
   paramsSerializer: (params) => qs.stringify(params, {indices: false})

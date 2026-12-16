@@ -1,4 +1,5 @@
 import {StringUtils} from './StringUtils';
+import {getApiBaseUrl} from './ApiConfig';
 
 export class UrlUtils {
     static getParams(url: string | null = null): Record<string, string> {
@@ -54,12 +55,28 @@ export class UrlUtils {
     }
 
     static getWebsocketBaseUrl(): string {
+        const base = getApiBaseUrl();
+        if (/^https?:\/\//i.test(base)) {
+            try {
+                const url = new URL(base);
+                const protocol = url.protocol === 'http:' ? 'ws:' : 'wss:';
+                return `${protocol}//${url.host}`;
+            } catch {
+                /* 非法地址回退当前 origin */
+            }
+        }
         const protocol = location.protocol === 'http:' ? 'ws:' : 'wss:';
         return `${protocol}//${location.host}`;
     }
 
+    static toWebsocketUrl(path: string): string {
+        const resolved = UrlUtils.contextPath(path);
+        if (/^https?:\/\//i.test(resolved)) return resolved.replace(/^http/i, 'ws');
+        return UrlUtils.getWebsocketBaseUrl() + resolved;
+    }
+
     static contextPath(path: string): string {
-        const base = import.meta.env.VITE_SERVER_SERVLET_CONTEXT_PATH;
+        const base = getApiBaseUrl();
         if (base === '/' || base === '') return path;
         return base.replace(/\/+$/, '') + path;
     }

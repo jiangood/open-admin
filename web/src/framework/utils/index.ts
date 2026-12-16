@@ -1,6 +1,7 @@
 export * from "./DateUtils";
 export * from "./CronUtils";
 export * from "./ArrayUtils";
+export * from "./ApiConfig"
 export * from "./UrlUtils"
 export * from "./StringUtils"
 export * from "./EventBus";
