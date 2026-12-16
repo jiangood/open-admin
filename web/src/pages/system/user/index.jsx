@@ -186,9 +186,12 @@ export default class UserPage extends React.Component {
         const {currentOrgId, currentOrgName} = this.state;
 
         return <Page >
-            <Splitter>
-                <Splitter.Panel defaultSize={200} min={170} max={340} style={{paddingRight: 8}}>
+            <Splitter collapsible={{motion: true}}>
+                <Splitter.Panel defaultSize={200} min={170} max={340}
+                                collapsible={{end: true, showCollapsibleIcon: true}}
+                                style={{paddingRight: 8}}>
                     <Card size='small'
+                          style={{height: '100%'}}
                           title="组织机构"
                           extra={currentOrgId ? (
                               <Button type="link" size="small" onClick={this.clearOrgFilter}>查看全部</Button>
