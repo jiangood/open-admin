@@ -4,7 +4,8 @@ import {HttpClient} from "../utils";
 import {NamedIcon} from "../components/NamedIcon";
 
 interface OrgTreeProps {
-    onChange?: (orgId: string | null) => void;
+    onChange?: (orgId: string | null, node?: TreeDataNode) => void;
+    selectedKey?: string | null;
 }
 
 interface OrgTreeState {
@@ -29,9 +30,10 @@ export class OrgTree extends React.Component<OrgTreeProps, OrgTreeState> {
         })
     }
 
-    onSelectOrg = orgIds => {
+    onSelectOrg = (orgIds, info) => {
         const orgId = orgIds[0] || null;
-        this.props.onChange(orgId)
+        this.setState({currentOrgId: orgId});
+        this.props.onChange?.(orgId, info?.node)
     }
 
     render() {
@@ -44,8 +46,13 @@ export class OrgTree extends React.Component<OrgTreeProps, OrgTreeState> {
             return <Alert type={"warning"} title={'组织机构数据为空'}/>
         }
 
+        const selectedKeys = this.props.selectedKey !== undefined
+            ? (this.props.selectedKey ? [this.props.selectedKey] : [])
+            : (this.state.currentOrgId ? [this.state.currentOrgId] : []);
+
         return <Tree
             treeData={treeData}
+            selectedKeys={selectedKeys}
             defaultExpandAll
             onSelect={this.onSelectOrg}
             showIcon

@@ -1,5 +1,5 @@
 import PlusOutlined from '@ant-design/icons/PlusOutlined';
-import {Button, Card, Form, Input, Modal, Select, Splitter, Typography} from 'antd';
+import {Button, Card, Form, Input, Modal, Select, Splitter, Tag, Typography} from 'antd';
 import React from 'react';
 import {
     PermActions,
@@ -13,14 +13,17 @@ import {
     OrgTree,
     Page,
     ProTable,
+    ViewSwitch,
     ViewText,
 } from "../../../framework";
 import UserPerm from "./UserPermModal";
+import './index.less';
 
 export default class UserPage extends React.Component {
 
     state = {
         currentOrgId: null,
+        currentOrgName: '',
         addResultModal: { open: false, name: '', account: '', password: '' },
         resetPwdUser: null,
     }
@@ -50,8 +53,14 @@ export default class UserPage extends React.Component {
         })
     }
 
-    onSelectOrg = (key) => {
-        this.setState({currentOrgId: key}, () => this.tableRef.current.reload())
+    onSelectOrg = (key, node) => {
+        const name = key && typeof node?.title === 'string' ? node.title : '';
+        this.setState({currentOrgId: key, currentOrgName: name}, () => this.tableRef.current.reload())
+    }
+
+    clearOrgFilter = () => {
+        if (!this.state.currentOrgId) return;
+        this.setState({currentOrgId: null, currentOrgName: ''}, () => this.tableRef.current.reload())
     }
 
     handleAdd = () => {
@@ -64,12 +73,22 @@ export default class UserPage extends React.Component {
 
     columns = [
         {
-            title: '单位',
-            dataIndex: 'unitLabel',
-        },
-        {
-            title: '机构',
+            title: '所属机构',
             dataIndex: 'orgLabel',
+            width: 130,
+            render: (_, row) => {
+                const orgLabel = row.orgLabel || row.unitLabel;
+                if (!orgLabel) {
+                    return <Typography.Text type="secondary">—</Typography.Text>;
+                }
+                const showUnit = row.unitLabel && row.unitLabel !== orgLabel;
+                return (
+                    <div className="user-org-cell">
+                        <span className="user-org-name">{orgLabel}</span>
+                        {showUnit && <span className="user-org-unit">{row.unitLabel}</span>}
+                    </div>
+                );
+            },
         },
         {
             title: '姓名',
@@ -81,41 +100,43 @@ export default class UserPage extends React.Component {
             dataIndex: 'account',
             sorter: true
         },
-
-
         {
             title: '邮箱',
-            dataIndex: 'email'
+            dataIndex: 'email',
+            ellipsis: true,
+            responsive: ['xl'],
+            render: v => v || <Typography.Text type="secondary">—</Typography.Text>
         },
-
         {
             title: '角色',
             dataIndex: 'roleIds',
             render: (_, row) => {
-                if (row.roleNames) {
-                    return row.roleNames.join(',')
+                if (row.roleNames?.length) {
+                    return row.roleNames.join('、')
                 }
+                return <Typography.Text type="secondary">—</Typography.Text>
             },
         },
         {
             title: '状态',
             dataIndex: 'enabled',
+            width: 76,
             render(v) {
-                if (v == null) return null;
-                return v ? '是' : '否';
+                return <ViewSwitch value={v}/>
             },
         },
         {
             title: '数据权限',
             dataIndex: 'dataPermType',
+            responsive: ['xl'],
             render(v) {
                 return DictUtils.dictTag('dataPermType', v)
             }
         },
-
         {
             title: '创建时间',
             dataIndex: 'createTime',
+            responsive: ['xl'],
         },
         {
             title: '操作',
@@ -130,7 +151,13 @@ export default class UserPage extends React.Component {
                         {label: '编辑', perm: 'sys-user:update', onClick: () => this.handleEdit(record)},
                         {label: '授权', perm: 'sys-user:grant-permission', onClick: () => this.permRef.current.show(record)},
                         {label: '重置密码', perm: 'sys-user:reset-password', onClick: () => this.resetPwd(record)},
-                        {label: '删除', perm: 'sys-user:delete', confirm: '是否确定删除用户', onClick: () => this.handleDelete(record)},
+                        {
+                            label: '删除',
+                            perm: 'sys-user:delete',
+                            danger: true,
+                            confirm: '是否确定删除用户',
+                            onClick: () => this.handleDelete(record)
+                        },
                     ]}
                 />;
             },
@@ -156,18 +183,33 @@ export default class UserPage extends React.Component {
     }
 
     render() {
+        const {currentOrgId, currentOrgName} = this.state;
 
         return <Page >
             <Splitter>
-                <Splitter.Panel defaultSize={240} style={{paddingRight: 8}}>
-                    <Card size='small'>
-                        <OrgTree onChange={this.onSelectOrg}/>
+                <Splitter.Panel defaultSize={200} min={170} max={340} style={{paddingRight: 8}}>
+                    <Card size='small'
+                          title="组织机构"
+                          extra={currentOrgId ? (
+                              <Button type="link" size="small" onClick={this.clearOrgFilter}>查看全部</Button>
+                          ) : null}>
+                        <OrgTree selectedKey={currentOrgId} onChange={this.onSelectOrg}/>
                     </Card>
                 </Splitter.Panel>
                 <Splitter.Panel style={{paddingLeft: 8}}>
                     <ProTable
                         searchFormCols={3}
                         actionRef={this.tableRef}
+                        toolBarRender={() => (
+                            currentOrgId ? (
+                                <Tag closable onClose={(e) => {
+                                    e.preventDefault();
+                                    this.clearOrgFilter();
+                                }}>
+                                    当前机构：{currentOrgName || '已选择'}
+                                </Tag>
+                            ) : null
+                        )}
                         toolBarRightRender={() => (
                             <PermActions actions={[
                                 {label: '新增', type: 'primary', icon: <PlusOutlined/>, perm: 'sys-user:create', onClick: this.handleAdd},
@@ -181,19 +223,19 @@ export default class UserPage extends React.Component {
                         searchFormRender={() => (
                             <>
                                 <Form.Item label='姓名' name='name'>
-                                    <Input/>
+                                    <Input allowClear placeholder='请输入姓名'/>
                                 </Form.Item>
                                 <Form.Item label='登录账号' name='account'>
-                                    <Input/>
+                                    <Input allowClear placeholder='请输入登录账号'/>
                                 </Form.Item>
                                 <Form.Item label='手机号' name='phone'>
-                                    <Input/>
+                                    <Input allowClear placeholder='请输入手机号'/>
                                 </Form.Item>
                                 <Form.Item label='角色' name='roleId'>
                                     <FieldRemoteSelect url='admin/sys-role/options' placeholder='请选择角色'/>
                                 </Form.Item>
                                 <Form.Item label='状态' name='enabled'>
-                                    <Select allowClear placeholder='全部' options={[{value: true, label: '启用'}, {value: false, label: '停用'}]}/>
+                                    <Select allowClear placeholder='全部' options={[{value: true, label: '启用'}, {value: false, label: '禁用'}]}/>
                                 </Form.Item>
                             </>
                         )}

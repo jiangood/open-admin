@@ -2,7 +2,7 @@ import PlusOutlined from '@ant-design/icons/PlusOutlined';
 import SearchOutlined from '@ant-design/icons/SearchOutlined';
 import {Form, Input, InputNumber} from 'antd'
 import React from 'react'
-import {FieldBoolean, FormModal, getMessageApi, HttpClient, Page, PageUtils, PermActions, ProTable, UserPicker, ViewText} from "../../../framework";
+import {FieldBoolean, FormModal, getMessageApi, HttpClient, Page, PageUtils, PermActions, ProTable, UserPicker} from "../../../framework";
 
 
 export default class RolePage extends React.Component {
@@ -87,17 +87,6 @@ export default class RolePage extends React.Component {
                 return v ? '是' : '否';
             },
 
-
-        },
-        {
-            title: '权限码',
-            dataIndex: 'perms',
-            width: 300,
-            render(v) {
-                if (v) {
-                    return <ViewText value={v.join(',')} ellipsis={true} />
-                }
-            }
 
         },
 
