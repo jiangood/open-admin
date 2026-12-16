@@ -8,7 +8,6 @@ public class DictItemReq {
     String typeCode;
     String code;
     String label;
-    Boolean enabled;
     String color;
     Integer seq;
 }

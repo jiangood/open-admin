@@ -18,7 +18,7 @@ export class FieldRemoteSelect extends BaseRemoteSelect<FieldRemoteSelectProps> 
     };
 
     render() {
-        const {value, placeholder, multiple, ...rest} = this.props;
+        const {value, placeholder, multiple, style, ...rest} = this.props;
         const {data, loading} = this.state;
 
         return (
@@ -26,7 +26,7 @@ export class FieldRemoteSelect extends BaseRemoteSelect<FieldRemoteSelectProps> 
                 showSearch={this.getShowSearch()}
                 options={data}
                 notFoundContent={this.getNotFoundContent()}
-                style={{width: '100%', minWidth: 200}}
+                style={{width: '100%', ...style}}
                 allowClear
                 loading={loading}
                 value={value}

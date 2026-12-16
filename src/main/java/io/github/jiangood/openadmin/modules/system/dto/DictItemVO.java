@@ -11,7 +11,6 @@ public class DictItemVO {
     private String label;
 
     private String color;
-    private  Boolean enabled ;
     private Integer seq;
 
     private String typeCode;

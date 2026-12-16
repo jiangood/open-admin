@@ -6,6 +6,7 @@ import FolderOutlined from '@ant-design/icons/FolderOutlined';
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined';
 
 import {PermActions, DictUtils, FieldDateRange, FieldDictSelect, FieldUploadFile, getMessageApi, HttpClient, Page, ProTable, UrlUtils, ViewImage} from "../../../framework";
+import './index.less';
 
 const ALL_FOLDER_KEY = '__all__'
 
@@ -96,95 +97,88 @@ export default class FilePage extends React.Component {
         {
             title: '缩略图',
             dataIndex: 'objectName',
-            width: 80,
+            width: 64,
             render: (objectName, record) => {
                 if (record.type !== 'image') {
-                    return '-'
+                    return <Typography.Text type="secondary">—</Typography.Text>
                 }
                 return <ViewImage value={objectName} size={48}/>
             },
         },
         {
             title: '原始名称',
-            tooltip: '上传时候的文件名',
             dataIndex: 'originName',
-            width: 200,
-        },
-        {
-            title: '存储名称',
-            dataIndex: 'objectName',
-            tooltip: '文件唯一标识id',
-            width: 200,
+            width: 170,
+            render: (v, record) => (
+                <div className="file-name-cell">
+                    <span className="file-name-primary" title={v}>{v || '—'}</span>
+                    <span className="file-name-secondary" title={record.objectName}>{record.objectName}</span>
+                </div>
+            ),
         },
         {
             title: '文件大小',
             dataIndex: 'sizeInfo',
-            width: 100,
-        },
-        {
-            title: '扩展名',
-            dataIndex: 'suffix',
             width: 90,
-        },
-        {
-            title: 'MIME',
-            dataIndex: 'mimeType',
-            width: 130,
         },
         {
             title: '类型',
             dataIndex: 'type',
-            width: 80,
-            render(v) {
-                return v || '-'
+            width: 110,
+            responsive: ['xl'],
+            render: (v, record) => {
+                const primary = record.suffix || v || '—'
+                return (
+                    <div className="file-name-cell" title={record.mimeType || ''}>
+                        <span className="file-name-primary">{primary}</span>
+                        {record.mimeType && <span className="file-name-secondary">{record.mimeType}</span>}
+                    </div>
+                )
             },
         },
         {
             title: '状态',
             dataIndex: 'status',
-            width: 100,
+            width: 76,
             render(status) {
-                return DictUtils.dictTag('fileStatus', status) || (status || '-')
+                return DictUtils.dictTag('fileStatus', status) || (status || '—')
             },
         },
         {
             title: '上传时间',
             dataIndex: 'createTime',
-            width: 160,
+            width: 140,
+            responsive: ['xl'],
         },
         {
             title: '上传者',
             dataIndex: 'createUserLabel',
-            width: 100,
+            width: 90,
+            responsive: ['xxl'],
         },
         {
-            title: '关联表',
+            title: '关联',
             dataIndex: 'joinTable',
-            width: 120,
-            render(v) {
-                return v || '-'
-            },
-        },
-        {
-            title: '关联ID',
-            dataIndex: 'joinId',
             width: 160,
-            render(v) {
-                return v || '-'
+            responsive: ['xxl'],
+            render: (v, record) => {
+                const joinText = [v, record.joinId].filter(Boolean).join(' / ')
+                if (!joinText) return <Typography.Text type="secondary">—</Typography.Text>
+                return <span className="file-join-text" title={joinText}>{joinText}</span>
             },
         },
         {
             title: '操作',
             dataIndex: 'option',
             fixed: 'right',
-            width: 120,
+            width: 96,
             render: (_, record) => (
                 <PermActions
                     more
                     size="small"
                     actions={[
                         {label: '预览', onClick: () => window.open(UrlUtils.contextPath('/file/' + record.objectName), '_blank')},
-                        {label: '删除', perm: 'sys-file:delete', confirm: '是否确定删除文件信息', onClick: () => this.handleDelete(record)},
+                        {label: '删除', perm: 'sys-file:delete', danger: true, confirm: '是否确定删除文件信息', onClick: () => this.handleDelete(record)},
                     ]}
                 />
             ),
@@ -222,11 +216,12 @@ export default class FilePage extends React.Component {
         }] : []
 
         return <Card size='small'
+                     className="file-folder-card"
+                     style={{height: '100%'}}
                      loading={treeLoading}
-                     title={<div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                         <Typography.Text strong>文件夹</Typography.Text>
-                         <Button type='text' size='small' icon={<ReloadOutlined/>} title='刷新文件夹' onClick={this.loadFolderTree}/>
-                     </div>}
+                     title="文件夹"
+                     extra={<Button type='text' size='small' icon={<ReloadOutlined/>} title='刷新文件夹'
+                                    onClick={this.loadFolderTree}/>}
         >
             {treeData.length > 0 ? <Tree
                     treeData={treeData}
@@ -244,8 +239,10 @@ export default class FilePage extends React.Component {
 
     render() {
         return <Page>
-            <Splitter>
-                <Splitter.Panel defaultSize={280} style={{paddingRight: 8}}>
+            <Splitter collapsible={{motion: true}}>
+                <Splitter.Panel defaultSize={220} min={170} max={340}
+                                collapsible={{end: true, showCollapsibleIcon: true}}
+                                style={{paddingRight: 8}}>
                     {this.renderFolderTree()}
                 </Splitter.Panel>
                 <Splitter.Panel style={{paddingLeft: 8}}>
@@ -278,16 +275,14 @@ export default class FilePage extends React.Component {
                         searchFormRender={() => (
                             <>
                                 <Form.Item label='文件名' name='originName'>
-                                    <Input/>
-                                </Form.Item>
-                                <Form.Item label='对象名称' name='objectName'>
-                                    <Input/>
+                                    <Input allowClear placeholder='请输入文件名'/>
                                 </Form.Item>
                                 <Form.Item label='状态' name='status'>
-                                    <FieldDictSelect typeCode='fileStatus'/>
+                                    <FieldDictSelect typeCode='fileStatus' allowClear placeholder='全部状态'/>
                                 </Form.Item>
-                                <Form.Item label='上传时间' name='dateRange'>
-                                    <FieldDateRange/>
+                                <Form.Item label='上传时间' name='dateRange' style={{gridColumn: '1 / -1'}}>
+                                    <FieldDateRange style={{width: '100%'}}
+                                                    placeholder={['开始日期', '结束日期']}/>
                                 </Form.Item>
                             </>
                         )}

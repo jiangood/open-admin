@@ -1,7 +1,8 @@
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
 import EditOutlined from '@ant-design/icons/EditOutlined';
 import PlusOutlined from '@ant-design/icons/PlusOutlined';
-import {AutoComplete, Button, Form, Input, InputNumber, Modal, Tag, TreeSelect} from 'antd';
+import SearchOutlined from '@ant-design/icons/SearchOutlined';
+import {AutoComplete, Button, Form, Input, InputNumber, Modal, Tag, Tooltip, TreeSelect, Typography} from 'antd';
 import React from 'react';
 import {
     PermActions,
@@ -13,6 +14,7 @@ import {
     ProTable,
     ViewSwitch,
 } from "../../../framework";
+import './index.less';
 
 const COLOR_OPTIONS = [
     {value: 'SUCCESS', label: '成功'},
@@ -26,12 +28,19 @@ const COLOR_OPTIONS = [
     {value: 'GRAY', label: '灰色'},
 ]
 
+const COLOR_LABELS = COLOR_OPTIONS.reduce((map, item) => {
+    map[item.value] = item.label;
+    return map;
+}, {});
+
 export default class DictPage extends React.Component {
 
     state = {
         typeTree: [],
         itemsModalOpen: false,
         currentType: null,
+        typeModalTitle: '编辑字典类型',
+        itemModalTitle: '编辑字典项',
     }
 
     typesTableRef = React.createRef();
@@ -64,20 +73,34 @@ export default class DictPage extends React.Component {
 
     requestTypes = (params) => {
         return HttpClient.get('admin/dict/type-tree', null, {autoShowErrorMessage: false}).then(rs => {
-            const types = this.flattenTypes(rs.data).filter(t => {
-                if (params.typeCode && !(t.typeCode || '').includes(params.typeCode)) return false
-                if (params.typeLabel && !(t.typeLabel || '').includes(params.typeLabel)) return false
-                return true
-            })
+            const keyword = (params.keyword || '').trim().toLowerCase()
+            const allNodes = this.flattenTypes(rs.data)
+            const nodeMap = new Map(allNodes.map(t => [t.id, t]))
+            const types = allNodes
+                .filter(t => t.typeCode != null)
+                .map(t => {
+                    const parent = t.pid ? nodeMap.get(t.pid) : null
+                    return {
+                        ...t,
+                        parentLabel: parent?.typeCode != null ? parent.typeLabel : null,
+                    }
+                })
+                .filter(t => {
+                    if (!keyword) return true
+                    return t.typeCode.toLowerCase().includes(keyword)
+                        || (t.typeLabel || '').toLowerCase().includes(keyword)
+                })
             return {data: {content: types, totalElements: types.length, size: 10}}
         })
     }
 
     handleTypeAdd = () => {
+        this.setState({typeModalTitle: '新增字典类型'})
         this.typeModalRef.current.open({enabled: true})
     }
 
     handleTypeEdit = (record) => {
+        this.setState({typeModalTitle: '编辑字典类型'})
         this.typeModalRef.current.open({...record})
     }
 
@@ -107,10 +130,12 @@ export default class DictPage extends React.Component {
     }
 
     handleItemAdd = () => {
+        this.setState({itemModalTitle: '新增字典项'})
         this.itemModalRef.current.open({typeCode: this.state.currentType?.typeCode})
     }
 
     handleItemEdit = record => {
+        this.setState({itemModalTitle: '编辑字典项'})
         this.itemModalRef.current.open(record)
     }
 
@@ -131,9 +156,21 @@ export default class DictPage extends React.Component {
 
     typeColumns = [
         {title: '类型编码', dataIndex: 'typeCode'},
-        {title: '类型名称', dataIndex: 'typeLabel'},
         {
-            title: '内置枚举', dataIndex: 'isEnum',
+            title: '类型名称', dataIndex: 'typeLabel',
+            render(v, record) {
+                return (
+                    <div className="dict-type-name-cell">
+                        <span>{v}</span>
+                        {record.parentLabel && (
+                            <span className="dict-type-parent">上级：{record.parentLabel}</span>
+                        )}
+                    </div>
+                );
+            }
+        },
+        {
+            title: '来源', dataIndex: 'isEnum',
             render(v) {
                 return <Tag color={v ? 'blue' : 'default'}>{v ? '内置' : '自定义'}</Tag>
             }
@@ -149,11 +186,13 @@ export default class DictPage extends React.Component {
             title: '操作', dataIndex: 'option',
             render: (_, record) => {
                 return <PermActions
+                    more
+                    visibleCount={2}
                     size="small"
                     actions={[
                         {label: '编辑', perm: 'sys-dict:update', icon: <EditOutlined/>, onClick: () => this.handleTypeEdit(record)},
-                        {label: '删除', perm: 'sys-dict:delete', icon: <DeleteOutlined/>, danger: true, confirm: '是否确定删除此类型及其所有子类型和字典项？', onClick: () => this.handleTypeDelete(record)},
                         {label: '字典项', perm: 'sys-dict:read', onClick: () => this.handleItemsModal(record)},
+                        {label: '删除', perm: 'sys-dict:delete', icon: <DeleteOutlined/>, danger: true, confirm: '是否确定删除此类型及其所有子类型和字典项？', onClick: () => this.handleTypeDelete(record)},
                     ]}
                 />;
             },
@@ -166,13 +205,9 @@ export default class DictPage extends React.Component {
         {
             title: '颜色', dataIndex: 'color',
             render(v) {
-                if (v) return <Tag color={v.toLowerCase()}>{v}</Tag>
-            }
-        },
-        {
-            title: '启用', dataIndex: 'enabled',
-            render(v) {
-                return <ViewSwitch value={v}/>
+                if (!v) return <Typography.Text type="secondary">—</Typography.Text>
+                const label = COLOR_LABELS[v.toUpperCase()] || v
+                return <Tooltip title={v}><Tag color={v.toLowerCase()}>{label}</Tag></Tooltip>
             }
         },
         {title: '序号', dataIndex: 'seq'},
@@ -180,11 +215,16 @@ export default class DictPage extends React.Component {
             title: '操作', dataIndex: 'option',
             render: (_, record) => {
                 return <PermActions
-                    more
                     size="small"
                     actions={[
                         {label: '编辑', perm: 'sys-dict:update', onClick: () => this.handleItemEdit(record)},
-                        {label: '删除', perm: 'sys-dict:delete', confirm: '是否确定删除字典项', onClick: () => this.handleItemDelete(record)},
+                        {
+                            label: '删除',
+                            perm: 'sys-dict:delete',
+                            danger: true,
+                            confirm: '是否确定删除字典项',
+                            onClick: () => this.handleItemDelete(record)
+                        },
                     ]}
                 />;
             },
@@ -203,13 +243,15 @@ export default class DictPage extends React.Component {
                 searchInline
                 searchFormRender={() => (
                     <>
-                        <Form.Item name='typeCode'><Input.Search allowClear placeholder='类型编码关键字'/></Form.Item>
-                        <Form.Item name='typeLabel'><Input.Search allowClear placeholder='类型名称关键字'/></Form.Item>
+                        <Form.Item name='keyword' noStyle>
+                            <Input prefix={<SearchOutlined/>} allowClear placeholder='搜索类型编码 / 名称'/>
+                        </Form.Item>
+                        <Button type='primary' htmlType='submit'>查询</Button>
                     </>
                 )}
-                toolBarRender={() => (
-                    <PermActions size='small' actions={[
-                        {label: '新增类型', perm: 'sys-dict:create', icon: <PlusOutlined/>, onClick: this.handleTypeAdd},
+                toolBarRightRender={() => (
+                    <PermActions actions={[
+                        {label: '新增类型', type: 'primary', perm: 'sys-dict:create', icon: <PlusOutlined/>, onClick: this.handleTypeAdd},
                     ]}/>
                 )}
             />
@@ -223,29 +265,36 @@ export default class DictPage extends React.Component {
                 width={720}
             >
                 {currentType && (
-                    <>
-                        <Button type='primary' style={{marginBottom: 8}} icon={<PlusOutlined/>} onClick={this.handleItemAdd}>
-                            新增字典项
-                        </Button>
-                        <ProTable
-                            key={currentType.typeCode}
-                            rowKey='uid'
-                            actionRef={this.itemsTableRef}
-                            request={(params) => {
-                                params.typeCode = currentType.typeCode
-                                return HttpClient.get('admin/dict/page', params)
-                            }}
-                            columns={this.itemColumns}
-                        />
-                    </>
+                    <ProTable
+                        key={currentType.typeCode}
+                        rowKey='uid'
+                        actionRef={this.itemsTableRef}
+                        toolBarRightRender={() => (
+                            <Button type='primary' icon={<PlusOutlined/>} onClick={this.handleItemAdd}>
+                                新增字典项
+                            </Button>
+                        )}
+                        request={async (params) => {
+                            const rs = await HttpClient.get('admin/dict/page', {typeCode: currentType.typeCode})
+                            return {
+                                ...rs,
+                                data: {
+                                    ...rs.data,
+                                    size: params.size || 10,
+                                }
+                            }
+                        }}
+                        columns={this.itemColumns}
+                    />
                 )}
             </Modal>
 
-            <FormModal ref={this.typeModalRef} title='编辑字典类型'
+            <FormModal ref={this.typeModalRef} title={this.state.typeModalTitle}
                        onFinish={this.handleTypeFormFinish}>
                 <Form.Item label='父类型' name='pid'>
                     <TreeSelect treeData={this.state.typeTree}
                                 fieldNames={{label: 'typeLabel', value: 'id'}}
+                                placeholder='请选择父类型（可选）'
                                 allowClear/>
                 </Form.Item>
                 <Form.Item label='类型编码' name='typeCode' rules={[{required: true}]}>
@@ -258,20 +307,20 @@ export default class DictPage extends React.Component {
                     <FieldBoolean/>
                 </Form.Item>
                 <Form.Item label='序号' name='seq'>
-                    <InputNumber/>
+                    <InputNumber placeholder='请输入序号'/>
                 </Form.Item>
             </FormModal>
 
-            <FormModal ref={this.itemModalRef} title='编辑字典项'
+            <FormModal ref={this.itemModalRef} title={this.state.itemModalTitle}
                        onFinish={this.onItemFormFinish}>
                 <Form.Item label='类型编码' name='typeCode'>
                     <Input disabled/>
                 </Form.Item>
                 <Form.Item label='编码' name='code' rules={[{required: true}]}>
-                    <Input/>
+                    <Input placeholder='举例: DRAFT'/>
                 </Form.Item>
                 <Form.Item label='标签' name='label' rules={[{required: true}]} help='显示文本'>
-                    <Input/>
+                    <Input placeholder='举例: 待提交'/>
                 </Form.Item>
                 <Form.Item label='颜色' name='color'>
                     <AutoComplete
@@ -285,10 +334,7 @@ export default class DictPage extends React.Component {
                     />
                 </Form.Item>
                 <Form.Item label='序号' name='seq'>
-                    <InputNumber/>
-                </Form.Item>
-                <Form.Item label='启用' name='enabled' rules={[{required: true}]}>
-                    <FieldBoolean/>
+                    <InputNumber placeholder='请输入序号'/>
                 </Form.Item>
             </FormModal>
         </Page>

@@ -26,7 +26,6 @@ public class SysDictService {
             dto.setTypeCode(item.getTypeCode());
             dto.setCode(item.getCode());
             dto.setLabel(item.getLabel());
-            dto.setEnabled(item.getEnabled());
             dto.setColor(item.getColor());
             dto.setSeq(item.getSeq());
             dto.setUid(item.getTypeCode() + "-" + item.getCode());

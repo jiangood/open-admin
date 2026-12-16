@@ -22,22 +22,24 @@ export default class LogPage extends React.Component {
         {
             title: '操作者',
             dataIndex: 'username',
-            width: 120,
+            width: 85,
         },
         {
             title: '操作',
             dataIndex: 'operation',
-            width: 160,
+            width: 115,
         },
         {
             title: '操作详情',
             dataIndex: 'detail',
-            render: (v) => v ? <ViewText value={v} ellipsis={true} maxLength={40}/> : '-',
+            width: 150,
+            ellipsis: true,
+            render: (v) => v ? <ViewText value={v} ellipsis={true} maxLength={18}/> : '-',
         },
         {
             title: 'IP',
             dataIndex: 'ip',
-            width: 140,
+            width: 105,
         },
         {
             title: (
@@ -46,19 +48,20 @@ export default class LogPage extends React.Component {
                 </Tooltip>
             ),
             dataIndex: 'fingerprint',
-            width: 190,
+            width: 180,
+            responsive: ['xl'],
             render: (v) => this.renderFingerprint(v),
         },
         {
             title: '时间',
             dataIndex: 'operationTime',
             sorter: true,
-            width: 180,
+            width: 145,
         },
         {
             title: '结果',
             dataIndex: 'success',
-            width: 80,
+            width: 64,
             render(v) {
                 return <Tag color={v ? 'green' : 'red'}>{v ? '成功' : '失败'}</Tag>
             }
@@ -66,7 +69,7 @@ export default class LogPage extends React.Component {
         {
             title: '详情',
             dataIndex: 'option',
-            width: 80,
+            width: 60,
             fixed: 'right',
             render: (_, record) => (
                 <Button type='link' size='small'

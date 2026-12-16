@@ -93,28 +93,37 @@ export default class extends React.Component {
     }
 
     columns = [
-        {title: '开始时间', dataIndex: 'createTime', width: 170},
-        {title: '类型', dataIndex: 'type', width: 120, render: typeTagOf},
+        {
+            title: '开始 / 结束时间', dataIndex: 'createTime', width: 170,
+            render: (v, row) => (
+                <div style={{display: 'flex', flexDirection: 'column', lineHeight: 1.35}}>
+                    <span>{v || '-'}</span>
+                    <span style={{fontSize: 12, color: 'var(--oa-color-text-tertiary, #999)'}}>
+                        {row.endTime || (row.status === 'RUNNING' ? '运行中' : '-')}
+                    </span>
+                </div>
+            ),
+        },
+        {title: '类型', dataIndex: 'type', width: 110, render: typeTagOf},
         {
             title: '任务', dataIndex: 'title', ellipsis: true,
             render: (v, row) => v || row.logId,
         },
-        {title: '触发人', dataIndex: 'triggerUser', width: 110, render: v => v || '-'},
+        {title: '触发人', dataIndex: 'triggerUser', width: 90, render: v => v || '-'},
         {
-            title: '状态', dataIndex: 'status', width: 90,
+            title: '状态', dataIndex: 'status', width: 80,
             render: (_, row) => row.error
                 ? <Tooltip title={row.error}>{statusTagOf(row.status)}</Tooltip>
                 : statusTagOf(row.status),
         },
-        {title: '结束时间', dataIndex: 'endTime', width: 170, render: v => v || '-'},
         {
-            title: '耗时', dataIndex: 'timeSpend', width: 100,
+            title: '耗时', dataIndex: 'timeSpend', width: 80,
             render: (v, row) => row.status === 'RUNNING'
                 ? '-'
                 : v != null ? DateUtils.friendlyTotalTime(v) : '-',
         },
         {
-            title: '操作', dataIndex: 'option', valueType: 'option', width: 150, fixed: 'right',
+            title: '操作', dataIndex: 'option', valueType: 'option', width: 130, fixed: 'right',
             render: (_, row) => <>
                 <PermActions size='small' actions={[
                     {label: '日志', perm: 'task:view', onClick: () => this.openLog(row)},

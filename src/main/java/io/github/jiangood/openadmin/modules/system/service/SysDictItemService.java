@@ -20,7 +20,6 @@ public class SysDictItemService extends BaseService<SysDictItem> {
         db.setTypeCode(input.getTypeCode());
         db.setCode(input.getCode());
         db.setLabel(input.getLabel());
-        db.setEnabled(input.getEnabled());
         db.setColor(input.getColor());
         db.setSeq(input.getSeq());
         return db;

@@ -13,7 +13,7 @@ export class FieldRemoteTreeSelect extends BaseRemoteSelect {
     }
 
     render() {
-        const { value, onChange, treeDefaultExpandAll, ...rest } = this.props;
+        const { value, onChange, treeDefaultExpandAll, style, ...rest } = this.props;
         const { data, loading } = this.state;
 
         if (loading) return <Spin />;
@@ -21,7 +21,7 @@ export class FieldRemoteTreeSelect extends BaseRemoteSelect {
         return (
             <TreeSelect
                 {...rest}
-                style={{ width: '100%', minWidth: 200 }}
+                style={{ width: '100%', ...style }}
                 allowClear
                 styles={{ popup: { root: { maxHeight: 400, overflow: 'auto' } } }}
                 treeData={data}

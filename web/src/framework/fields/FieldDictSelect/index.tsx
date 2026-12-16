@@ -10,13 +10,14 @@ interface FieldDictSelectProps extends Omit<SelectProps, 'options' | 'children' 
 
 export class FieldDictSelect extends React.Component<FieldDictSelectProps> {
     render() {
-        const {value, typeCode} = this.props;
+        const {value, typeCode, onChange, style, ...rest} = this.props;
         const options = DictUtils.dictOptions(typeCode);
         const strValue = value == null ? null : String(value);
 
-        return <Select value={strValue}
-                       onChange={this.props.onChange}
-                       style={{width: '100%', minWidth: 200}}
+        return <Select {...rest}
+                       value={strValue}
+                       onChange={onChange}
+                       style={{width: '100%', ...style}}
                        options={options}
                        notFoundContent={options.length === 0 ? '暂无字典数据' : undefined}
         />;

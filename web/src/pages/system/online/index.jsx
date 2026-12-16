@@ -21,17 +21,17 @@ export default class OnlineUserPage extends React.Component {
         {
             title: '登录账号',
             dataIndex: 'username',
-            width: 140,
+            width: 100,
         },
         {
             title: '姓名',
             dataIndex: 'name',
-            width: 120,
+            width: 80,
         },
         {
             title: '所属机构',
             dataIndex: 'unitName',
-            width: 180,
+            width: 150,
             render: (_, record) => {
                 // 单位与机构可能指向同一节点（如 admin 挂在根单位），去重后避免「默认单位 / 默认单位」
                 const names = [...new Set([record.unitName, record.orgName].filter(Boolean))];
@@ -41,7 +41,7 @@ export default class OnlineUserPage extends React.Component {
         {
             title: 'IP',
             dataIndex: 'ip',
-            width: 170,
+            width: 120,
             render: (v, record) => (
                 <span>
                     {v || '-'}
@@ -52,19 +52,21 @@ export default class OnlineUserPage extends React.Component {
         {
             title: '登录时间',
             dataIndex: 'loginTime',
-            width: 170,
+            width: 150,
+            responsive: ['xl'],
             render: v => v || '-',
         },
         {
             title: '最后活跃',
             dataIndex: 'lastActiveTime',
-            width: 170,
+            width: 150,
+            responsive: ['xxl'],
             render: v => v || '-',
         },
         {
             title: '最近操作',
             dataIndex: 'lastOperation',
-            width: 200,
+            width: 170,
             render: (v, record) => {
                 if (!v) {
                     return '-';
@@ -97,7 +99,7 @@ export default class OnlineUserPage extends React.Component {
         {
             title: '操作',
             dataIndex: 'option',
-            width: 130,
+            width: 110,
             fixed: 'right',
             render: (_, record) => {
                 if (record.current) {

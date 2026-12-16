@@ -2,7 +2,7 @@
     .filter-bar {
         display: grid;
         /* 列数由 searchFormCols 通过 --oa-filter-cols 注入，窄窗口下按断点收敛 */
-        grid-template-columns: repeat(var(--oa-filter-cols, 4), 1fr);
+        grid-template-columns: repeat(var(--oa-filter-cols, 4), minmax(0, 1fr));
         gap: 12px 20px;
         align-items: center;
         padding: 16px 20px;
@@ -13,21 +13,29 @@
 
         .ant-form-item {
             margin: 0;
+            min-width: 0;
 
             .ant-form-item-row {
                 display: flex;
                 align-items: center;
                 gap: 8px;
                 flex-direction: row;
+                min-width: 0;
             }
 
             .ant-form-item-label {
-                flex-shrink: 0;
-                overflow: visible;
+                flex: 0 0 var(--oa-filter-label-width, 88px);
+                width: var(--oa-filter-label-width, 88px);
+                max-width: var(--oa-filter-label-width, 88px);
+                overflow: hidden;
                 padding: 0;
                 white-space: nowrap;
 
                 label {
+                    justify-content: flex-start;
+                    width: 100%;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
                     font-size: 13px;
                     color: var(--oa-color-text-secondary, #666);
                 }
@@ -35,6 +43,25 @@
 
             .ant-form-item-control {
                 flex: 1;
+                min-width: 0;
+            }
+
+            .ant-form-item-control-input {
+                min-width: 0;
+            }
+
+            .ant-form-item-control-input-content {
+                min-width: 0;
+
+                > .ant-input,
+                > .ant-input-affix-wrapper,
+                > .ant-input-number,
+                > .ant-select,
+                > .ant-picker,
+                > .ant-cascader-picker {
+                    width: 100%;
+                    max-width: 100%;
+                }
             }
         }
 
@@ -135,10 +162,6 @@
     @media (max-width: 1100px) {
         .filter-bar {
             --oa-filter-cols: 2 !important;
-
-            .filter-actions {
-                grid-column: 1 / -1;
-            }
         }
     }
 
