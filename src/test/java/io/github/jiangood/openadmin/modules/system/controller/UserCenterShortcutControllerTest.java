@@ -78,7 +78,7 @@ class UserCenterShortcutControllerTest {
     void shortcuts_shouldReturnCurrentUsersList() throws Exception {
         when(userShortcutService.list("u1")).thenReturn(List.of(shortcut()));
 
-        mockMvc.perform(get("/admin/user-center/shortcuts"))
+        mockMvc.perform(get("/api/user-center/shortcuts"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(1))
                 .andExpect(jsonPath("$.data[0].id").value("sys-user"))
@@ -97,7 +97,7 @@ class UserCenterShortcutControllerTest {
 
         when(userShortcutService.options("u1")).thenReturn(List.of(root));
 
-        mockMvc.perform(get("/admin/user-center/shortcut-options"))
+        mockMvc.perform(get("/api/user-center/shortcut-options"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].key").value("sys"))
                 .andExpect(jsonPath("$.data[0].children[0].key").value("sys-user"));
@@ -110,7 +110,7 @@ class UserCenterShortcutControllerTest {
         when(userShortcutService.save("u1", List.of("sys-role", "sys-user")))
                 .thenReturn(List.of(shortcut()));
 
-        mockMvc.perform(post("/admin/user-center/shortcuts")
+        mockMvc.perform(post("/api/user-center/shortcuts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"menuIds\":[\"sys-role\",\"sys-user\"]}"))
                 .andExpect(status().isOk())

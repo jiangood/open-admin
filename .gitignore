@@ -44,3 +44,13 @@ __pycache__/
 
 # 本地账号密码等敏感信息
 /DEV_CREDENTIALS.md
+
+# Python backend local data / caches
+/python/data/
+/python/dist/
+/python/build/
+/python/.venv/
+/python/.pytest_cache/
+/python/.ruff_cache/
+/python/**/__pycache__/
+/python/**/*.egg-info/

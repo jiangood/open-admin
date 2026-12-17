@@ -3,7 +3,7 @@ import {Modal, Upload} from "antd";
 import type {UploadChangeParam, UploadFile, UploadProps} from "antd";
 import UploadOutlined from '@ant-design/icons/UploadOutlined';
 import {ViewFile} from "../../views";
-import {getMessageApi, ObjectUtils, UrlUtils} from "../../utils";
+import {getMessageApi, ObjectUtils} from "../../utils";
 import {DirectUploader} from "./DirectUploader";
 import type {FieldProps} from '../types';
 
@@ -60,7 +60,7 @@ export class FieldUploadFile extends React.Component<FieldUploadFileProps, Field
         if (value && value.length > 0) {
             const arr = value.split(",");
             for (const objectName of arr) {
-                const url = UrlUtils.contextPath('/file/' + objectName);
+                const url = '/api/file/' + objectName;
                 const file = {objectName, url, uid: objectName, name: objectName, status: 'done', fileName: objectName} as SysUploadFile;
                 list.push(file);
             }

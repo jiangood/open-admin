@@ -1,6 +1,5 @@
 import React from 'react';
 import {Image} from 'antd';
-import {UrlUtils} from '../../utils';
 
 export class ViewImage extends React.Component {
   static readonly previewGroupProps = {
@@ -18,11 +17,12 @@ export class ViewImage extends React.Component {
     }
     if (isObjectName) {
       return {
-        url: UrlUtils.contextPath('/file/' + v),
-        thumb: UrlUtils.contextPath('/file/' + v + '?thumb=1'),
+        url: '/api/file/' + v,
+        thumb: '/api/file/' + v + '?thumb=1',
       };
     }
-    return {url: UrlUtils.contextPath(v), thumb: UrlUtils.contextPath(v)};
+    const url = v.startsWith('/api/') ? v : '/api' + (v.startsWith('/') ? v : '/' + v);
+    return {url, thumb: url};
   };
 
   render() {

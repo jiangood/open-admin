@@ -86,7 +86,7 @@ export default class UserCenterPage extends React.Component {
     }
 
     componentDidMount() {
-        HttpClient.get('admin/user-center/info', null).then(rs => {
+        HttpClient.get('user-center/info', null).then(rs => {
             this.setState({info: rs.data})
         })
         this.loadSessions();
@@ -96,7 +96,7 @@ export default class UserCenterPage extends React.Component {
         if (showLoading) {
             this.setState({sessionLoading: true});
         }
-        return HttpClient.get('admin/user-center/sessions', null, {autoShowErrorMessage: false})
+        return HttpClient.get('user-center/sessions', null, {autoShowErrorMessage: false})
             .then(rs => {
                 const sessions = rs.data || [];
                 this.setState({sessions});
@@ -124,7 +124,7 @@ export default class UserCenterPage extends React.Component {
     }
 
     kickSession = (id) => {
-        HttpClient.post('admin/user-center/sessions/kick', {id})
+        HttpClient.post('user-center/sessions/kick', {id})
             .then((rs) => {
                 getMessageApi().success(rs?.message || '已强制下线');
                 return this.loadSessions(true);
@@ -138,13 +138,13 @@ export default class UserCenterPage extends React.Component {
     }
 
     onPwdFinish = (values) => {
-        HttpClient.post('admin/user-center/update-pwd', values, null).then((rs) => {
+        HttpClient.post('user-center/update-pwd', values, null).then((rs) => {
             getMessageApi().success(rs?.message || '密码修改成功');
             this.setState({changePwdOpen: false, changePwdSuccess: true});
         })
     }
 
-    pwdValidator = (rule, value) => HttpClient.get("admin/sys-user/pwd-strength", {password: value}, {autoShowErrorMessage: false})
+    pwdValidator = (rule, value) => HttpClient.get("sys-user/pwd-strength", {password: value}, {autoShowErrorMessage: false})
         .catch(e => {
             throw new Error(e.message)
         })
@@ -160,7 +160,7 @@ export default class UserCenterPage extends React.Component {
             avatar: values.avatar || '',
         };
         this.setState({editSaving: true});
-        HttpClient.post('admin/user-center/update-info', data, null).then((rs) => {
+        HttpClient.post('user-center/update-info', data, null).then((rs) => {
             this.setState(prevState => ({
                 info: {...prevState.info, ...data},
                 editOpen: false,

@@ -40,14 +40,14 @@ export default class UserPage extends React.Component {
     }
 
     onFinishResetPwd = async values => {
-        const rs = await HttpClient.post('admin/sys-user/reset-pwd', {id: this.state.resetPwdUser.id, password: values.password})
+        const rs = await HttpClient.post('sys-user/reset-pwd', {id: this.state.resetPwdUser.id, password: values.password})
         getMessageApi().success(rs?.message || '密码重置成功')
         this.setState({resetPwdUser: null})
         this.tableRef.current?.reload()
     }
 
     handleDelete = r => {
-        HttpClient.post('admin/sys-user/delete', {id: r.id}, null).then((rs) => {
+        HttpClient.post('sys-user/delete', {id: r.id}, null).then((rs) => {
             getMessageApi().success(rs?.message || '删除成功')
             this.tableRef.current.reload();
         })
@@ -166,7 +166,7 @@ export default class UserPage extends React.Component {
 
     onFinish = async values => {
         const isNew = !values.id;
-        const url = isNew ? 'admin/sys-user/create' : 'admin/sys-user/update';
+        const url = isNew ? 'sys-user/create' : 'sys-user/update';
         const result = await HttpClient.post(url, values);
         getMessageApi().success(result?.message || (isNew ? '新增成功' : '更新成功'))
         if (result?.data?.password) {
@@ -220,7 +220,7 @@ export default class UserPage extends React.Component {
                         )}
                         request={(params) => {
                             params.orgId = this.state.currentOrgId
-                            return HttpClient.get('admin/sys-user/page', params)
+                            return HttpClient.get('sys-user/page', params)
                         }}
                         columns={this.columns}
                         searchFormRender={() => (
@@ -235,7 +235,7 @@ export default class UserPage extends React.Component {
                                     <Input allowClear placeholder='请输入手机号'/>
                                 </Form.Item>
                                 <Form.Item label='角色' name='roleId'>
-                                    <FieldRemoteSelect url='admin/sys-role/options' placeholder='请选择角色'/>
+                                    <FieldRemoteSelect url='sys-role/options' placeholder='请选择角色'/>
                                 </Form.Item>
                                 <Form.Item label='状态' name='enabled'>
                                     <Select allowClear placeholder='全部' options={[{value: true, label: '启用'}, {value: false, label: '禁用'}]}/>

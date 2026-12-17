@@ -60,8 +60,8 @@ class SysFileServiceTempTest {
         when(sysFileRepository.findByObjectNameIn(any())).thenReturn(List.of());
         FileDoc doc = new FileDoc();
         doc.setId("doc-1");
-        doc.setContent("<p><img src=\"/file/public/img/202607/550e8400-e29b-41d4-a716-446655440000.jpg\">"
-                + "<img src=\"/file/private/img/202607/550e8400-e29b-41d4-a716-446655440000.jpg\"></p>");
+        doc.setContent("<p><img src=\"/api/file/public/img/202607/550e8400-e29b-41d4-a716-446655440000.jpg\">"
+                + "<img src=\"/api/file/private/img/202607/550e8400-e29b-41d4-a716-446655440000.jpg\"></p>");
 
         sysFileService.confirmTempFiles(doc);
 
@@ -128,8 +128,8 @@ class SysFileServiceTempTest {
         FileDoc doc = new FileDoc();
         doc.setId("doc-1");
         doc.setCover("public/202607/id-a.jpg");
-        doc.setContent("<img src=\"/file/public/202607/550e8400-e29b-41d4-a716-446655440000.jpg\">"
-                + "<img src=\"/file/private/202607/550e8400-e29b-41d4-a716-446655440000.jpg\">");
+        doc.setContent("<img src=\"/api/file/public/202607/550e8400-e29b-41d4-a716-446655440000.jpg\">"
+                + "<img src=\"/api/file/private/202607/550e8400-e29b-41d4-a716-446655440000.jpg\">");
 
         sysFileService.discardTempFiles(doc);
 
@@ -174,7 +174,7 @@ class SysFileServiceTempTest {
         FileDoc doc = new FileDoc();
         doc.setId("doc-1");
         doc.setCover("public/202607/id-a.jpg");
-        doc.setContent("<img src=\"/file/" + htmlFile + "\">");
+        doc.setContent("<img src=\"/api/file/" + htmlFile + "\">");
 
         sysFileService.discardTempFiles(doc);
 

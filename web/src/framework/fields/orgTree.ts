@@ -1,3 +1,3 @@
 export function orgTreeUrl(type: string): string {
-    return type === 'dept' ? '/admin/sys-org/dept-tree' : '/admin/sys-org/unit-tree';
+    return type === 'dept' ? '/sys-org/dept-tree' : '/sys-org/unit-tree';
 }

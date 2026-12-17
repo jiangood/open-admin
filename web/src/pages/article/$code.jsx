@@ -1,5 +1,5 @@
 import React from "react";
-import {HttpClient, Page, UrlUtils} from "../../framework";
+import {HttpClient, Page} from "../../framework";
 import "./article.less";
 
 export const pageMeta = {
@@ -16,7 +16,7 @@ export default class ArticlePage extends React.Component {
     componentDidMount() {
         const code = this.props.params?.code
         if (code) {
-            HttpClient.get('admin/article/get-by-code', {code}, {autoShowErrorMessage: false}).then(rs => {
+            HttpClient.get('article/get-by-code', {code}, {autoShowErrorMessage: false}).then(rs => {
                 this.setState({article: rs.data, loading: false})
             }).catch(() => {
                 this.setState({loading: false})
@@ -53,7 +53,7 @@ export default class ArticlePage extends React.Component {
                 {article.mainImage && (
                     <div style={{marginBottom: 16, textAlign: 'center'}}>
                         <img
-                            src={UrlUtils.contextPath('/file/' + article.mainImage)}
+                            src={'/api/file/' + article.mainImage}
                             style={{maxWidth: '100%', maxHeight: 400, borderRadius: 4}}
                             alt='主图'
                         />

@@ -70,9 +70,9 @@ export class UserPicker extends React.Component<UserPickerProps, UserPickerState
         }
     }
 
-    getRequestUrl = () => this.props.requestUrl || 'admin/sys-user/page';
+    getRequestUrl = () => this.props.requestUrl || 'sys-user/page';
 
-    getUsersUrl = () => this.props.usersUrl || 'admin/sys-user/by-ids';
+    getUsersUrl = () => this.props.usersUrl || 'sys-user/by-ids';
 
     init = () => {
         this.formRef.current?.resetFields();

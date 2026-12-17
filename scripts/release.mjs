@@ -10,7 +10,9 @@ const LOG_DIR = path.join(ROOT, 'logs')
 const BUMP_SCRIPT = path.join(ROOT, 'scripts', 'bump-version.mjs')
 const VERSION_RE = /^\d+\.\d+\.\d+$/
 const SNAPSHOT_VERSION_RE = /^(\d+\.\d+\.\d+)-SNAPSHOT$/i
-const WHITELIST_RE = /^.. ((.*\/)?pom\.xml|web\/package\.json)$/
+const PREVIEW_VERSION_RE = /^(\d+\.\d+\.\d+)-(a|b|rc)(\d+)$/i
+const WHITELIST_RE = /^.. ((.*\/)?pom\.xml|web\/package\.json|python\/src\/open_admin\/__init__\.py)$/
+const PYTHON_INIT_PATH = 'python/src/open_admin/__init__.py'
 
 const EXIT_OK = 0
 const EXIT_USAGE = 1
@@ -46,16 +48,33 @@ export function normalizeVersion(input, snapshot = false, now = new Date()) {
             displayVersion: npmVersion,
             tag: `snapshot-v${baseVersion}-${snapshotBuild}`,
             isSnapshot: true,
+            isPreview: false,
             baseVersion,
             snapshotBuild,
         }
     }
+    const previewInput = /^(\d+\.\d+\.\d+)-?(a|b|rc)(\d+)$/i.exec(raw)
+    if (previewInput) {
+        const normalized = `${previewInput[1]}-${previewInput[2].toLowerCase()}${previewInput[3]}`
+        return {
+            version: normalized,
+            npmVersion: normalized,
+            displayVersion: normalized,
+            tag: `v${normalized}`,
+            isSnapshot: false,
+            isPreview: true,
+            baseVersion: normalized,
+            snapshotBuild: null,
+        }
+    }
+
     return {
         version: raw,
         npmVersion: raw,
         displayVersion: raw,
         tag: `v${raw}`,
         isSnapshot: false,
+        isPreview: false,
         baseVersion: raw,
         snapshotBuild: null,
     }
@@ -65,6 +84,7 @@ export function computeNext(base, pomVersion) {
     let value = base || pomVersion
     if (/^[vV]/.test(value)) value = value.slice(1)
     if (/-SNAPSHOT$/i.test(value)) value = value.slice(0, -'-SNAPSHOT'.length)
+    value = value.replace(/-(a|b|rc)\d+$/i, '')
     if (!VERSION_RE.test(value)) return null
     const [major, minor, patch] = value.split('.').map(Number)
     return {
@@ -77,6 +97,23 @@ export function computeNext(base, pomVersion) {
 
 export function isWhitelistLine(line) {
     return WHITELIST_RE.test(line)
+}
+
+export function toPythonVersion(version) {
+    if (!/^\d+\.\d+\.\d+(?:-SNAPSHOT|-(?:a|b|rc)\d+)?$/.test(version)) return null
+    if (version.endsWith('-SNAPSHOT')) return `${version.slice(0, -'-SNAPSHOT'.length)}.dev0`
+    const preview = /^(\d+\.\d+\.\d+)-(a|b|rc)(\d+)$/.exec(version)
+    if (preview) return `${preview[1]}${preview[2]}${preview[3]}`
+    return version
+}
+
+export function readPythonVersion() {
+    try {
+        const content = fs.readFileSync(path.join(ROOT, PYTHON_INIT_PATH), 'utf8')
+        return content.match(/__version__\s*=\s*"([^"]+)"/)?.[1]?.trim() || ''
+    } catch {
+        return ''
+    }
 }
 
 export function parseArgs(argv) {
@@ -140,6 +177,7 @@ function commandExists(command) {
 export function readVersions() {
     let pomVersion = ''
     let packageVersion = ''
+    let pythonVersion = ''
     try {
         const pom = fs.readFileSync(path.join(ROOT, 'pom.xml'), 'utf8')
         const withoutParent = pom.replace(/<parent>[\s\S]*?<\/parent>/, '')
@@ -152,7 +190,8 @@ export function readVersions() {
     } catch {
         // Reported by the caller.
     }
-    return {pomVersion, packageVersion, ok: Boolean(pomVersion && packageVersion)}
+    pythonVersion = readPythonVersion()
+    return {pomVersion, packageVersion, pythonVersion, ok: Boolean(pomVersion && packageVersion && pythonVersion)}
 }
 
 export function usage() {
@@ -166,6 +205,7 @@ export function usage() {
     console.log('    node scripts/release.mjs check')
     console.log('')
     console.log('  release : node scripts/release.mjs 3.1.3       -> tag v3.1.3')
+    console.log('  preview : node scripts/release.mjs 3.4.4-rc1   -> tag v3.4.4-rc1 (PyPI/npm prerelease)')
     console.log('  snapshot: node scripts/release.mjs 3.4.0 --snapshot')
     console.log('            node scripts/release.mjs 3.4.0-SNAPSHOT')
     console.log('            -> Maven 3.4.0-SNAPSHOT, npm 3.4.0-SNAPSHOT.<build>')
@@ -183,12 +223,14 @@ export class Release {
         this.npmVersion = null
         this.displayVersion = null
         this.isSnapshot = false
+        this.isPreview = false
         this.baseVersion = null
         this.snapshotBuild = null
         this.tag = null
         this.branch = ''
         this.pomVersion = ''
         this.packageVersion = ''
+        this.pythonVersion = ''
         this.localTag = ''
         this.remoteTag = ''
         this.remoteCheckOk = false
@@ -322,6 +364,7 @@ export class Release {
         const versions = readVersions()
         this.pomVersion = versions.pomVersion
         this.packageVersion = versions.packageVersion
+        this.pythonVersion = versions.pythonVersion
         return versions.ok
     }
 
@@ -421,6 +464,7 @@ export class Release {
         this.msg(`  branch          : ${this.branch}`)
         this.msg(`  pom.xml version : ${this.pomVersion}`)
         this.msg(`  npm version     : ${this.packageVersion}`)
+        this.msg(`  python version  : ${this.pythonVersion}`)
         this.msg(`  latest tag local: ${this.localTag}`)
         this.msg(`  latest tag origin: ${this.remoteTag}`)
         this.msg(`  modified files  : ${this.dirtyLines.length}`)
@@ -450,6 +494,7 @@ export class Release {
         this.msg(`BRANCH=${this.branch}`)
         this.msg(`POM_VERSION=${this.pomVersion}`)
         this.msg(`NPM_VERSION=${this.packageVersion}`)
+        this.msg(`PYTHON_VERSION=${this.pythonVersion}`)
         this.msg(`LATEST_TAG_LOCAL=${this.localTag}`)
         this.msg(`LATEST_TAG_REMOTE=${this.remoteTag}`)
         this.msg(`BASE_VERSION=${next.base}`)
@@ -470,7 +515,7 @@ export class Release {
         this.log('')
         this.log('!! workspace has files outside the whitelist:')
         for (const line of this.badLines()) this.log(`   BAD: ${line}`)
-        this.log('   whitelist: */pom.xml, web/package.json')
+        this.log('   whitelist: */pom.xml, web/package.json, python/src/open_admin/__init__.py')
         return this.fail(EXIT_WORKSPACE, 'workspace is not clean')
     }
 
@@ -484,20 +529,21 @@ export class Release {
         }
         const normalized = normalizeVersion(this.options.version, this.options.snapshot)
         Object.assign(this, normalized)
-        if (!this.isSnapshot && !VERSION_RE.test(this.version)) {
+        if (!this.isSnapshot && !VERSION_RE.test(this.version) && !PREVIEW_VERSION_RE.test(this.version)) {
             this.msg('')
-            this.msg(`  ERROR: invalid version '${this.version}', expected x.y.z`)
+            this.msg(`  ERROR: invalid version '${this.version}', expected x.y.z or preview x.y.z-{a,b,rc}N`)
             this.msg('  snapshot: 3.4.0 --snapshot | 3.4.0-SNAPSHOT')
             return EXIT_USAGE
         }
 
-        const kind = this.isSnapshot ? 'snapshot' : 'release'
+        const kind = this.isSnapshot ? 'snapshot' : this.isPreview ? 'preview' : 'release'
         const label = this.isSnapshot ? this.displayVersion : `v${this.version}`
         this.initLog()
         this.log('==================================================================')
         this.log(` open-admin ${kind} ${label}`)
         this.log(` maven: ${this.version}`)
         this.log(` npm  : ${this.npmVersion}`)
+        this.log(` python: ${toPythonVersion(this.version)}`)
         this.log(` tag  : ${this.tag}`)
         this.log(` root : ${ROOT}`)
         this.log(` log  : ${this.logPath}`)
@@ -510,8 +556,9 @@ export class Release {
         if (!this.loadVersions()) return this.fail(EXIT_USAGE, 'cannot read versions from pom.xml / web/package.json')
         this.tagLocal = this.tagExistsLocal()
         this.tagAtHead = this.computeTagAtHead()
-        this.versionsAtTarget = this.pomVersion === this.version && this.packageVersion === this.npmVersion
-        this.log(`    pom.xml=${this.pomVersion}  web/package.json=${this.packageVersion}  target=${this.version} / npm ${this.npmVersion}`)
+        const expectedPython = toPythonVersion(this.version)
+        this.versionsAtTarget = this.pomVersion === this.version && this.packageVersion === this.npmVersion && this.pythonVersion === expectedPython
+        this.log(`    pom.xml=${this.pomVersion}  web/package.json=${this.packageVersion}  python=${this.pythonVersion}  target=${this.version} / npm ${this.npmVersion} / python ${expectedPython}`)
 
         if (this.tagLocal) {
             if (this.tagAtHead && this.versionsAtTarget) {
@@ -572,11 +619,12 @@ export class Release {
         }
 
         this.step('4/8', 'Verify pom.xml and web/package.json')
-        if (!this.loadVersions()) return this.fail(EXIT_USAGE, 'cannot read versions from pom.xml / web/package.json')
-        if (this.pomVersion !== this.version || this.packageVersion !== this.npmVersion) {
-            return this.fail(EXIT_CONFLICT, `version mismatch after bump: pom.xml=${this.pomVersion} npm=${this.packageVersion} expected=${this.version} / ${this.npmVersion}`)
+        if (!this.loadVersions()) return this.fail(EXIT_USAGE, 'cannot read versions from pom.xml / web/package.json / python package')
+        const expectedPythonAfterBump = toPythonVersion(this.version)
+        if (this.pomVersion !== this.version || this.packageVersion !== this.npmVersion || this.pythonVersion !== expectedPythonAfterBump) {
+            return this.fail(EXIT_CONFLICT, `version mismatch after bump: pom.xml=${this.pomVersion} npm=${this.packageVersion} python=${this.pythonVersion} expected=${this.version} / ${this.npmVersion} / ${expectedPythonAfterBump}`)
         }
-        this.ok(`pom.xml=${this.version}, web/package.json=${this.npmVersion}`)
+        this.ok(`pom.xml=${this.version}, web/package.json=${this.npmVersion}, python=${expectedPythonAfterBump}`)
 
         this.step('5/8', 'Tests')
         if (this.resume) {
@@ -618,7 +666,7 @@ export class Release {
         }
 
         if (this.options.noPush) {
-            const kindLabel = this.isSnapshot ? 'Snapshot' : 'Release'
+            const kindLabel = this.isSnapshot ? 'Snapshot' : this.isPreview ? 'Preview' : 'Release'
             this.log('')
             this.log('==================================================================')
             this.log(` ${kindLabel} ${label} committed and tagged, not pushed because of --no-push`)
@@ -641,12 +689,13 @@ export class Release {
         if (await this.gitLogged('push', 'origin', this.tag) !== 0) return this.fail(EXIT_GIT, 'git push tag failed')
         this.ok('pushed to origin')
 
-        const kindLabel = this.isSnapshot ? 'Snapshot' : 'Release'
+        const kindLabel = this.isSnapshot ? 'Snapshot' : this.isPreview ? 'Preview' : 'Release'
         this.log('')
         this.log('==================================================================')
         this.log(` ${kindLabel} ${label} finished`)
         this.log(` maven  : ${this.version}`)
         this.log(` npm    : ${this.npmVersion}`)
+        this.log(` python : ${toPythonVersion(this.version)}`)
         this.log(` tag    : ${this.tag}`)
         this.log(` commit : ${this.shortSha()}`)
         this.log(` log    : ${this.logPath}`)

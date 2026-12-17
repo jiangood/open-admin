@@ -75,9 +75,9 @@ export default class JobDetailPage extends React.Component {
         }
         this.setState({loading: true})
         Promise.all([
-            HttpClient.get(`admin/job/${jobId}`, null, {autoShowErrorMessage: false}),
-            HttpClient.get(`admin/job/${jobId}/log-size`, null, {autoShowErrorMessage: false}),
-            HttpClient.get(`admin/job/${jobId}/stat`, null, {autoShowErrorMessage: false}),
+            HttpClient.get(`job/${jobId}`, null, {autoShowErrorMessage: false}),
+            HttpClient.get(`job/${jobId}/log-size`, null, {autoShowErrorMessage: false}),
+            HttpClient.get(`job/${jobId}/stat`, null, {autoShowErrorMessage: false}),
         ]).then(([jobRs, logSizeRs, statRs]) => {
             this.setState({
                 job: jobRs.data,
@@ -95,9 +95,9 @@ export default class JobDetailPage extends React.Component {
         const {jobId} = this
         if (!jobId) return
         Promise.all([
-            HttpClient.get(`admin/job/${jobId}`, null, {autoShowErrorMessage: false}),
-            HttpClient.get(`admin/job/${jobId}/log-size`, null, {autoShowErrorMessage: false}),
-            HttpClient.get(`admin/job/${jobId}/stat`, null, {autoShowErrorMessage: false}),
+            HttpClient.get(`job/${jobId}`, null, {autoShowErrorMessage: false}),
+            HttpClient.get(`job/${jobId}/log-size`, null, {autoShowErrorMessage: false}),
+            HttpClient.get(`job/${jobId}/stat`, null, {autoShowErrorMessage: false}),
         ]).then(([jobRs, logSizeRs, statRs]) => {
             this.setState({job: jobRs.data, jobLogSize: logSizeRs.data, execStat: statRs.data})
         }).catch(e => console.error('[JobDetail] 刷新任务信息失败:', e))
@@ -126,7 +126,7 @@ export default class JobDetailPage extends React.Component {
         const {jobId} = this
         if (!jobId) return
         this.setState({triggering: true})
-        HttpClient.post('admin/job/trigger-job', {id: jobId}).then((rs) => {
+        HttpClient.post('job/trigger-job', {id: jobId}).then((rs) => {
             getMessageApi().success(rs?.message || '已触发执行')
             // Quartz 触发是异步的，执行记录不会立刻落库：延时刷新记录表和统计
             setTimeout(() => {
@@ -171,7 +171,7 @@ export default class JobDetailPage extends React.Component {
             columns={columns}
             request={(params) => {
                 params.jobId = jobId
-                return HttpClient.get('admin/job/execute-record', params)
+                return HttpClient.get('job/execute-record', params)
             }}
         />
     }

@@ -1,5 +1,2 @@
-# 推荐：生产 / 容器部署：使用根路径访问，去掉 /example 前缀。
-server:
-  servlet:
-    context-path: /
+# 前端 API 固定使用 /api 前缀，后端不再配置 servlet context-path。
 

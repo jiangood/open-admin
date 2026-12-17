@@ -94,7 +94,7 @@ export default class JobPage extends React.Component {
     statTimer = null
 
     componentDidMount() {
-        HttpClient.get('admin/job/job-class-options', null, {autoShowErrorMessage: false}).then(rs => {
+        HttpClient.get('job/job-class-options', null, {autoShowErrorMessage: false}).then(rs => {
             this.setState({jobClassOptions: rs.data})
         }).catch(e => {
             console.error('[Job] 加载任务类选项失败:', e);
@@ -130,8 +130,8 @@ export default class JobPage extends React.Component {
             return
         }
         Promise.all([
-            HttpClient.get('admin/job/stat', null, {autoShowErrorMessage: false}),
-            HttpClient.get('admin/job/log-size', null, {autoShowErrorMessage: false}),
+            HttpClient.get('job/stat', null, {autoShowErrorMessage: false}),
+            HttpClient.get('job/log-size', null, {autoShowErrorMessage: false}),
         ]).then(([statResult, logSizeResult]) => {
             this.setState({stat: statResult.data, logSize: logSizeResult.data})
         }).catch(e => {
@@ -151,7 +151,7 @@ export default class JobPage extends React.Component {
     }
 
     loadJobParamFields(className, jobData) {
-        HttpClient.post("admin/job/get-job-param-fields", jobData || {}, {className}, {autoShowErrorMessage: false}).then(rs => {
+        HttpClient.post("job/get-job-param-fields", jobData || {}, {className}, {autoShowErrorMessage: false}).then(rs => {
             this.setState({paramList: rs.data})
         }).catch(e => {
             console.error('[Job] 加载任务参数字段失败:', e);
@@ -160,7 +160,7 @@ export default class JobPage extends React.Component {
 
     onFinish = async values => {
         const isNew = !values.id;
-        const url = isNew ? 'admin/job/create' : 'admin/job/update';
+        const url = isNew ? 'job/create' : 'job/update';
         const rs = await HttpClient.post(url, values)
         getMessageApi().success(rs?.message || (isNew ? '新增成功' : '更新成功'))
         this.tableRef.current.reload()
@@ -169,7 +169,7 @@ export default class JobPage extends React.Component {
 
     handleDelete = row => {
         const hide = getMessageApi().loading("删除任务中...")
-        HttpClient.post('admin/job/delete', {id: row.id}, null, {autoShowErrorMessage: false}).then((rs) => {
+        HttpClient.post('job/delete', {id: row.id}, null, {autoShowErrorMessage: false}).then((rs) => {
             hide();
             getMessageApi().success(rs?.message || '删除成功')
             this.tableRef.current.reload();
@@ -311,7 +311,7 @@ export default class JobPage extends React.Component {
                         {label: '新增', type: 'primary', icon: <PlusOutlined/>, perm: 'job:create', onClick: () => this.handleAdd()},
                     ]}/>
                 )}
-                request={(params) => HttpClient.get('admin/job/page', params)}
+                request={(params) => HttpClient.get('job/page', params)}
                 columns={this.columns}
                 searchFormRender={() => (
                     <Form.Item name='searchText' noStyle>

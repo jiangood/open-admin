@@ -24,7 +24,7 @@ function getRedirect(query) {
 
 function postLogin(values, query) {
     const {rememberMe, ...credentials} = values
-    return HttpClient.post('/admin/auth/login', credentials, {rememberMe: !!rememberMe}, {autoShowErrorMessage: false}).then(rs => {
+    return HttpClient.post('/auth/login', credentials, {rememberMe: !!rememberMe}, {autoShowErrorMessage: false}).then(rs => {
         EventBus.emit('loginSuccess')
         history.push(getRedirect(query))
         return rs
@@ -57,7 +57,7 @@ export default class LoginPage extends React.Component {
             return
         }
         // localStorage 中无站点信息，从服务端重新加载
-        HttpClient.get('/admin/public/site-info', null, {autoShowErrorMessage: false}).then(rs => {
+        HttpClient.get('/public/site-info', null, {autoShowErrorMessage: false}).then(rs => {
             GlobalData.setSiteInfo(rs.data)
             this.setState({siteInfo: rs.data})
         }).catch(() => {

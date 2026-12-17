@@ -38,7 +38,7 @@ import java.lang.reflect.Modifier;
 import java.util.*;
 
 @RestController
-@RequestMapping("admin/job")
+@RequestMapping("api/job")
 @RequiredArgsConstructor
 public class SysJobController {
     private final SysJobService service;

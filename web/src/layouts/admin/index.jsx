@@ -130,7 +130,7 @@ export default class AdminLayout extends React.Component {
     closeMobileMenu = () => this.setState({mobileMenuOpen: false});
 
     loadShortcuts = () => {
-        HttpClient.get('admin/user-center/shortcuts', null, {autoShowErrorMessage: false})
+        HttpClient.get('user-center/shortcuts', null, {autoShowErrorMessage: false})
             .then(rs => this.setState({shortcuts: rs.data || []}))
             .catch(() => this.setState({shortcuts: []}))
     }
@@ -138,7 +138,7 @@ export default class AdminLayout extends React.Component {
 
     initMenu = () => {
         this.setState({menuLoading: true})
-        HttpClient.get('/admin/menu-info', null, {autoShowErrorMessage: false}).then(info => {
+        HttpClient.get('/menu-info', null, {autoShowErrorMessage: false}).then(info => {
             const {menuTree, pathMenuMap, menuMap} = info.data
 
             TreeUtils.walk(menuTree, (item) => {

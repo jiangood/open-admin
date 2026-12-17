@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
-@RequestMapping("admin")
+@RequestMapping("api")
 @AllArgsConstructor
 public class SysCommonController {
     private SysRoleService roleService;

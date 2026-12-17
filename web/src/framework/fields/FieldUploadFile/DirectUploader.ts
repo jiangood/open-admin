@@ -1,5 +1,4 @@
 import {HttpClient} from "../../utils/HttpClient";
-import {UrlUtils} from "../../utils/UrlUtils";
 
 export interface DirectUploadOptions {
     file: File;
@@ -12,7 +11,7 @@ export class DirectUploader {
     static async upload(opts: DirectUploadOptions): Promise<any> {
         const {file, isPublic = true, onProgress} = opts;
         try {
-            const prepareRs = await HttpClient.post<any>('admin/sys-file/direct-upload/prepare', {
+            const prepareRs = await HttpClient.post<any>('sys-file/direct-upload/prepare', {
                 originName: file.name,
                 size: file.size,
                 isPublic,
@@ -48,7 +47,7 @@ export class DirectUploader {
             err.__directPutFailed = true;
             throw err;
         }
-        const completeRs = await HttpClient.post<any>('admin/sys-file/direct-upload/complete', {
+        const completeRs = await HttpClient.post<any>('sys-file/direct-upload/complete', {
             objectName: info.objectName,
         });
         return DirectUploader.toUploadResult(completeRs, info);
@@ -67,7 +66,7 @@ export class DirectUploader {
                 const end = Math.min(start + partSize, total);
                 const blob = file.slice(start, end);
 
-                const partRs = await HttpClient.post<any>('admin/sys-file/direct-upload/multipart/part-url', {
+                const partRs = await HttpClient.post<any>('sys-file/direct-upload/multipart/part-url', {
                     objectName: info.objectName,
                     uploadId: info.uploadId,
                     partNumber,
@@ -90,7 +89,7 @@ export class DirectUploader {
                 }
             }
 
-            const completeRs = await HttpClient.post<any>('admin/sys-file/direct-upload/multipart/complete', {
+            const completeRs = await HttpClient.post<any>('sys-file/direct-upload/multipart/complete', {
                 objectName: info.objectName,
                 uploadId: info.uploadId,
                 parts,
@@ -99,7 +98,7 @@ export class DirectUploader {
             return DirectUploader.toUploadResult(completeRs, info);
         } catch (e) {
             try {
-                await HttpClient.post('admin/sys-file/direct-upload/multipart/abort', {
+                await HttpClient.post('sys-file/direct-upload/multipart/abort', {
                     objectName: info.objectName,
                     uploadId: info.uploadId,
                 }, null, {autoShowErrorMessage: false});
@@ -115,7 +114,7 @@ export class DirectUploader {
     }
 
     static async uploadByProxy(file: File, isPublic: boolean = true, onProgress?: (p: number) => void): Promise<any> {
-        const url = UrlUtils.contextPath('/admin/sys-file/upload');
+        const url = '/api/sys-file/upload';
         const fd = new FormData();
         fd.append('file', file);
         fd.append('isPublic', String(isPublic));

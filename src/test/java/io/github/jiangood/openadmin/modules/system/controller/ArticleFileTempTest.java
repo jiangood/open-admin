@@ -88,7 +88,7 @@ class ArticleFileTempTest {
         saveFile(removed);
         saveFile(added);
 
-        String oldContent = "<p><img src=\"/file/" + kept + "\"> <img src=\"/file/" + removed + "\"></p>";
+        String oldContent = "<p><img src=\"/api/file/" + kept + "\"> <img src=\"/api/file/" + removed + "\"></p>";
         String articleId = saveArticle("confirm-about-2", null, oldContent);
         Article tempDoc = new Article();
         tempDoc.setId(articleId);
@@ -102,7 +102,7 @@ class ArticleFileTempTest {
         updateParam.setCode("confirm-about-2");
         updateParam.setTitle("标题-改");
         updateParam.setMainImage(null);
-        updateParam.setContent("<p><img src=\"/file/" + kept + "\"> <img src=\"/file/" + added + "\"></p>");
+        updateParam.setContent("<p><img src=\"/api/file/" + kept + "\"> <img src=\"/api/file/" + added + "\"></p>");
         updateParam.setPosition(ArticlePosition.NONE);
         updateParam.setSeq(0);
         updateParam.setEnabled(true);

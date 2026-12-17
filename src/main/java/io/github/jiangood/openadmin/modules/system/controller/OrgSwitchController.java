@@ -17,7 +17,7 @@ import java.util.List;
 public class OrgSwitchController {
     private final SysOrgService sysOrgService;
 
-    @GetMapping("admin/my-orgs")
+    @GetMapping("api/my-orgs")
     public AjaxResult myOrgs() {
         List<SysOrg> units = sysOrgService.findByLoginUser(UnitOrgTypeProvider.TYPE_UNIT);
         List<TreeOption> tree = units.stream()
@@ -26,7 +26,7 @@ public class OrgSwitchController {
         return AjaxResult.ok().data(new OrgSwitcherVO(TreeTool.buildTree(tree), LoginTool.getCurrentOrgId()));
     }
 
-    @PostMapping("admin/switch-org")
+    @PostMapping("api/switch-org")
     public AjaxResult switchOrg(@RequestBody SwitchOrgReq req) {
         boolean accessible = sysOrgService.findByLoginUser(UnitOrgTypeProvider.TYPE_UNIT)
                 .stream().anyMatch(u -> u.getId().equals(req.orgId()));

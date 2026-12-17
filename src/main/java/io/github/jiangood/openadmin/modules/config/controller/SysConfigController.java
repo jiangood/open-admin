@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("admin/sys-config")
+@RequestMapping("api/sys-config")
 @RequiredArgsConstructor
 public class SysConfigController {
     private final SysConfigService configService;

@@ -71,7 +71,7 @@ export default class SysConfigPage extends React.Component {
     load = async () => {
         this.setState({loading: true})
         const [itemsResult] = await Promise.allSettled([
-            HttpClient.get('admin/sys-config/items'),
+            HttpClient.get('sys-config/items'),
             this.loadSystem(),
         ])
         if (itemsResult.status === 'fulfilled') {
@@ -84,7 +84,7 @@ export default class SysConfigPage extends React.Component {
     /** 只刷新只读参数（运行时长 / 连接池），不触碰可编辑表单；轮询失败保持现状 */
     loadSystem = async () => {
         try {
-            const rs = await HttpClient.get('admin/sys-config/system', null, {autoShowErrorMessage: false})
+            const rs = await HttpClient.get('sys-config/system', null, {autoShowErrorMessage: false})
             this.setState({systemParams: rs.data?.items || []})
         } catch {
             // 轮询失败静默，下次再试
@@ -184,7 +184,7 @@ export default class SysConfigPage extends React.Component {
 
         this.setState({saving: true})
         try {
-            const rs = await HttpClient.post('admin/sys-config/update', {values})
+            const rs = await HttpClient.post('sys-config/update', {values})
             this.applyGroups(rs.data?.groups || [], Object.keys(patch))
             await this.refreshSiteInfo()
             getMessageApi().success(rs?.message || '保存成功')
@@ -197,7 +197,7 @@ export default class SysConfigPage extends React.Component {
 
     resetKeys = async (keys) => {
         try {
-            const rs = await HttpClient.post('admin/sys-config/reset', {keys})
+            const rs = await HttpClient.post('sys-config/reset', {keys})
             this.applyGroups(rs.data?.groups || [], keys && keys.length ? keys : null)
             await this.refreshSiteInfo()
             getMessageApi().success(rs?.message || '已恢复默认值')
@@ -208,7 +208,7 @@ export default class SysConfigPage extends React.Component {
     /** 站点标题、水印等配置经 site-info 下发，保存后刷新本地缓存并通知布局 */
     refreshSiteInfo = async () => {
         try {
-            const rs = await HttpClient.get('/admin/public/site-info', null, {autoShowErrorMessage: false})
+            const rs = await HttpClient.get('/public/site-info', null, {autoShowErrorMessage: false})
             const next = rs.data || {}
             const changed = JSON.stringify(GlobalData.getSiteInfo()) !== JSON.stringify(next)
             GlobalData.setSiteInfo(next)

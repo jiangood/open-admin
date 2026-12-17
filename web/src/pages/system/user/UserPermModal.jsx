@@ -20,7 +20,7 @@ export default class UserPerm extends React.Component {
     show(item) {
         this.setState({visible: true})
 
-        HttpClient.get('admin/sys-user/get-perm-info', {id: item.id}).then(rs => {
+        HttpClient.get('sys-user/get-perm-info', {id: item.id}).then(rs => {
             this.setState({formValues: rs.data})
             this.formRef.current.setFieldsValue(rs.data)
         })
@@ -34,7 +34,7 @@ export default class UserPerm extends React.Component {
         })
 
 
-        HttpClient.post('admin/sys-user/grant-perm', values, null, {autoShowErrorMessage: false}).then((rs) => {
+        HttpClient.post('sys-user/grant-perm', values, null, {autoShowErrorMessage: false}).then((rs) => {
             getMessageApi().success(rs?.message || '保存成功')
             this.setState({
                 visible: false,
@@ -71,7 +71,7 @@ export default class UserPerm extends React.Component {
             >
                 <Form.Item name='id' noStyle></Form.Item>
                 <Form.Item label='角色' name='roleIds' rules={[{required: true}]}>
-                    <FieldRemoteSelect url='admin/sys-role/options' multiple />
+                    <FieldRemoteSelect url='sys-role/options' multiple />
                 </Form.Item>
                 <Form.Item label='数据权限' name='dataPermType' rules={[{required: true}]}>
                     <FieldDictSelect typeCode='dataPermType'/>

@@ -1,4 +1,3 @@
-import {UrlUtils} from './UrlUtils';
 
 const PRESET_PREFIX = 'preset:';
 
@@ -18,7 +17,7 @@ function presetUrl(key: string): string | null {
     if (!PRESET_PATTERN.test(key)) {
         return null;
     }
-    return UrlUtils.contextPath(`/avatars/${key.substring(PRESET_PREFIX.length)}.svg`);
+    return `/api/avatars/${key.substring(PRESET_PREFIX.length)}.svg`;
 }
 
 export const FALLBACK_AVATAR_PRESETS: AvatarPreset[] = [
@@ -44,6 +43,6 @@ export class AvatarUtils {
         if (AvatarUtils.isPreset(avatar)) {
             return presetUrl(avatar) || '';
         }
-        return UrlUtils.contextPath(`/file/${avatar}?thumb=1`);
+        return `/api/file/${avatar}?thumb=1`;
     }
 }

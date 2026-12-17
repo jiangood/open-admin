@@ -43,14 +43,14 @@ export default class ArticleListPage extends React.Component {
 
     onFinish = async values => {
         const isNew = !values.id;
-        const url = isNew ? 'admin/article/create' : 'admin/article/update';
+        const url = isNew ? 'article/create' : 'article/update';
         const rs = await HttpClient.post(url, values)
         getMessageApi().success(rs?.message || (isNew ? '新增成功' : '更新成功'))
         this.tableRef.current.reload()
     }
 
     handleDelete = record => {
-        HttpClient.post('admin/article/delete', {id: record.id}, null).then(rs => {
+        HttpClient.post('article/delete', {id: record.id}, null).then(rs => {
             getMessageApi().success(rs?.message || '删除成功')
             this.tableRef.current.reload()
         })
@@ -119,7 +119,7 @@ export default class ArticleListPage extends React.Component {
                         {label: '新增', type: 'primary', icon: <PlusOutlined/>, perm: 'article:create', onClick: this.handleAdd},
                     ]}/>
                 )}
-                request={(params) => HttpClient.get('admin/article/page', params)}
+                request={(params) => HttpClient.get('article/page', params)}
                 columns={this.columns}
                 searchFormRender={() => (
                     <>

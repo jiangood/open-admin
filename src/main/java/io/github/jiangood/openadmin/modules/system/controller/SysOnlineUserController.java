@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("admin/sys-online-user")
+@RequestMapping("api/sys-online-user")
 @RequiredArgsConstructor
 public class SysOnlineUserController {
     private final OnlineUserService onlineUserService;

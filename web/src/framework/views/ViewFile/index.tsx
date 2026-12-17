@@ -1,6 +1,5 @@
 import React from 'react';
 import {Carousel, Empty} from 'antd';
-import {UrlUtils} from '../../utils';
 
 export class ViewFile extends React.Component {
     render() {
@@ -12,7 +11,7 @@ export class ViewFile extends React.Component {
 
         const arr = value.split(',');
 
-        const urlList = arr.map(objectName => UrlUtils.contextPath('/file/' + objectName));
+        const urlList = arr.map(objectName => '/api/file/' + objectName);
         const height = this.props.height;
 
         if(urlList.length === 1){

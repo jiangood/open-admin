@@ -153,7 +153,7 @@ export default class LogPage extends React.Component {
                 rowKey='id'
                 actionRef={this.actionRef}
                 defaultParams={this.getDefaultParams()}
-                request={(params) => HttpClient.get('admin/sys-log/page', params)}
+                request={(params) => HttpClient.get('sys-log/page', params)}
                 columns={this.columns}
                 searchFormRender={() => (
                     <>

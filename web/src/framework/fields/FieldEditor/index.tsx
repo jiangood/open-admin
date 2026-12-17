@@ -1,7 +1,6 @@
 import {Spin} from 'antd';
 import React from 'react';
 import {Editor as TinyMceEditor} from '@tinymce/tinymce-react';
-import {UrlUtils} from '../../utils';
 import type {FieldProps} from '../types';
 
 export interface FieldEditorProps extends FieldProps<string> {
@@ -28,8 +27,8 @@ export class FieldEditor extends React.Component<FieldEditorProps, {loading: boo
     render() {
         const {loading} = this.state;
         const isPublic = this.props.isPublic ?? true;
-        const uploadUrl = UrlUtils.contextPath('/admin/sys-file/upload') + '?isPublic=' + isPublic;
-        const jsUrl = UrlUtils.contextPath('/admin/tinymce/tinymce.min.js');
+        const uploadUrl = '/api/sys-file/upload' + '?isPublic=' + isPublic;
+        const jsUrl = '/api/tinymce/tinymce.min.js';
         const {value, onChange, height} = this.props;
         const editorHeight = height || 300;
 

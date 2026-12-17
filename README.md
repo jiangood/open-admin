@@ -21,6 +21,16 @@ open-admin 是一个后台管理系统框架（脚手架），**业务项目无�
 }
 ```
 
+**Python 后端**（FastAPI 实现，PyPI 包名 `open-admin-py`，导入名 `open_admin`）：
+
+```bash
+pip install open-admin-py
+# 可选：MySQL / S3 对象存储
+pip install 'open-admin-py[mysql,s3]'
+```
+
+业务项目通过 `from open_admin import create_app` 创建应用并挂载自己的 `/api` 路由，详见 [python/README.md](python/README.md) 与 [示例项目](python/examples/business-project/)。
+
 添加依赖后，用户管理、角色权限、数据字典、系统参数、Quartz 调度、文件管理、邮件发送、在线用户等功能开箱即用。框架的 skills 与文档按 `docs/framework-sync.json` 清单从 GitHub tag 源码归档同步到项目根目录（详见 [Skills (opencode)](#skills-opencode)）。
 
 ## 快速开始
@@ -94,7 +104,7 @@ sys:
 2. `vite.config.js`：
    - 注册插件 `openAdmin()`（来自 `@jiangood/open-admin/vite-plugin`，负责扫描 `src/pages` 生成路由）
 
-3. `.env` 配置 `VITE_SERVER_SERVLET_CONTEXT_PATH`（必须与后端 `server.servlet.context-path` 一致）
+3. 无需配置 context path：前端 API 基础路径固定为 `/api`（`ApiConfig.ts` 默认值），后端需在 `/api` 下提供接口或由反向代理转发 `/api`
 4. 入口 `main.jsx` 引入虚拟路由表并渲染布局：
 
 ```jsx
@@ -124,7 +134,7 @@ createRoot(document.getElementById('root')).render(
 |------|------|
 | [docs/open-admin/guide.md](docs/open-admin/guide.md) | 架构设计 / 核心功能 / 添加业务模块 / 内置模块 / FAQ |
 | [docs/open-admin/api.md](docs/open-admin/api.md) | 后端（Spec/注解/工具类/定时任务）+ 前端（组件/生命周期/字段组件/文件上传/工具类）API 参考 |
-| [docs/open-admin/config.md](docs/open-admin/config.md) | 全部 `sys.*` 配置 / 文件存储 / 临时文件清理 / context-path / 主题定制 |
+| [docs/open-admin/config.md](docs/open-admin/config.md) | 全部 `sys.*` 配置 / 文件存储 / 临时文件清理 / `/api` 前缀 / 主题定制 |
 | [docs/open-admin/development.md](docs/open-admin/development.md) | 后端命名 / REST API 规范 / 前后端开发要点 |
 
 ## 开发（框架本仓库）
@@ -151,7 +161,7 @@ mvn test -Dtest='!*RepositoryTest,!*ServiceTest'           # 仅纯单元测试�
 mvn clean package                                          # 打包
 mvn -Pdev spring-boot:run                                  # 独立应用启动
 mvn clean install -DskipTests                              # 安装到本地仓库
-node scripts/bump-version.mjs <新版本号>                    # 仅升级 pom.xml + web/package.json 版本号
+node scripts/bump-version.mjs <新版本号>                    # 仅升级 pom.xml + web/package.json + python 包版本号
 node scripts/release.mjs <新版本号>                        # 一键发版：bump + 全量测试 + commit + tag + push（见「发版」）
 node scripts/release.mjs <版本号> --snapshot               # 发布非正式版（Maven SNAPSHOT + npm snapshot）
 cd web && npm install                                         # 前端安装依赖
@@ -182,6 +192,9 @@ python scripts/start.py frontend start|stop|restart|status    # 前端: npm run 
 
 ```bash
 node scripts/release.mjs 3.1.3                    # bump + 全量测试 + commit + tag + push，触发 CI 发布
+node scripts/preview.mjs py 3.4.4-rc1             # 单独发布 Python 预览版到 PyPI（tag: preview-py-v3.4.4-rc1）
+node scripts/preview.mjs maven 3.4.4-rc1          # 单独发布 Maven 预览版（tag: preview-maven-v3.4.4-rc1）
+node scripts/preview.mjs npm 3.4.4-rc1            # 单独发布 npm 预览版（tag: preview-npm-v3.4.4-rc1）
 node scripts/release.mjs v3.1.3                   # 版本号带不带 v 都行（推的 tag 一律带 v）
 node scripts/release.mjs 3.1.3 --dry-run          # 只跑检查、打印计划，不改动仓库文件（仅写 logs/ 日志）
 node scripts/release.mjs 3.1.3 --no-push          # 本地演练：commit + tag 但不推送
@@ -194,10 +207,17 @@ node scripts/release.mjs --help                   # 全部参数与退出码
 - 跨平台（Windows / Linux / macOS），需 Node.js 18+；不再依赖 Python 或 PowerShell
 - 版本号可带或不带 `v` 前缀（`3.1.3` / `v3.1.3` 等价）；正式版 tag 为 `v<version>`，快照版 tag 为 `snapshot-v<version>-<build>`，`publish.yml` 同时监听 `v*` 与 `snapshot-v*`
 - 前置条件：`gh` 已登录、当前分支为 `main`、工作区干净
-- 白名单：一次发版只允许修改 `*/pom.xml` 与 `web/package.json`，出现别的改动直接中止（退出码 3）
+- 白名单：一次发版只允许修改 `*/pom.xml`、`web/package.json` 与 `python/src/open_admin/__init__.py`，出现别的改动直接中止（退出码 3）
 - 退出码：`0` 成功 / `1` 参数或前置条件 / `2` 测试失败 / `3` 工作区不干净 / `4` git 失败 / `5` 版本或 tag 冲突
 - 失败自动回滚版本号改动；若 commit + tag 已建、只是推送失败，重跑同一条命令会进入 resume 模式只补推送
-- push tag 后由 `.github/workflows/publish.yml` 自动发布 Maven Central + npm 并创建 GitHub Release（Release Notes 由 CI 生成）
+- push tag 后由 `.github/workflows/publish.yml` 自动发布 Maven Central + npm + PyPI（`open-admin-py`）并创建 GitHub Release（Release Notes 由 CI 生成，Python wheel/sdist 附在 Release 资产中）
+- 预览版支持按生态单独发布，使用 `scripts/preview.mjs <py|maven|npm> <version>`（版本 `x.y.z-{a,b,rc}N`，也接受 `x.y.z{a,b,rc}N` 输入）：
+  - 不修改仓库版本文件，基于当前 HEAD 创建 `preview-<target>-v<version>` tag 并推送，工作区需先提交干净
+  - `preview-py-v*` → 只运行 `python-publish`：CI 临时改写版本为 PEP 440（如 `3.4.4rc1`）并作为 PyPI 预发布上传，用户需 `pip install --pre open-admin-py`
+  - `preview-maven-v*` → 只运行 `maven-publish`：CI 用 `mvn versions:set` 临时设置版本后部署到 Maven Central
+  - `preview-npm-v*` → 只运行 `npm-publish`：CI 临时改写 `package.json` 版本并使用 dist-tag `next`，不更新 `latest`
+  - 单生态预览 tag 不会创建 GitHub Release，也不触发 `sync-mirror`；完整示例与 `--dry-run` / `--no-push` 见 `node scripts/preview.mjs --help`
+  - 仍可使用 `node scripts/release.mjs 3.4.4-rc1` 一次性发布三端统一预览（tag `v3.4.4-rc1`，GitHub prerelease）
 - 排障：失败时会打印恢复命令与日志路径
 - 手工等价命令见 README「开发命令」
 
@@ -217,6 +237,9 @@ node scripts/release.mjs --help                   # 全部参数与退出码
 |---|---|---|---|
 | Maven | `3.4.0-SNAPSHOT` | `snapshot-v3.4.0-<build>` | Central Portal snapshot 仓库 |
 | npm | `3.4.0-SNAPSHOT.<build>` | 同上 | npm dist-tag `snapshot` |
+| Python | `3.4.0.dev0`（PEP 440） | 同上 | 不发布到公共 PyPI（快照跳过 PyPI 发布，可本地 `python -m build` 构建） |
+| 单生态预览 | 如 `3.4.4-rc1`（Python 为 `3.4.4rc1`） | `preview-{py,maven,npm}-v3.4.4-rc1` | 仅发布对应生态：PyPI 预发布 / Maven Central / npm `next` |
+| 统一预览（可选） | Java/npm `3.4.4-rc1`，Python `3.4.4rc1` | `v3.4.4-rc1` | PyPI 预发布 + npm `next` + Maven Central + GitHub prerelease |
 
 `<build>` 由脚本自动生成（时间戳 `YYYYMMDDHHMMSS`），不再支持手动指定。
 
@@ -228,7 +251,7 @@ node scripts/release.mjs 3.4.0 --snapshot --no-push
 ```
 
 - 快照版 tag 为 `snapshot-v<版本>-<build>`，由 `.github/workflows/publish.yml` 的 snapshot 流程触发，不会与正式版 `v*` tag 混淆
-- Maven 走 `3.4.0-SNAPSHOT`，npm 使用带唯一 build 号的 `3.4.0-SNAPSHOT.<build>`（脚本自动生成），并通过 dist-tag `snapshot` 提供最新快照
+- Maven 走 `3.4.0-SNAPSHOT`，npm 使用带唯一 build 号的 `3.4.0-SNAPSHOT.<build>`（脚本自动生成），并通过 dist-tag `snapshot` 提供最新快照；Python 版本号映射为 `3.4.0.dev0`
 - **前置条件**：Central Portal 的 namespace 需先开启 `SNAPSHOTs`（Namespaces 页面 → Enable SNAPSHOTs）；否则 Maven 快照发布会失败
 - 消费方需显式添加快照仓库；npm 用 `@jiangood/open-admin@snapshot` 安装：
   ```xml

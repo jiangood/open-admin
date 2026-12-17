@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("admin/sys-menu")
+@RequestMapping("api/sys-menu")
 @RequiredArgsConstructor
 public class SysMenuController {
     private final SysMenuService sysMenuService;

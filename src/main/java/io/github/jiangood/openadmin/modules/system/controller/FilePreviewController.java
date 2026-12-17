@@ -38,7 +38,7 @@ public class FilePreviewController {
             "jpg", "jpeg", "png", "gif", "webp", "pdf", "mp4", "avi", "mov"
     );
 
-    @GetMapping("/file/{*objectName}")
+    @GetMapping("/api/file/{*objectName}")
     public ResponseEntity<StreamingResponseBody> preview(@PathVariable String objectName,
                                                          @RequestParam(value = "thumb", required = false, defaultValue = "false") boolean thumb,
                                                          HttpServletRequest request) {

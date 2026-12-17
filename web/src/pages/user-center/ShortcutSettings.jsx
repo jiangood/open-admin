@@ -33,7 +33,7 @@ export default class ShortcutSettings extends React.Component {
 
     loadShortcuts = () => {
         this.setState({loading: true});
-        return HttpClient.get('admin/user-center/shortcuts', null, {autoShowErrorMessage: false})
+        return HttpClient.get('user-center/shortcuts', null, {autoShowErrorMessage: false})
             .then(rs => {
                 const shortcuts = rs.data || [];
                 this.setState({shortcuts, selected: shortcuts.map(item => ({...item}))});
@@ -44,7 +44,7 @@ export default class ShortcutSettings extends React.Component {
 
     loadOptions = () => {
         this.setState({optionsLoading: true});
-        return HttpClient.get('admin/user-center/shortcut-options', null)
+        return HttpClient.get('user-center/shortcut-options', null)
             .then(rs => this.setState({options: rs.data || []}))
             .finally(() => this.setState({optionsLoading: false}));
     };
@@ -125,7 +125,7 @@ export default class ShortcutSettings extends React.Component {
     save = () => {
         const menuIds = this.state.selected.map(item => item.id);
         this.setState({saving: true});
-        HttpClient.post('admin/user-center/shortcuts', {menuIds})
+        HttpClient.post('user-center/shortcuts', {menuIds})
             .then(rs => {
                 const shortcuts = rs.data || [];
                 this.setState({

@@ -50,7 +50,7 @@ class FilePreviewControllerTest {
         when(service.getFileStreamByObjectName(objectName))
                 .thenReturn(new ByteArrayInputStream(new byte[100]));
 
-        mockMvc.perform(get("/file/" + objectName))
+        mockMvc.perform(get("/api/file/" + objectName))
                 .andExpect(status().isOk());
     }
 
@@ -69,7 +69,7 @@ class FilePreviewControllerTest {
         when(service.getFileStreamByObjectName(thumbObjectName))
                 .thenReturn(new ByteArrayInputStream(new byte[50]));
 
-        mockMvc.perform(get("/file/" + objectName).param("thumb", "true"))
+        mockMvc.perform(get("/api/file/" + objectName).param("thumb", "true"))
                 .andExpect(status().isOk());
 
         verify(service).getFileStreamByObjectName(thumbObjectName);
@@ -91,7 +91,7 @@ class FilePreviewControllerTest {
         when(service.getFileStreamByObjectName(file.getObjectName()))
                 .thenReturn(new ByteArrayInputStream(content));
 
-        MvcResult mvcResult = mockMvc.perform(get("/file/" + file.getObjectName()).header("Range", "bytes=0-99"))
+        MvcResult mvcResult = mockMvc.perform(get("/api/file/" + file.getObjectName()).header("Range", "bytes=0-99"))
                 .andExpect(request().asyncStarted())
                 .andExpect(status().isPartialContent())
                 .andReturn();
@@ -116,7 +116,7 @@ class FilePreviewControllerTest {
         when(service.getFileStreamByObjectName(file.getObjectName()))
                 .thenReturn(new ByteArrayInputStream(content));
 
-        MvcResult mvcResult = mockMvc.perform(get("/file/" + file.getObjectName()).header("Range", "bytes=10-19"))
+        MvcResult mvcResult = mockMvc.perform(get("/api/file/" + file.getObjectName()).header("Range", "bytes=10-19"))
                 .andExpect(request().asyncStarted())
                 .andExpect(status().isPartialContent())
                 .andReturn();
@@ -141,7 +141,7 @@ class FilePreviewControllerTest {
         when(service.getFileStreamByObjectName(file.getObjectName()))
                 .thenReturn(new ByteArrayInputStream(content));
 
-        MvcResult mvcResult = mockMvc.perform(get("/file/" + file.getObjectName()).header("Range", "bytes=0-"))
+        MvcResult mvcResult = mockMvc.perform(get("/api/file/" + file.getObjectName()).header("Range", "bytes=0-"))
                 .andExpect(request().asyncStarted())
                 .andExpect(status().isPartialContent())
                 .andReturn();
@@ -165,7 +165,7 @@ class FilePreviewControllerTest {
         when(service.getFileStreamByObjectName(objectName))
                 .thenReturn(new ByteArrayInputStream(new byte[100]));
 
-        mockMvc.perform(get("/file/" + objectName).param("thumb", "true"))
+        mockMvc.perform(get("/api/file/" + objectName).param("thumb", "true"))
                 .andExpect(status().isOk());
 
         verify(service).getFileStreamByObjectName(objectName);

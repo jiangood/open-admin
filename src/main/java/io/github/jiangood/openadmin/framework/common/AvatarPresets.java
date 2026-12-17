@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class AvatarPresets {
-    public static final String BASE_PATH = "/avatars";
+    public static final String BASE_PATH = "/api/avatars";
 
     private static final List<Definition> DEFINITIONS = List.of(
             new Definition("preset:avatar-1", "鼠", "avatar-1.svg"),

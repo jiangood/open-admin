@@ -53,7 +53,7 @@ export class TaskLogViewer extends React.Component<TaskLogViewerProps> {
         if (url) return url;
         const resolvedLogKey = logKey || (logId ? "task/" + logId : undefined);
         if (!resolvedLogKey) return null;
-        return UrlUtils.contextPath("/admin/sys/log/raw/" + resolvedLogKey);
+        return '/api/sys/log/raw/' + resolvedLogKey;
     }
 
     render() {

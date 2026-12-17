@@ -6,10 +6,12 @@ import {fileURLToPath} from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PACKAGE_JSON_PATH = 'web/package.json'
+const PYTHON_INIT_PATH = 'python/src/open_admin/__init__.py'
 const EXCLUDE_DIRS = new Set(['node_modules', '.git', '.svn', 'target', '.mvn', 'dist', 'build', '.gradle'])
-const MAVEN_VERSION_RE = /^\d+\.\d+\.\d+(?:-SNAPSHOT)?$/
-const NPM_VERSION_RE = /^\d+\.\d+\.\d+(?:-SNAPSHOT(?:\.(?:0|[1-9]\d*))?)?$/
-const VERSION_PATTERN = String.raw`\d+\.\d+\.\d+(?:-SNAPSHOT(?:\.\d+)?)?`
+const MAVEN_VERSION_RE = /^\d+\.\d+\.\d+(?:-SNAPSHOT|-(?:a|b|rc)\d+)?$/
+const NPM_VERSION_RE = /^\d+\.\d+\.\d+(?:-SNAPSHOT(?:\.(?:0|[1-9]\d*))?|-(?:a|b|rc)\d+)?$/
+const VERSION_PATTERN = String.raw`\d+\.\d+\.\d+(?:-SNAPSHOT(?:\.\d+)?|-(?:a|b|rc)\d+)?`
+const PYTHON_VERSION_PATTERN = String.raw`\d+\.\d+\.\d+(?:\.dev\d+)?`
 
 export function getChildModuleDirs(rootPomContent) {
     const modulesMatch = rootPomContent.match(/<modules>([\s\S]*?)<\/modules>/)
@@ -34,6 +36,28 @@ export function replaceChildModuleVersion(content, version) {
 
 export function replacePackageJsonVersion(content, version) {
     const pattern = new RegExp(`("version":\\s*")${VERSION_PATTERN}(")`)
+    return content.replace(pattern, `$1${version}$2`)
+}
+
+export function normalizePreviewVersion(version) {
+    const match = /^(\d+\.\d+\.\d+)(a|b|rc)(\d+)$/.exec(version)
+    return match ? `${match[1]}-${match[2]}${match[3]}` : version
+}
+
+export function isPreviewVersion(version) {
+    return /^\d+\.\d+\.\d+-(?:a|b|rc)\d+$/.test(version)
+}
+
+export function toPythonVersion(version) {
+    if (!MAVEN_VERSION_RE.test(version)) return null
+    if (version.endsWith('-SNAPSHOT')) return `${version.slice(0, -'-SNAPSHOT'.length)}.dev0`
+    const preview = /^(\d+\.\d+\.\d+)-(a|b|rc)(\d+)$/.exec(version)
+    if (preview) return `${preview[1]}${preview[2]}${preview[3]}`
+    return version
+}
+
+export function replacePythonVersion(content, version) {
+    const pattern = new RegExp(`(__version__\\s*=\\s*")${PYTHON_VERSION_PATTERN}(")`)
     return content.replace(pattern, `$1${version}$2`)
 }
 
@@ -74,12 +98,13 @@ export function parseArgs(argv) {
         }
     }
     if (!newVersion) return {error: 'provide a version, for example: node scripts/bump-version.mjs 3.4.0'}
+    newVersion = normalizePreviewVersion(newVersion)
     if (!MAVEN_VERSION_RE.test(newVersion)) {
-        return {error: `invalid Maven version: ${newVersion}, expected x.y.z or x.y.z-SNAPSHOT`}
+        return {error: `invalid Maven version: ${newVersion}, expected x.y.z, x.y.z-SNAPSHOT or x.y.z-{a,b,rc}N`}
     }
     npmVersion ||= newVersion
     if (!NPM_VERSION_RE.test(npmVersion)) {
-        return {error: `invalid npm version: ${npmVersion}, expected x.y.z, x.y.z-SNAPSHOT or x.y.z-SNAPSHOT.N`}
+        return {error: `invalid npm version: ${npmVersion}, expected x.y.z, x.y.z-SNAPSHOT, x.y.z-SNAPSHOT.N or x.y.z-{a,b,rc}N`}
     }
     return {newVersion, npmVersion}
 }
@@ -91,7 +116,8 @@ export function main(argv = process.argv.slice(2)) {
         return 1
     }
     const {newVersion, npmVersion} = parsed
-    console.log(`\nBumping version to ${newVersion} (npm: ${npmVersion})\n`)
+    const pythonVersion = toPythonVersion(newVersion)
+    console.log(`\nBumping version to ${newVersion} (npm: ${npmVersion}, python: ${pythonVersion})\n`)
 
     const rootPomPath = path.join(ROOT, 'pom.xml')
     let rootPomContent
@@ -139,6 +165,19 @@ export function main(argv = process.argv.slice(2)) {
         } else {
             fs.writeFileSync(packagePath, newContent, 'utf8')
             console.log(`OK   package.json: ${PACKAGE_JSON_PATH}`)
+            updatedCount += 1
+        }
+    }
+
+    const pythonPath = path.join(ROOT, PYTHON_INIT_PATH)
+    if (fs.existsSync(pythonPath)) {
+        const content = fs.readFileSync(pythonPath, 'utf8')
+        const newContent = replacePythonVersion(content, pythonVersion)
+        if (content === newContent) {
+            console.log(`SKIP python version not found: ${PYTHON_INIT_PATH}`)
+        } else {
+            fs.writeFileSync(pythonPath, newContent, 'utf8')
+            console.log(`OK   python: ${PYTHON_INIT_PATH} (${pythonVersion})`)
             updatedCount += 1
         }
     }

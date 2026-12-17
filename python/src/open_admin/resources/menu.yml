@@ -1,0 +1,112 @@
+## open-admin Python 版默认菜单（结构与 Java 框架的 menu.yml / menu-*.yml 完全一致）。
+## 业务项目可在 OPEN_ADMIN_MENU_DIR 指定目录中放 menu-*.yml 追加或覆盖菜单定义。
+menus:
+  sys:
+    name: 系统管理
+    seq: 999999
+  sys-user:
+    pid: sys
+    name: 用户管理
+    path: /system/user
+    icon: UserOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 创建, code: create}
+      - {name: 更新, code: update}
+      - {name: 删除, code: delete}
+      - {name: 重置密码, code: reset-password}
+      - {name: 分配权限, code: grant-permission}
+  sys-role:
+    pid: sys
+    name: 角色管理
+    path: /system/role
+    icon: IdcardOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 创建, code: create}
+      - {name: 更新, code: update}
+      - {name: 删除, code: delete}
+      - {name: 分配权限, code: grant-permission}
+  sys-org:
+    pid: sys
+    name: 组织机构
+    path: /system/org
+    icon: ApartmentOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 创建, code: create}
+      - {name: 更新, code: update}
+      - {name: 删除, code: delete}
+  sys-sep-basic:
+    pid: sys
+    type: divider
+  sys-config:
+    pid: sys
+    name: 系统参数
+    path: /system/config
+    icon: SettingOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 修改, code: update}
+  job:
+    pid: sys
+    name: 定时任务
+    path: /system/job
+    icon: ClockCircleOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 创建, code: create}
+      - {name: 更新, code: update}
+      - {name: 删除, code: delete}
+      - {name: 执行一次, code: trigger}
+  task:
+    pid: sys
+    name: 后台任务
+    path: /system/task
+    icon: ProfileOutlined
+    perms:
+      - {name: 读取, code: view}
+      - {name: 取消, code: cancel}
+  sys-dict:
+    pid: sys
+    name: 字典管理
+    path: /system/dict
+    icon: FileSearchOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 创建, code: create}
+      - {name: 更新, code: update}
+      - {name: 删除, code: delete}
+  article:
+    pid: sys
+    name: 文章管理
+    path: /system/article
+    icon: FileTextOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 创建, code: create}
+      - {name: 更新, code: update}
+      - {name: 删除, code: delete}
+  sys-file:
+    pid: sys
+    name: 文件管理
+    path: /system/file
+    icon: FolderOpenOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 删除, code: delete}
+  sys-log:
+    pid: sys
+    name: 操作日志
+    path: /system/log
+    icon: HistoryOutlined
+    perms:
+      - {name: 读取, code: read}
+  sys-online:
+    pid: sys
+    name: 在线用户
+    path: /system/online
+    icon: TeamOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 强制下线, code: kick}

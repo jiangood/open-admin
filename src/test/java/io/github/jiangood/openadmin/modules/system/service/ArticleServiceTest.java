@@ -54,14 +54,14 @@ class ArticleServiceTest {
         Article old = newArticle("a1");
         old.setCode("old-code");
         old.setMainImage("public/img/202601/old.jpg");
-        old.setContent("<img src=\"/file/public/img/202601/old.jpg\">");
+        old.setContent("<img src=\"/api/file/public/img/202601/old.jpg\">");
         when(articleRepository.findById("a1")).thenReturn(Optional.of(old));
 
         Article input = newArticle("a1");
         input.setCode("new-code");
         input.setTitle("new-title");
         input.setMainImage("public/img/202601/new.jpg");
-        input.setContent("<img src=\"/file/public/img/202601/new.jpg\">");
+        input.setContent("<img src=\"/api/file/public/img/202601/new.jpg\">");
 
         articleService.update(input);
 

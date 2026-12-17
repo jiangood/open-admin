@@ -41,7 +41,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("admin/sys-user")
+@RequestMapping("api/sys-user")
 @RequiredArgsConstructor
 public class SysUserController {
     private final SysUserService sysUserService;

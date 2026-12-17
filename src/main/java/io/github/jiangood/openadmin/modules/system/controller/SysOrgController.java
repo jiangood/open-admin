@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("admin/sys-org")
+@RequestMapping("api/sys-org")
 @Slf4j
 @RequiredArgsConstructor
 public class SysOrgController {

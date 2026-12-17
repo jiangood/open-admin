@@ -33,7 +33,7 @@ import java.util.Base64;
 
 @Slf4j
 @RestController
-@RequestMapping("/admin/auth")
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
     private final SecurityHolder securityHolder;

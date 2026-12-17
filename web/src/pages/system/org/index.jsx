@@ -57,7 +57,7 @@ export default class OrgPage extends React.Component {
 
     loadTree = () => {
         this.setState({treeLoading: true})
-        return HttpClient.get('admin/sys-org/tree', this.state.params, {autoShowErrorMessage: false}).then(rs => {
+        return HttpClient.get('sys-org/tree', this.state.params, {autoShowErrorMessage: false}).then(rs => {
             const treeData = rs.data || [];
             this.setState({treeData, treeLoading: false});
             if (!this.state.selectedOrg && treeData.length > 0) {
@@ -75,7 +75,7 @@ export default class OrgPage extends React.Component {
             return;
         }
         this.setState({detailLoading: true});
-        HttpClient.get("admin/sys-org/detail", {id}).then(rs => {
+        HttpClient.get("sys-org/detail", {id}).then(rs => {
             this.setState({selectedOrg: rs.data, detailLoading: false})
         }).catch(() => {
             this.setState({detailLoading: false})
@@ -104,7 +104,7 @@ export default class OrgPage extends React.Component {
         const {selectedOrg} = this.state
         if (!selectedOrg || this.state.deleteLoading) return
         this.setState({deleteLoading: true})
-        HttpClient.post('admin/sys-org/delete', {id: selectedOrg.id}, null).then((rs) => {
+        HttpClient.post('sys-org/delete', {id: selectedOrg.id}, null).then((rs) => {
             getMessageApi().success(rs?.message || '删除成功')
             this.setState({selectedOrg: null, deleteModalOpen: false, deleteLoading: false})
             this.loadTree()
@@ -134,7 +134,7 @@ export default class OrgPage extends React.Component {
 
     handleModalFinish = async values => {
         const isNew = !values.id
-        const url = isNew ? 'admin/sys-org/create' : 'admin/sys-org/update'
+        const url = isNew ? 'sys-org/create' : 'sys-org/update'
         const rs = await HttpClient.post(url, values)
         getMessageApi().success(rs?.message || (isNew ? '新增成功' : '更新成功'))
         this.loadTree()
@@ -253,13 +253,13 @@ export default class OrgPage extends React.Component {
                        onFinish={this.handleModalFinish}
                        labelCol={{flex: '120px'}}>
                 <Form.Item label='父节点' name='pid'>
-                    <FieldRemoteTreeSelect url='admin/sys-org/tree' placeholder="请选择父节点"/>
+                    <FieldRemoteTreeSelect url='sys-org/tree' placeholder="请选择父节点"/>
                 </Form.Item>
                 <Form.Item label='名称' name='name' rules={[{required: true}]}>
                     <Input placeholder="请输入机构名称"/>
                 </Form.Item>
                 <Form.Item label='类型' name='type' rules={[{required: true}]}>
-                    <FieldRemoteSelect url='admin/sys-org/type-options' placeholder='请选择类型'/>
+                    <FieldRemoteSelect url='sys-org/type-options' placeholder='请选择类型'/>
                 </Form.Item>
                 <Form.Item label='部门领导' name={['leader', 'id']}>
                     <FieldUserSelect placeholder="请选择部门领导"/>
@@ -298,7 +298,7 @@ export default class OrgPage extends React.Component {
         const dragKey = dragNode.key;
         const dropPos = e.node.pos.split('-');
         const dropPosition = e.dropPosition - Number(dropPos[dropPos.length - 1]);
-        HttpClient.post('admin/sys-org/sort', {dropPosition, dropToGap, dropKey, dragKey}, null).then((rs) => {
+        HttpClient.post('sys-org/sort', {dropPosition, dropToGap, dropKey, dragKey}, null).then((rs) => {
             getMessageApi().success(rs?.message || '排序已保存')
             this.loadTree()
         })

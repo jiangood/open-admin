@@ -72,7 +72,7 @@ public class SysUser extends BaseEntity {
     /**
      * 个人中心配置的快捷菜单（有序菜单 id 列表）。
      * <p>
-     * 不通过用户管理接口下发；个人中心通过 {@code admin/user-center/shortcuts} 单独读取。
+     * 不通过用户管理接口下发；个人中心通过 {@code api/user-center/shortcuts} 单独读取。
      */
     @Remark("快捷菜单")
     @JsonIgnore

@@ -82,9 +82,9 @@ export default class RolePermPage extends React.Component {
         }
         try {
             const [roleRs, treeRs, ownRs] = await Promise.all([
-                HttpClient.get('admin/sys-role/get', {id: this.roleId}),
-                HttpClient.get('admin/sys-role/perm-tree-table', {id: this.roleId}),
-                HttpClient.get('admin/sys-role/own-perms', {id: this.roleId}),
+                HttpClient.get('sys-role/get', {id: this.roleId}),
+                HttpClient.get('sys-role/perm-tree-table', {id: this.roleId}),
+                HttpClient.get('sys-role/own-perms', {id: this.roleId}),
             ]);
             const dataSource = treeRs.data || [];
             const rowSelectedKeys = ownRs.data || {};
@@ -170,7 +170,7 @@ export default class RolePermPage extends React.Component {
         }
 
         this.setState({saving: true});
-        HttpClient.post('admin/sys-role/save-perms', {id: this.roleId, perms, menus}).then((rs) => {
+        HttpClient.post('sys-role/save-perms', {id: this.roleId, perms, menus}).then((rs) => {
             getMessageApi().success(rs?.message || '保存成功');
             this.setState(prevState => ({
                 saving: false,

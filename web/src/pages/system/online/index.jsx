@@ -11,7 +11,7 @@ export default class OnlineUserPage extends React.Component {
     tableRef = React.createRef();
 
     handleKick = row => {
-        HttpClient.post('admin/sys-online-user/kick', {id: row.id}).then((rs) => {
+        HttpClient.post('sys-online-user/kick', {id: row.id}).then((rs) => {
             getMessageApi().success(rs?.message || '已强制下线')
             this.tableRef.current.reload();
         });
@@ -123,7 +123,7 @@ export default class OnlineUserPage extends React.Component {
         return <Page>
             <ProTable
                 actionRef={this.tableRef}
-                request={params => HttpClient.get('admin/sys-online-user/page', params)}
+                request={params => HttpClient.get('sys-online-user/page', params)}
                 columns={this.columns}
                 searchFormRender={() => (
                     <Form.Item label='账号/姓名/IP' name='keyword'>

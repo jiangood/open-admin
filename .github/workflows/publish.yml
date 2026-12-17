@@ -1,16 +1,22 @@
-﻿name: Publish NPM, Maven
+name: Publish NPM, Maven, Python
 
-# v*          -> 正式版：Maven Central + npm latest + GitHub Release
-# snapshot-v* -> 快照版：Maven SNAPSHOT + npm dist-tag snapshot（不会更新 latest）；
-#                Maven 快照要求 Central Portal namespace 已启用 SNAPSHOTs
+# v*               -> 正式版：Maven Central + npm latest + PyPI + GitHub Release
+# snapshot-v*      -> 快照版：Maven SNAPSHOT + npm dist-tag snapshot（不发布 PyPI）
+# preview-py-v*    -> 仅发布 Python 预览版到 PyPI（PEP 440 预发布）
+# preview-maven-v* -> 仅发布 Maven 预览版（pom 版本在 CI 中临时改写）
+# preview-npm-v*   -> 仅发布 npm 预览版（package.json 版本在 CI 中临时改写，dist-tag next）
 on:
   push:
     tags:
       - 'v*'
       - 'snapshot-v*'
+      - 'preview-py-v*'
+      - 'preview-maven-v*'
+      - 'preview-npm-v*'
 
 jobs:
   maven-publish:
+    if: ${{ startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'snapshot-v') || startsWith(github.ref_name, 'preview-maven-v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -32,6 +38,11 @@ jobs:
             IS_SNAPSHOT=true
             MAVEN_VERSION="${BASE}-SNAPSHOT"
             NPM_VERSION="${BASE}-SNAPSHOT.${BUILD}"
+          elif [[ "$REF" == preview-maven-v* ]]; then
+            TAG="${REF#preview-maven-v}"
+            IS_SNAPSHOT=false
+            MAVEN_VERSION="$TAG"
+            NPM_VERSION="$TAG"
           else
             TAG="${REF#v}"
             IS_SNAPSHOT=false
@@ -47,6 +58,10 @@ jobs:
       - name: Validate pom.xml version
         run: |
           MAVEN_VERSION="${{ steps.version.outputs.maven }}"
+          if [[ "${GITHUB_REF_NAME}" == preview-maven-v* ]]; then
+            echo "Preview Maven version: $MAVEN_VERSION (pom.xml will be adjusted in CI)"
+            exit 0
+          fi
           POM_VERSION=$(awk '/<artifactId>open-admin<\/artifactId>/{found=1} found && /<version>[0-9]/{print; exit}' pom.xml | grep -oP '<version>\K[^<]+' | tr -d '\r')
 
           echo "Expected Maven version: $MAVEN_VERSION"
@@ -80,13 +95,18 @@ jobs:
       # central-publishing-maven-plugin >= 0.7.0 会自动把 -SNAPSHOT 上传到
       # https://central.sonatype.com/repository/maven-snapshots/
       - name: Publish MAVEN
-        run: mvn -q deploy -DskipTests -P publish
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == preview-maven-v* ]]; then
+            mvn -B -q versions:set -DnewVersion="${{ steps.version.outputs.maven }}" -DgenerateBackupPoms=false
+          fi
+          mvn -q deploy -DskipTests -P publish
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE_KEY }}
 
   npm-publish:
+    if: ${{ startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'snapshot-v') || startsWith(github.ref_name, 'preview-npm-v') }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -109,6 +129,11 @@ jobs:
             IS_SNAPSHOT=true
             MAVEN_VERSION="${BASE}-SNAPSHOT"
             NPM_VERSION="${BASE}-SNAPSHOT.${BUILD}"
+          elif [[ "$REF" == preview-npm-v* ]]; then
+            TAG="${REF#preview-npm-v}"
+            IS_SNAPSHOT=false
+            MAVEN_VERSION="$TAG"
+            NPM_VERSION="$TAG"
           else
             TAG="${REF#v}"
             IS_SNAPSHOT=false
@@ -124,6 +149,10 @@ jobs:
       - name: Validate package.json version
         run: |
           NPM_VERSION="${{ steps.version.outputs.npm }}"
+          if [[ "${GITHUB_REF_NAME}" == preview-npm-v* ]]; then
+            echo "Preview NPM version: $NPM_VERSION (package.json will be adjusted in CI)"
+            exit 0
+          fi
           PKG_VERSION=$(jq -r '.version' web/package.json)
 
           echo "Expected NPM version: $NPM_VERSION"
@@ -146,6 +175,9 @@ jobs:
         run: |
           cd web
           npm install
+          if [[ "${GITHUB_REF_NAME}" == preview-npm-v* ]]; then
+            node -e "const fs=require('fs'); const p='package.json'; const pkg=JSON.parse(fs.readFileSync(p,'utf8')); pkg.version=process.argv[1]; fs.writeFileSync(p, JSON.stringify(pkg,null,2)+'\\n');" "${{ steps.version.outputs.npm }}"
+          fi
           npm run build
 
       - name: Publish NPM package (if not exists)
@@ -157,6 +189,9 @@ jobs:
             cd web
             if [ "${{ steps.version.outputs.is_snapshot }}" = "true" ]; then
               npm publish --access public --tag snapshot --no-git-checks
+            elif [[ "${GITHUB_REF_NAME}" == preview-npm-v* || "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(a|b|rc)[0-9]+$ ]]; then
+              echo "Preview version detected, publishing with dist-tag next"
+              npm publish --access public --tag next --no-git-checks
             else
               npm publish --access public --no-git-checks
             fi
@@ -164,7 +199,7 @@ jobs:
 
   sync-mirror:
     needs: npm-publish
-    if: ${{ !contains(github.ref_name, 'snapshot-') }}
+    if: ${{ startsWith(github.ref_name, 'v') && !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     steps:
       - name: 同步阿里云镜像仓库
@@ -172,9 +207,95 @@ jobs:
           npm install -g cnpm --registry=https://registry.npmmirror.com
           cnpm sync @jiangood/open-admin
 
+  python-publish:
+    if: ${{ startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'preview-py-v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+    environment:
+      name: pypi
+      url: https://pypi.org/p/open-admin-py
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install Python dependencies
+        working-directory: python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e '.[dev]'
+      - name: Validate Python package version matches tag
+        id: python_version
+        working-directory: python
+        run: |
+          REF="${GITHUB_REF_NAME}"
+          if [[ "$REF" == preview-py-v* ]]; then
+            TAG="${REF#preview-py-v}"
+            EXPECTED="$TAG"
+            if [[ "$EXPECTED" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-(a|b|rc)([0-9]+)$ ]]; then
+              EXPECTED="${BASH_REMATCH[1]}${BASH_REMATCH[2]}${BASH_REMATCH[3]}"
+            fi
+            if [[ ! "$EXPECTED" =~ ^[0-9]+\.[0-9]+\.[0-9]+(a|b|rc)[0-9]+$ ]]; then
+              echo "::error::Invalid preview Python tag: $REF (expected preview-py-v<x.y.z-(a|b|rc)N>)"
+              exit 1
+            fi
+            echo "Preview Python version: $EXPECTED"
+            echo "preview_version=$EXPECTED" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          TAG="${REF#v}"
+          EXPECTED="$TAG"
+          if [[ "$EXPECTED" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-(a|b|rc)([0-9]+)$ ]]; then
+            EXPECTED="${BASH_REMATCH[1]}${BASH_REMATCH[2]}${BASH_REMATCH[3]}"
+          fi
+          VERSION=$(python -c "import open_admin; print(open_admin.__version__)")
+          echo "Tag version: $TAG"
+          echo "Expected PEP 440 version: $EXPECTED"
+          echo "Python package version: $VERSION"
+          if [ "$EXPECTED" != "$VERSION" ]; then
+            echo "::error::Python version ($VERSION) does not match tag ($TAG, expected $EXPECTED)"
+            exit 1
+          fi
+      - name: Ruff check
+        working-directory: python
+        run: ruff check src tests examples
+      - name: Run pytest
+        working-directory: python
+        run: pytest -q
+      - name: Build and check Python package
+        working-directory: python
+        run: |
+          if [ -n "${{ steps.python_version.outputs.preview_version }}" ]; then
+            python - "${{ steps.python_version.outputs.preview_version }}" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          path = Path("src/open_admin/__init__.py")
+          text = path.read_text(encoding="utf-8")
+          updated = re.sub(r'__version__\s*=\s*"[^"]+"', f'__version__ = "{sys.argv[1]}"', text, count=1)
+          path.write_text(updated, encoding="utf-8")
+          print(f"temporary package version: {sys.argv[1]}")
+          PY
+          fi
+          python -m build --outdir dist
+          python -m twine check dist/*
+      - name: Upload Python artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: python/dist/*
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/dist/
+
   create-release:
-    needs: [maven-publish, npm-publish]
-    if: always() && !contains(github.ref_name, 'snapshot-') && needs.maven-publish.result != 'failure' && needs.npm-publish.result != 'failure'
+    needs: [maven-publish, npm-publish, python-publish]
+    if: always() && startsWith(github.ref_name, 'v') && needs.maven-publish.result != 'failure' && needs.npm-publish.result != 'failure' && needs.python-publish.result != 'failure'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -190,11 +311,25 @@ jobs:
           if gh release view "${{ github.ref_name }}" &>/dev/null; then
             echo "Release ${{ github.ref_name }} 已存在"
           else
-            gh release create "${{ github.ref_name }}" \
-              --title "Release v${{ steps.tag.outputs.tag }}" \
-              --latest \
-              --generate-notes
+            RELEASE_ARGS=(--title "Release v${{ steps.tag.outputs.tag }}" --generate-notes)
+            if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(a|b|rc)[0-9]+$ ]]; then
+              RELEASE_ARGS+=(--prerelease)
+            else
+              RELEASE_ARGS+=(--latest)
+            fi
+            gh release create "${{ github.ref_name }}" "${RELEASE_ARGS[@]}"
             echo "✓ GitHub Release 已创建"
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download Python artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist-python
+      - name: Upload Python artifacts to Release
+        run: |
+          gh release upload "${{ github.ref_name }}" dist-python/* --clobber
+          echo "✓ Python wheel/sdist 已附加到 Release"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("admin/user-center")
+@RequestMapping("api/user-center")
 @RequiredArgsConstructor
 public class UserCenterController {
     private final SysUserService sysUserService;

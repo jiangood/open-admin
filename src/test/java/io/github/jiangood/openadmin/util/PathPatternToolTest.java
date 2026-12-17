@@ -13,9 +13,9 @@ class PathPatternToolTest {
     @Test
     void multiSegmentObjectName() {
         PathPatternParser parser = new PathPatternParser();
-        PathPattern pattern = parser.parse("/file/{*objectName}");
+        PathPattern pattern = parser.parse("/api/file/{*objectName}");
 
-        PathContainer path = PathContainer.parsePath("/file/public/202608/019fc59764cb73358d4962136421816a.jpg");
+        PathContainer path = PathContainer.parsePath("/api/file/public/202608/019fc59764cb73358d4962136421816a.jpg");
         assertTrue(pattern.matches(path), "PathPattern /file/{*objectName} 应匹配多段路径");
 
         PathPattern.PathMatchInfo matchInfo = pattern.matchAndExtract(path);
@@ -27,9 +27,9 @@ class PathPatternToolTest {
     @Test
     void antRegexSpanningSlashesNoLongerWorks() {
         PathPatternParser parser = new PathPatternParser();
-        PathPattern pattern = parser.parse("/file/{objectName:.+}");
+        PathPattern pattern = parser.parse("/api/file/{objectName:.+}");
 
-        PathContainer path = PathContainer.parsePath("/file/public/202608/019fc59764cb73358d4962136421816a.jpg");
+        PathContainer path = PathContainer.parsePath("/api/file/public/202608/019fc59764cb73358d4962136421816a.jpg");
         assertFalse(pattern.matches(path), "Ant 风格 {objectName:.+} 跨段正则在新版 PathPattern 中不应匹配");
     }
 }

@@ -70,14 +70,8 @@ export class UrlUtils {
     }
 
     static toWebsocketUrl(path: string): string {
-        const resolved = UrlUtils.contextPath(path);
-        if (/^https?:\/\//i.test(resolved)) return resolved.replace(/^http/i, 'ws');
+        if (/^https?:\/\//i.test(path)) return path.replace(/^http/i, 'ws');
+        const resolved = path.startsWith('/api/') ? path : '/api' + (path.startsWith('/') ? path : '/' + path);
         return UrlUtils.getWebsocketBaseUrl() + resolved;
-    }
-
-    static contextPath(path: string): string {
-        const base = getApiBaseUrl();
-        if (base === '/' || base === '') return path;
-        return base.replace(/\/+$/, '') + path;
     }
 }

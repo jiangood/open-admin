@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * 通用后台任务记录：长任务（部署、构建、同步、导出等）的统一台账。
  * <p>
  * 一条记录对应一个 {@code logId}，日志正文不落库，仍在 {@code ${logging.file.path}/{logId}.log}。
- * 日志查看走 logviewer 的 HTTP 增量接口 {@code admin/sys/log/task/{logId}}（或业务自有端点）。
+ * 日志查看走 logviewer 的 HTTP 增量接口 {@code api/sys/log/task/{logId}}（或业务自有端点）。
  * <p>
  * 与各业务自有记录（如构建日志、部署日志）可并存：业务表保留领域字段，
  * 本表只做「任务在不在跑、成没成功、去哪看日志」的统一视图，供「后台任务」页展示。

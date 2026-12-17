@@ -13,7 +13,7 @@ const ITEM_SIZE = 44;
 /**
  * 头像选择：内置头像 + 自定义上传
  * <p>
- * 内置头像从后端 admin/public/avatar-presets 获取，移动端可复用同一接口；
+ * 内置头像从后端 /api/public/avatar-presets 获取，移动端可复用同一接口；
  * 上传入口以虚线圆形按钮排在列表末尾，选中/上传后直接在同一排展示结果。
  */
 export default class AvatarPicker extends React.Component {
@@ -23,7 +23,7 @@ export default class AvatarPicker extends React.Component {
     }
 
     componentDidMount() {
-        HttpClient.get('admin/public/avatar-presets', null, {autoShowErrorMessage: false}).then(rs => {
+        HttpClient.get('public/avatar-presets', null, {autoShowErrorMessage: false}).then(rs => {
             const presets = rs.data?.presets;
             if (Array.isArray(presets) && presets.length > 0) {
                 this.setState({presets});

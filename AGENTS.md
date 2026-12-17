@@ -20,6 +20,6 @@
 
 发版使用 `scripts/release.mjs`（跨平台，需 Node.js 18+）；完整参数、流程、Maven Central 发布额度与排障见 [README「发版」](README.md#发版)（README 为发版权威文档），脚本内置 `node scripts/release.mjs --help`。
 
-发版提交只允许修改 `*/pom.xml` 与 `web/package.json`；改动其他文件（如 `AGENTS.md`、`docs/`、`.opencode/skills/`）需先单独 commit。
+发版提交只允许修改 `*/pom.xml`、`web/package.json` 与 `python/src/open_admin/__init__.py`；改动其他文件（如 `AGENTS.md`、`docs/`、`.opencode/skills/`）需先单独 commit。
 
 > `docs/open-admin/`、`.opencode/skills/oa-*` 等框架同步文件由 `docs/framework-sync.json` 清单声明；`oa-upgrade-docs` skill 按清单从对应 tag 源码归档同步到业务项目。修改同步范围时需同步更新清单。

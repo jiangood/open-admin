@@ -56,7 +56,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    SessionRegistry sessionRegistry,
                                                    GeneratedValueStore generatedValueStore) throws Exception {
-        http.securityMatcher("/admin/**", "/file/**", "/ureport/**")
+        http.securityMatcher("/api/**", "/ureport/**")
                 .cors(Customizer.withDefaults())
                 .headers(cfg -> cfg
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
@@ -73,10 +73,10 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authz -> {
-                    authz.requestMatchers("/admin/public/**", "/admin/auth/**").permitAll()
-                            .requestMatchers("/file/public/**").permitAll()
-                            .requestMatchers("/file/**").authenticated()
-                            .requestMatchers("/admin/**", "/ureport/**").authenticated();
+                    authz.requestMatchers("/api/public/**", "/api/auth/**", "/api/avatars/**", "/api/tinymce/**").permitAll()
+                            .requestMatchers("/api/file/public/**").permitAll()
+                            .requestMatchers("/api/file/**").authenticated()
+                            .requestMatchers("/api/**", "/ureport/**").authenticated();
                     if (CollUtil.isNotEmpty(systemProperties.getLoginExcludePathPatterns())) {
                         authz.requestMatchers(ArrayTool.toStrArr(systemProperties.getLoginExcludePathPatterns())).permitAll();
                     }

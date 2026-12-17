@@ -1,0 +1,14 @@
+menus:
+  biz:
+    name: 业务示例
+    seq: 10
+  biz-order:
+    pid: biz
+    name: 业务订单
+    path: /biz/order
+    icon: ShopOutlined
+    perms:
+      - {name: 读取, code: read}
+      - {name: 创建, code: create}
+      - {name: 更新, code: update}
+      - {name: 删除, code: delete}

@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.*;
 
 @RestController
-@RequestMapping("admin/sys-role")
+@RequestMapping("api/sys-role")
 @RequiredArgsConstructor
 public class SysRoleController {
     private final SysRoleService sysRoleService;

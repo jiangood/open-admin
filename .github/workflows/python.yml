@@ -1,0 +1,212 @@
+name: Python Backend CI
+
+on:
+  push:
+    paths:
+      - 'python/**'
+      - '.github/workflows/python.yml'
+  pull_request:
+    paths:
+      - 'python/**'
+      - '.github/workflows/python.yml'
+
+jobs:
+  sqlite:
+    name: Python tests (SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install dependencies
+        working-directory: python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e '.[dev]'
+      - name: Ruff check
+        working-directory: python
+        run: ruff check src tests examples
+      - name: Run pytest
+        working-directory: python
+        run: pytest -q
+
+  mysql:
+    name: Python tests (MySQL 8.4)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: open_admin_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ptest --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install dependencies
+        working-directory: python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e '.[dev]'
+      - name: Run pytest against MySQL
+        working-directory: python
+        env:
+          TEST_DATABASE_URL: mysql+pymysql://root:test@127.0.0.1:3306/open_admin_test?charset=utf8mb4
+        run: pytest -q
+
+  docker:
+    name: Docker image build & smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build backend image
+        run: docker build -t open-admin-python:ci ./python
+      - name: Run container and smoke check
+        run: |
+          docker run --rm -d --name open-admin-python-ci \
+            -p 8888:8888 -v "$RUNNER_TEMP/oa-data:/data" \
+            open-admin-python:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8888/api/public/site-info > /tmp/site-info.json 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q '"success":true' /tmp/site-info.json
+          curl -fsS -o /dev/null http://127.0.0.1:8888/api/avatars/avatar-1.svg
+          curl -fsS -o /dev/null http://127.0.0.1:8888/api/tinymce/tinymce.min.js
+      - name: Container logs
+        if: failure()
+        run: docker logs open-admin-python-ci || true
+      - name: Cleanup container
+        if: always()
+        run: docker rm -f open-admin-python-ci || true
+
+  package:
+    name: Python package build & wheel smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Build sdist and wheel
+        working-directory: python
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+          python -m build --outdir dist
+          python -m twine check dist/*
+      - name: Verify wheel contents
+        working-directory: python
+        run: |
+          python - <<'PY'
+          import glob
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          with zipfile.ZipFile(wheel) as archive:
+              names = archive.namelist()
+              metadata = archive.read(
+                  next(name for name in names if name.endswith(".dist-info/METADATA"))
+              ).decode("utf-8")
+          required = [
+              "open_admin/__init__.py",
+              "open_admin/app.py",
+              "open_admin/resources/menu.yml",
+              "open_admin/static/api/avatars/avatar-1.svg",
+              "open_admin/static/api/tinymce/tinymce.min.js",
+              "open_admin/migrations/env.py",
+              "open_admin/migrations/versions/0001_initial.py",
+          ]
+          missing = [item for item in required if item not in names]
+          assert not missing, f"wheel missing files: {missing}"
+          assert "Name: open-admin-py\n" in metadata
+          assert "License-Expression: Apache-2.0\n" in metadata
+          assert not any(name.startswith("tests/") for name in names)
+          print(f"wheel ok: {wheel} ({len(names)} files)")
+          PY
+      - name: Install wheel and smoke test
+        run: |
+          python -m venv "$RUNNER_TEMP/oa-wheel-venv"
+          "$RUNNER_TEMP/oa-wheel-venv/bin/pip" install --upgrade pip -q
+          "$RUNNER_TEMP/oa-wheel-venv/bin/pip" install python/dist/*.whl httpx -q
+          cd "$RUNNER_TEMP"
+          export OPEN_ADMIN_DATA_DIR="$RUNNER_TEMP/oa-wheel-data"
+          "$RUNNER_TEMP/oa-wheel-venv/bin/open-admin" db upgrade
+          "$RUNNER_TEMP/oa-wheel-venv/bin/open-admin" init-db
+          "$RUNNER_TEMP/oa-wheel-venv/bin/python" - <<'PY'
+          from fastapi.testclient import TestClient
+
+          import os
+
+          import open_admin
+          from open_admin import create_app
+
+          assert open_admin.__file__.startswith(os.environ["RUNNER_TEMP"]), open_admin.__file__
+          app = create_app()
+          client = TestClient(app)
+          assert client.get("/api/public/site-info").json()["success"] is True
+          assert client.get("/api/avatars/avatar-1.svg").status_code == 200
+          assert client.get("/api/tinymce/tinymce.min.js").status_code == 200
+          print("wheel runtime smoke ok", open_admin.__version__)
+          PY
+      - name: Business project example smoke
+        run: |
+          cd "$RUNNER_TEMP"
+          export OPEN_ADMIN_DATA_DIR="$RUNNER_TEMP/oa-biz-data"
+          export PYTHONPATH="$GITHUB_WORKSPACE/python/examples/business-project/src"
+          "$RUNNER_TEMP/oa-wheel-venv/bin/python" - <<'PY'
+          from fastapi.testclient import TestClient
+
+          from biz_demo.main import app
+          from open_admin.core.utils import encode_web_password
+
+          client = TestClient(app)
+          site = client.get("/api/public/site-info").json()["data"]
+          assert site["config"]["biz.demo.greeting"] == "欢迎使用业务示例"
+          password = app.state.initial_admin_password
+          assert client.post(
+              "/api/auth/login",
+              json={"username": "admin", "password": encode_web_password(password)},
+          ).json()["success"] is True
+          assert client.post(
+              "/api/user-center/update-pwd", json={"newPassword": "Admin@1234"}
+          ).json()["success"] is True
+          assert client.post(
+              "/api/auth/login",
+              json={"username": "admin", "password": encode_web_password("Admin@1234")},
+          ).json()["success"] is True
+          assert client.get("/api/menu-info").json()["data"]["pathMenuMap"]["/biz/order"]["id"] == "biz-order"
+          assert client.post(
+              "/api/biz-order/create",
+              json={"orderNo": "A001", "customerName": "测试客户", "amount": 88},
+          ).json()["success"] is True
+          assert client.get("/api/biz-order/page").json()["data"]["totalElements"] == 1
+          print("business example smoke ok")
+          PY
+
+  java:
+    name: Java tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - name: Run Maven tests
+        run: mvn clean test -q

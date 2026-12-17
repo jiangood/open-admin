@@ -26,7 +26,7 @@ class SecurityConfigCorsTest {
     @Test
     void shouldAllowOnlyConfiguredOriginsWithCredentials() {
         CorsConfiguration config = corsConfigurationSource.getCorsConfiguration(
-                new MockHttpServletRequest("GET", "/admin/auth/login"));
+                new MockHttpServletRequest("GET", "/api/auth/login"));
 
         assertNotNull(config);
         assertEquals("https://tauri.localhost", config.checkOrigin("https://tauri.localhost"));

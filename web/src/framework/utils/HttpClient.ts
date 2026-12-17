@@ -172,7 +172,8 @@ export class HttpClient {
     }
 
     private static prefixUrl(url: string): string {
-        return url.startsWith('admin') ? '/' + url : url;
+        if (url.startsWith('/') || /^[a-z][a-z\d+\-.]*:\/\//i.test(url)) return url;
+        return '/' + url;
     }
 
     private static coreRequest<T = unknown>(settings: AjaxSettings): Promise<AjaxBody<T>> {

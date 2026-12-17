@@ -25,7 +25,7 @@ export default class ForceUpdatePwdPage extends React.Component {
         if (siteInfo?.title) {
             return;
         }
-        HttpClient.get('/admin/public/site-info', null, {autoShowErrorMessage: false}).then(rs => {
+        HttpClient.get('/public/site-info', null, {autoShowErrorMessage: false}).then(rs => {
             GlobalData.setSiteInfo(rs.data);
             this.setState({siteInfo: rs.data || {}});
         }).catch(() => {
@@ -34,7 +34,7 @@ export default class ForceUpdatePwdPage extends React.Component {
 
     onFinish = (values) => {
         this.setState({submitting: true});
-        HttpClient.post('admin/user-center/update-pwd', values, null).then(() => {
+        HttpClient.post('user-center/update-pwd', values, null).then(() => {
             getMessageApi().success('修改密码成功，请重新登录');
             history.push(LOGIN_PATH);
         }).finally(() => {
@@ -46,7 +46,7 @@ export default class ForceUpdatePwdPage extends React.Component {
         if (!value) {
             return Promise.resolve();
         }
-        return HttpClient.get("admin/sys-user/pwd-strength", {password: value}, {autoShowErrorMessage: false})
+        return HttpClient.get("sys-user/pwd-strength", {password: value}, {autoShowErrorMessage: false})
             .catch(e => {
                 throw new Error(e.message);
             });

@@ -36,6 +36,6 @@ export default function RecentOps() {
         columns={columns}
         defaultPageSize={10}
         emptyText='暂无操作记录（仅记录系统关键操作）'
-        request={(params) => HttpClient.get('admin/user-center/logs', params)}
+        request={(params) => HttpClient.get('user-center/logs', params)}
     />
 }

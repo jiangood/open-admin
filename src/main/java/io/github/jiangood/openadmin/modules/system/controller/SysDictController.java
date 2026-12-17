@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("admin/dict")
+@RequestMapping("api/dict")
 @RequiredArgsConstructor
 public class SysDictController {
     private final SysDictItemService itemService;

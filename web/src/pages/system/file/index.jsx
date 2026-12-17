@@ -5,7 +5,7 @@ import FolderOpenOutlined from '@ant-design/icons/FolderOpenOutlined';
 import FolderOutlined from '@ant-design/icons/FolderOutlined';
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined';
 
-import {PermActions, DictUtils, FieldDateRange, FieldDictSelect, FieldUploadFile, getMessageApi, HttpClient, Page, ProTable, UrlUtils, ViewImage} from "../../../framework";
+import {PermActions, DictUtils, FieldDateRange, FieldDictSelect, FieldUploadFile, getMessageApi, HttpClient, Page, ProTable, ViewImage} from "../../../framework";
 import './index.less';
 
 const ALL_FOLDER_KEY = '__all__'
@@ -29,7 +29,7 @@ export default class FilePage extends React.Component {
 
     loadFolderTree = () => {
         this.setState({treeLoading: true})
-        HttpClient.get('admin/sys-file/folder-tree', null, {autoShowErrorMessage: false}).then(rs => {
+        HttpClient.get('sys-file/folder-tree', null, {autoShowErrorMessage: false}).then(rs => {
             const folderTree = rs.data || []
             const {currentFolder} = this.state
             const folderExists = !currentFolder || !!this.findFolder(folderTree, currentFolder)
@@ -77,7 +77,7 @@ export default class FilePage extends React.Component {
     }
 
     handleDelete = row => {
-        HttpClient.post('admin/sys-file/delete', {value: row.objectName}, null).then(rs => {
+        HttpClient.post('sys-file/delete', {value: row.objectName}, null).then(rs => {
             getMessageApi().success(rs?.message || '删除成功')
             this.tableRef.current.reload()
             this.loadFolderTree()
@@ -85,7 +85,7 @@ export default class FilePage extends React.Component {
     }
 
     handleBatchDelete = ids => {
-        HttpClient.post('admin/sys-file/delete-batch', ids, null).then(rs => {
+        HttpClient.post('sys-file/delete-batch', ids, null).then(rs => {
             getMessageApi().success(rs?.message || '删除成功')
             this.tableRef.current.reload()
             this.tableRef.current.clearSelection()
@@ -177,7 +177,7 @@ export default class FilePage extends React.Component {
                     more
                     size="small"
                     actions={[
-                        {label: '预览', onClick: () => window.open(UrlUtils.contextPath('/file/' + record.objectName), '_blank')},
+                        {label: '预览', onClick: () => window.open('/api/file/' + record.objectName, '_blank')},
                         {label: '删除', perm: 'sys-file:delete', danger: true, confirm: '是否确定删除文件信息', onClick: () => this.handleDelete(record)},
                     ]}
                 />
@@ -268,7 +268,7 @@ export default class FilePage extends React.Component {
                             if (this.state.currentFolder) {
                                 params.folder = this.state.currentFolder
                             }
-                            return HttpClient.get('admin/sys-file/page', params);
+                            return HttpClient.get('sys-file/page', params);
                         }}
 
                         columns={this.columns}

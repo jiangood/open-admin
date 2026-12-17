@@ -48,7 +48,7 @@ class SysFileLogControllerTest {
                 org.mockito.ArgumentMatchers.eq(0)))
                 .thenReturn(chunk);
 
-        mockMvc.perform(get("/admin/sys/log/job/123"))
+        mockMvc.perform(get("/api/sys/log/job/123"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.content").value("hello"))
@@ -62,7 +62,7 @@ class SysFileLogControllerTest {
     void log_shouldPassOffsetAndLength() throws Exception {
         when(fileLogService.readChunk("/job/123", 5L, 128)).thenReturn(new LogChunk());
 
-        mockMvc.perform(get("/admin/sys/log/job/123").param("offset", "5").param("length", "128"))
+        mockMvc.perform(get("/api/sys/log/job/123").param("offset", "5").param("length", "128"))
                 .andExpect(status().isOk());
 
         verify(fileLogService).readChunk("/job/123", 5L, 128);
@@ -72,7 +72,7 @@ class SysFileLogControllerTest {
     void raw_shouldNotBeCapturedByWildcardChunkEndpoint() throws Exception {
         when(fileLogService.readLogContent("/job/123")).thenReturn("line1\nline2");
 
-        mockMvc.perform(get("/admin/sys/log/raw/job/123"))
+        mockMvc.perform(get("/api/sys/log/raw/job/123"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("line1\nline2"));
 
@@ -82,7 +82,7 @@ class SysFileLogControllerTest {
 
     @Test
     void rawWithoutKey_shouldReturnBadRequestInsteadOfBeingCapturedAsKey() throws Exception {
-        mockMvc.perform(get("/admin/sys/log/raw"))
+        mockMvc.perform(get("/api/sys/log/raw"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value("缺少日志文件 key"));

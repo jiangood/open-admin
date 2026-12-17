@@ -85,7 +85,7 @@ class UserCenterLogControllerTest {
         when(sysLogService.pageByUser(eq("u1"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(sysLog), PageRequest.of(0, 10), 1));
 
-        mockMvc.perform(get("/admin/user-center/logs"))
+        mockMvc.perform(get("/api/user-center/logs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content.length()").value(1))
                 .andExpect(jsonPath("$.data.content[0].operation").value("个人中心-修改资料"))

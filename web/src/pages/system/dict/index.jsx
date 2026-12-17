@@ -53,7 +53,7 @@ export default class DictPage extends React.Component {
     }
 
     loadTypeTree = () => {
-        HttpClient.get('admin/dict/type-tree', null, {autoShowErrorMessage: false}).then(rs => {
+        HttpClient.get('dict/type-tree', null, {autoShowErrorMessage: false}).then(rs => {
             this.setState({typeTree: rs.data})
         }).catch(() => {})
     }
@@ -72,7 +72,7 @@ export default class DictPage extends React.Component {
     }
 
     requestTypes = (params) => {
-        return HttpClient.get('admin/dict/type-tree', null, {autoShowErrorMessage: false}).then(rs => {
+        return HttpClient.get('dict/type-tree', null, {autoShowErrorMessage: false}).then(rs => {
             const keyword = (params.keyword || '').trim().toLowerCase()
             const allNodes = this.flattenTypes(rs.data)
             const nodeMap = new Map(allNodes.map(t => [t.id, t]))
@@ -105,7 +105,7 @@ export default class DictPage extends React.Component {
     }
 
     handleTypeDelete = (record) => {
-        HttpClient.post('admin/dict/type-delete', {id: record.id}, null).then((rs) => {
+        HttpClient.post('dict/type-delete', {id: record.id}, null).then((rs) => {
             getMessageApi().success(rs?.message || '删除成功')
             this.loadTypeTree()
             this.typesTableRef.current?.reload()
@@ -114,7 +114,7 @@ export default class DictPage extends React.Component {
 
     handleTypeFormFinish = async values => {
         const isNew = !values.id
-        const url = isNew ? 'admin/dict/type-create' : 'admin/dict/type-update'
+        const url = isNew ? 'dict/type-create' : 'dict/type-update'
         const rs = await HttpClient.post(url, values)
         getMessageApi().success(rs?.message || (isNew ? '新增成功' : '更新成功'))
         this.loadTypeTree()
@@ -140,7 +140,7 @@ export default class DictPage extends React.Component {
     }
 
     handleItemDelete = row => {
-        HttpClient.post('admin/dict/delete', row, null).then((rs) => {
+        HttpClient.post('dict/delete', row, null).then((rs) => {
             getMessageApi().success(rs?.message || '删除成功')
             this.itemsTableRef.current?.reload()
         })
@@ -148,7 +148,7 @@ export default class DictPage extends React.Component {
 
     onItemFormFinish = async values => {
         const isNew = !values.id
-        const url = isNew ? 'admin/dict/create' : 'admin/dict/update'
+        const url = isNew ? 'dict/create' : 'dict/update'
         const rs = await HttpClient.post(url, values)
         getMessageApi().success(rs?.message || (isNew ? '新增成功' : '更新成功'))
         this.itemsTableRef.current?.reload()
@@ -275,7 +275,7 @@ export default class DictPage extends React.Component {
                             </Button>
                         )}
                         request={async (params) => {
-                            const rs = await HttpClient.get('admin/dict/page', {typeCode: currentType.typeCode})
+                            const rs = await HttpClient.get('dict/page', {typeCode: currentType.typeCode})
                             return {
                                 ...rs,
                                 data: {

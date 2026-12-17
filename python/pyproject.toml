@@ -1,0 +1,97 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "open-admin-py"
+dynamic = ["version"]
+description = "Pure Python backend compatible with the @jiangood/open-admin frontend"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+    { name = "jiangtao", email = "410518072@qq.com" },
+]
+keywords = ["open-admin", "admin", "fastapi", "sqlalchemy", "backend"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyyaml>=6.0",
+    "bcrypt>=4.1",
+    "python-multipart>=0.0.9",
+    "apscheduler>=3.10,<4",
+]
+
+[project.optional-dependencies]
+mysql = ["pymysql>=1.1"]
+s3 = ["boto3>=1.34"]
+all = ["pymysql>=1.1", "boto3>=1.34"]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+    "ruff>=0.6",
+    "moto[s3,server]>=5.0",
+    "pymysql>=1.1",
+    "boto3>=1.34",
+    "build>=1.2",
+    "twine>=5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/jiangood/open-admin"
+Repository = "https://github.com/jiangood/open-admin"
+Issues = "https://github.com/jiangood/open-admin/issues"
+Documentation = "https://github.com/jiangood/open-admin/blob/main/python/README.md"
+
+[project.scripts]
+open-admin = "open_admin.cli:main"
+
+[tool.hatch.version]
+path = "src/open_admin/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/open_admin"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/README.md",
+    "/LICENSE",
+    "/pyproject.toml",
+    "/alembic.ini",
+    "/Dockerfile",
+    "/docker-compose.yml",
+    "/nginx.conf",
+    "/docs",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

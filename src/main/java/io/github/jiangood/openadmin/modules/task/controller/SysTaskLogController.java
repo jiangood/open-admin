@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("admin/sys/task")
+@RequestMapping("api/sys/task")
 public class SysTaskLogController {
     @Resource
     private SysTaskLogService taskLogService;

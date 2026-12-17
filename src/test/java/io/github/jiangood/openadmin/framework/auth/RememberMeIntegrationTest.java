@@ -68,7 +68,7 @@ class RememberMeIntegrationTest {
     @Test
     void loginShouldIssueRememberMeCookieAndLogoutShouldClearIt() throws Exception {
         String body = "{\"username\":\"" + account + "\",\"password\":\"" + encodePassword(PASSWORD) + "\"}";
-        HttpResponse<String> login = send(HttpRequest.newBuilder(uri("/admin/auth/login?rememberMe=true"))
+        HttpResponse<String> login = send(HttpRequest.newBuilder(uri("/api/auth/login?rememberMe=true"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body)));
 
@@ -80,7 +80,7 @@ class RememberMeIntegrationTest {
         assertTrue(rememberCookie.contains("Max-Age=604800"));
         assertTrue(rememberCookie.contains("HttpOnly"));
 
-        HttpResponse<String> autoLogin = send(HttpRequest.newBuilder(uri("/admin/my-orgs"))
+        HttpResponse<String> autoLogin = send(HttpRequest.newBuilder(uri("/api/my-orgs"))
                 .header("Cookie", cookiePair(rememberCookie))
                 .GET());
 
@@ -90,7 +90,7 @@ class RememberMeIntegrationTest {
         String sessionCookie = findCookie(autoLogin, "JSESSIONID");
         assertNotNull(sessionCookie, "remember-me 自动登录后应创建新会话");
 
-        HttpResponse<String> logout = send(HttpRequest.newBuilder(uri("/admin/auth/logout"))
+        HttpResponse<String> logout = send(HttpRequest.newBuilder(uri("/api/auth/logout"))
                 .header("Cookie", cookiePair(sessionCookie))
                 .POST(HttpRequest.BodyPublishers.noBody()));
 
@@ -102,7 +102,7 @@ class RememberMeIntegrationTest {
 
     @Test
     void siteInfoShouldExposeRememberMeDays() throws Exception {
-        HttpResponse<String> res = send(HttpRequest.newBuilder(uri("/admin/public/site-info")).GET());
+        HttpResponse<String> res = send(HttpRequest.newBuilder(uri("/api/public/site-info")).GET());
 
         assertEquals(200, res.statusCode());
         assertTrue(res.body().contains("\"rememberMeDays\":" + systemProperties.getRememberMeDays()));

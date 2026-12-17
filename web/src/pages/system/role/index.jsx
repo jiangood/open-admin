@@ -27,21 +27,21 @@ export default class RolePage extends React.Component {
     }
 
     handleEditUser = record => {
-        HttpClient.get('admin/sys-role/user-list', {id: record.id}).then(rs => {
+        HttpClient.get('sys-role/user-list', {id: record.id}).then(rs => {
             this.setState({pickerOpen: true, selectedRecord: record, targetKeys: rs.data?.selectedKeys || []})
         })
     }
 
     onFinish = async values => {
         const isNew = !values.id;
-        const url = isNew ? 'admin/sys-role/create' : 'admin/sys-role/update';
+        const url = isNew ? 'sys-role/create' : 'sys-role/update';
         const rs = await HttpClient.post(url, values)
         getMessageApi().success(rs?.message || (isNew ? '新增成功' : '更新成功'))
         this.tableRef.current.reload()
     }
 
     handleDelete = record => {
-        HttpClient.post('admin/sys-role/delete', {id: record.id}, null).then(rs => {
+        HttpClient.post('sys-role/delete', {id: record.id}, null).then(rs => {
             getMessageApi().success(rs?.message || '删除成功')
             this.tableRef.current.reload()
         })
@@ -115,7 +115,7 @@ export default class RolePage extends React.Component {
             id: this.state.selectedRecord.id,
             userIdList
         }
-        HttpClient.post('admin/sys-role/grant-users', params, null, {autoShowErrorMessage: false}).then((rs) => {
+        HttpClient.post('sys-role/grant-users', params, null, {autoShowErrorMessage: false}).then((rs) => {
             getMessageApi().success(rs?.message || '保存成功')
             this.setState({pickerOpen: false, usersModalLoading: false})
         }).catch(() => {
@@ -133,7 +133,7 @@ export default class RolePage extends React.Component {
                         {label: '新增', type: 'primary', icon: <PlusOutlined/>, perm: 'sys-role:create', onClick: this.handleAdd},
                     ]}/>
                 )}
-                request={(params) => HttpClient.get('admin/sys-role/page', params)}
+                request={(params) => HttpClient.get('sys-role/page', params)}
                 columns={this.columns}
                 searchInline
                 searchFormRender={() => (
@@ -173,8 +173,8 @@ export default class RolePage extends React.Component {
                 title={'为「' + (this.state.selectedRecord?.name || '') + '」角色分配用户'}
                 value={this.state.targetKeys}
                 confirmLoading={this.state.usersModalLoading}
-                requestUrl='admin/sys-role/user-page'
-                usersUrl='admin/sys-role/user-by-ids'
+                requestUrl='sys-role/user-page'
+                usersUrl='sys-role/user-by-ids'
                 onOk={this.handleSaveUsers}
                 onCancel={() => this.setState({pickerOpen: false})}
             />

@@ -78,7 +78,7 @@ class UserCenterSessionControllerTest {
 
         when(onlineUserService.listByUser("u1")).thenReturn(List.of(row));
 
-        mockMvc.perform(get("/admin/user-center/sessions"))
+        mockMvc.perform(get("/api/user-center/sessions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(1))
                 .andExpect(jsonPath("$.data[0].id").value("s1"))
@@ -92,7 +92,7 @@ class UserCenterSessionControllerTest {
 
     @Test
     void kickSession_shouldKickOnlyCurrentUsersSession() throws Exception {
-        mockMvc.perform(post("/admin/user-center/sessions/kick")
+        mockMvc.perform(post("/api/user-center/sessions/kick")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":\"s1\"}"))
                 .andExpect(status().isOk());

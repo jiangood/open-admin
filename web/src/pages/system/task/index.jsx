@@ -84,7 +84,7 @@ export default class extends React.Component {
     syncLogRunning = () => {
         const {logId} = this.state
         if (!logId) return
-        HttpClient.get('admin/sys/task/get', {logId}).then(rs => {
+        HttpClient.get('sys/task/get', {logId}).then(rs => {
             const task = rs && rs.data
             if (task && task.status && task.status !== 'RUNNING') {
                 this.setState({logRunning: false})
@@ -144,7 +144,7 @@ export default class extends React.Component {
     }
 
     cancel = row => {
-        return HttpClient.post('admin/sys/task/cancel', null, {logId: row.logId})
+        return HttpClient.post('sys/task/cancel', null, {logId: row.logId})
             .then(rs => {
                 message.success((rs && rs.message) || '已请求取消')
             })
@@ -183,7 +183,7 @@ export default class extends React.Component {
                               ]}/>
                           </Form.Item>
                       </>}
-                      request={params => HttpClient.get('admin/sys/task/page', params)}
+                      request={params => HttpClient.get('sys/task/page', params)}
                       columns={this.columns}/>
 
             <TaskLogDrawer open={logVisible} logId={logId}

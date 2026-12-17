@@ -11,7 +11,7 @@ export default class PermView extends React.Component {
     }
 
     componentDidMount() {
-        HttpClient.get('admin/user-center/perms', null).then(rs => {
+        HttpClient.get('user-center/perms', null).then(rs => {
             this.setState({data: rs.data})
         })
     }

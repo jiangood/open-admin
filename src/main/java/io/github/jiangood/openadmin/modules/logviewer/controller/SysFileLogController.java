@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 
 @RestController
-@RequestMapping("admin/sys/log")
+@RequestMapping("api/sys/log")
 public class SysFileLogController {
     @Resource
     private FileLogService fileLogService;

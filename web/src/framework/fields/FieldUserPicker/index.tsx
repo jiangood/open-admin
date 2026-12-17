@@ -40,7 +40,7 @@ export class FieldUserPicker extends React.Component<FieldUserPickerProps, Field
         }
     }
 
-    getUsersUrl = () => this.props.usersUrl || 'admin/sys-user/by-ids';
+    getUsersUrl = () => this.props.usersUrl || 'sys-user/by-ids';
 
     // 按 ids 顺序展示
     syncUsers = () => {
