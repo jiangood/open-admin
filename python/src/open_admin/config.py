@@ -84,12 +84,12 @@ def _resolve_placeholders(value, props: dict[str, object], depth: int = 0):
         def repl(match: re.Match) -> str:
             key = match.group(1).strip()
             default = match.group(2)
-            found = props.get(key.lower())
+            env_key = key.upper().replace(".", "_").replace("-", "_")
+            found = os.environ.get(key)
             if found is None:
-                found = os.environ.get(key)
-            if found is None:
-                env_key = key.upper().replace(".", "_").replace("-", "_")
                 found = os.environ.get(env_key)
+            if found is None:
+                found = props.get(key.lower())
             if found is None:
                 return "" if default is None else default
             if isinstance(found, str):

@@ -97,3 +97,16 @@ def test_explicit_config_path(monkeypatch, tmp_path: Path):
     settings = Settings(_env_file=None)
     assert str(settings.data_dir) == "/custom-data"
     assert settings.file_store_type == "S3"
+
+
+def test_env_override_applies_to_yaml_placeholders(monkeypatch, tmp_path: Path):
+    _clear(monkeypatch)
+    (tmp_path / "application.yml").write_text(
+        "sys:\n  data-dir: /data\n  file:\n    upload-path: \"${sys.data-dir}/upload\"\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SYS_DATA_DIR", "/override")
+    settings = Settings(_env_file=None)
+    assert str(settings.data_dir) == "/override"
+    assert str(settings.upload_dir) == "/override/upload"
