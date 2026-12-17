@@ -304,9 +304,9 @@ function toImportPath(root, file) {
     return '/' + path.relative(root, file).split(path.sep).join('/');
 }
 
-function generateRoutesModule(root) {
+function generateRoutesModule(root, {lazy = true} = {}) {
     const seen = new Set();
-    const imports = [`import React from 'react';`];
+    const imports = lazy ? [`import React from 'react';`] : [];
     const entries = [];
     collectPageFiles(root).forEach((file, i) => {
         const pageMatch = file.match(PAGE_PATH_RE);
@@ -320,15 +320,20 @@ function generateRoutesModule(root) {
         }
         seen.add(routePath);
         const defaults = defaultPageMeta(pageMatch[1]);
-        // 页面按需加载：只把 pageMeta 内联进路由表，避免首屏打包全部页面
-        imports.push(`const P${i} = React.lazy(() => import(${JSON.stringify(toImportPath(root, file))}));`);
+        const importPath = JSON.stringify(toImportPath(root, file));
+        if (lazy) {
+            // 页面按需加载：只把 pageMeta 内联进路由表，避免首屏打包全部页面
+            imports.push(`const P${i} = React.lazy(() => import(${importPath}));`);
+        } else {
+            imports.push(`import P${i} from ${importPath};`);
+        }
         entries.push(`    {path: ${JSON.stringify(routePath)}, component: P${i}, meta: __resolvePageMeta({pageMeta: ${metaSource || '{}'}}, ${JSON.stringify(defaults)})},`);
     });
     return `${imports.join('\n')}\n\n${PAGE_META_HELPER}\n\nexport default [\n${entries.join('\n')}\n];\n`;
 }
 
 export default function openAdmin(options = {}) {
-    const {chunkSplit = true} = options;
+    const {chunkSplit = true, lazy = true} = options;
     let root;
     let isBuild = false;
     return {
@@ -362,7 +367,7 @@ export default function openAdmin(options = {}) {
         },
 
         load(id) {
-            if (id === RESOLVED_ID) return generateRoutesModule(root);
+            if (id === RESOLVED_ID) return generateRoutesModule(root, {lazy});
         },
 
         configureServer(server) {
