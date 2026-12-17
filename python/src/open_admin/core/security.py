@@ -74,6 +74,7 @@ def resolve_session(
                 sess.expires_at = current + timedelta(days=settings.remember_me_days)
             else:
                 sess.expires_at = current + timedelta(minutes=settings.session_idle_minutes)
+            db.commit()
     request.state.session_record = sess
     request.state.user = user
     return sess, user
