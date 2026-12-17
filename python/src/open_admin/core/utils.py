@@ -254,25 +254,159 @@ def is_generated_password(password: str | None) -> bool:
     return bool(password) and password.startswith(GENERATED_PREFIX)
 
 
+_STRENGTH_DICTIONARY = (
+    "password", "abc123", "iloveyou", "adobe123", "123123", "sunshine",
+    "1314520", "a1b2c3", "123qwe", "aaa111", "qweasd", "admin", "passwd",
+)
+
+
+def _count_char_types(password: str) -> tuple[int, int, int, int]:
+    num = small = capital = other = 0
+    for ch in password:
+        code = ord(ch)
+        if 48 <= code <= 57:
+            num += 1
+        elif 97 <= code <= 122:
+            small += 1
+        elif 65 <= code <= 90:
+            capital += 1
+        else:
+            other += 1
+    return num, small, capital, other
+
+
+def _digit_size(value: int) -> int:
+    if value == 0:
+        return 1
+    return len(str(abs(value)))
+
+
+def _hutool_strength(passwd: str) -> int:
+    """与 Java 框架使用的 hutool PasswdStrength.check 保持一致。"""
+    length = len(passwd)
+    num, small, capital, other = _count_char_types(passwd)
+    level = 0
+    if num > 0:
+        level += 1
+    if small > 0:
+        level += 1
+    if length > 4 and capital > 0:
+        level += 1
+    if length > 6 and other > 0:
+        level += 1
+
+    if (
+        (length > 4 and num > 0 and small > 0)
+        or (num > 0 and capital > 0)
+        or (num > 0 and other > 0)
+        or (small > 0 and capital > 0)
+        or (small > 0 and other > 0)
+        or (capital > 0 and other > 0)
+    ):
+        level += 1
+
+    if (
+        (length > 6 and num > 0 and small > 0 and capital > 0)
+        or (num > 0 and small > 0 and other > 0)
+        or (num > 0 and capital > 0 and other > 0)
+        or (small > 0 and capital > 0 and other > 0)
+    ):
+        level += 1
+
+    if length > 8 and num > 0 and small > 0 and capital > 0 and other > 0:
+        level += 1
+
+    if (
+        (length > 6 and num >= 3 and small >= 3)
+        or (num >= 3 and capital >= 3)
+        or (num >= 3 and other >= 2)
+        or (small >= 3 and capital >= 3)
+        or (small >= 3 and other >= 2)
+        or (capital >= 3 and other >= 2)
+    ):
+        level += 1
+
+    if (
+        (length > 8 and num >= 2 and small >= 2 and capital >= 2)
+        or (num >= 2 and small >= 2 and other >= 2)
+        or (num >= 2 and capital >= 2 and other >= 2)
+        or (small >= 2 and capital >= 2 and other >= 2)
+    ):
+        level += 1
+
+    if length > 10 and num >= 2 and small >= 2 and capital >= 2 and other >= 2:
+        level += 1
+    if other >= 3:
+        level += 1
+    if other >= 6:
+        level += 1
+    if length > 12:
+        level += 1
+        if length >= 16:
+            level += 1
+
+    if passwd in "abcdefghijklmnopqrstuvwxyz" or passwd in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        level -= 1
+    if passwd in "qwertyuiop" or passwd in "asdfghjkl" or passwd in "zxcvbnm":
+        level -= 1
+    if passwd.isdigit() and (passwd in "01234567890" or passwd in "09876543210"):
+        level -= 1
+    if num == length or small == length or capital == length:
+        level -= 1
+
+    if length % 2 == 0 and length > 0:
+        half = length // 2
+        part1, part2 = passwd[:half], passwd[half:]
+        if part1 == part2:
+            level -= 1
+        if len(set(part1)) <= 1 and len(set(part2)) <= 1:
+            level -= 1
+    if length % 3 == 0 and length > 0:
+        third = length // 3
+        part1, part2, part3 = passwd[:third], passwd[third:third * 2], passwd[third * 2:]
+        if part1 == part2 == part3:
+            level -= 1
+
+    if passwd.isdigit() and 6 <= length <= 8:
+        try:
+            year = int(passwd[: length - 4])
+            size = _digit_size(year)
+            month = int(passwd[size:size + 2])
+            day = int(passwd[size + 2:length])
+            if 1950 <= year < 2050 and 1 <= month <= 12 and 1 <= day <= 31:
+                level -= 1
+        except ValueError:
+            pass
+
+    for weak in _STRENGTH_DICTIONARY:
+        if passwd == weak or passwd in weak:
+            level -= 1
+            break
+
+    if length <= 6:
+        level -= 1
+        if length <= 4:
+            level -= 1
+            if length <= 3:
+                level = 0
+    if passwd and len(set(passwd)) == 1:
+        level = 0
+    return max(level, 0)
+
+
 def password_strength_level(password: str | None) -> str:
-    if not password:
+    if not password or not is_ascii_password(password):
         return "EASY"
-    if not is_ascii_password(password):
+    level = _hutool_strength(password)
+    if level <= 3:
         return "EASY"
-    categories = sum(
-        [
-            any(c.islower() for c in password),
-            any(c.isupper() for c in password),
-            any(c.isdigit() for c in password),
-            any(not c.isalnum() for c in password),
-        ]
-    )
-    length = len(password)
-    if length >= 12 and categories >= 3:
+    if level <= 6:
+        return "MIDIUM"
+    if level <= 9:
         return "STRONG"
-    if length >= 8 and categories >= 3:
-        return "MEDIUM"
-    return "EASY"
+    if level <= 12:
+        return "VERY_STRONG"
+    return "EXTREMELY_STRONG"
 
 
 def is_strength_ok(password: str | None) -> bool:
