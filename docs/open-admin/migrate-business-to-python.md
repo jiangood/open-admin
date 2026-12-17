@@ -105,7 +105,7 @@ app = build_app()
 启动：
 
 ```bash
-export OPEN_ADMIN_DATA_DIR=./data
+export SYS_DATA_DIR=./data
 export OPEN_ADMIN_MENU_DIR=./src/my_project/menus
 uvicorn my_project.main:app --host 0.0.0.0 --port 8888
 ```
@@ -143,7 +143,7 @@ def page(request: Request, db: DbSession, _user=Depends(require_perm("order:read
 
 ### 4.3 菜单与权限码
 
-Java 菜单通常在 `src/main/resources/menu-*.yml`；Python 端通过 `Settings(menu_dir=...)`（或 `OPEN_ADMIN_MENU_DIR`）加载目录下的 `menu*.yml`，结构兼容 `menus:`、`pid`、`seq`、`type: divider`、`perms`、`path`、`icon`。菜单 id 全局不能重复，否则启动报错。
+Java 菜单通常在 `src/main/resources/menu-*.yml`；Python 端通过 `Settings(menu_dir=...)`（或 `OPEN_ADMIN_MENU_DIR` / `open-admin.menu-dir`）加载目录下的 `menu*.yml`，结构兼容 `menus:`、`pid`、`seq`、`type: divider`、`perms`、`path`、`icon`。菜单 id 全局不能重复，否则启动报错。
 
 ### 4.4 系统参数（业务配置分组）
 
@@ -172,13 +172,13 @@ register_config_group(
 
 ### 4.5 文件与对象存储
 
-- 本地存储默认落在 `OPEN_ADMIN_DATA_DIR/upload`；S3 通过 `OPEN_ADMIN_FILE_STORE_TYPE=S3` 与 `OPEN_ADMIN_S3_*` 配置
+- 本地存储默认落在 `${sys.data-dir}/upload`；S3 通过 `sys.file.store-type: S3` 与 `sys.file.s3.*`（或环境变量 `SYS_FILE_STORE_TYPE` / `SYS_FILE_S3_*`）配置
 - Java `FileOperator` / `FileField` / `SysFileService` → Python 端上传接口 `/api/sys-file/**`、文件预览 `/api/file/{objectName}`、直传 `/api/sys-file/direct-upload/**`
 - 含文件字段的业务保存时，在同一事务内调用：
   - `confirm_temp_files(db, join_table, join_id, object_names)` 把临时文件标记为业务引用
   - `discard_temp_files(db, join_table, join_id, object_names)` 更新时释放旧引用
 - 从 HTML 正文提取文件引用可使用框架文件工具方法；已有对象存储中的 `object_name` 保持不变即可继续访问
-- 兼容旧 Java 环境变量：`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_ENDPOINT`、`SYS_FILE_S3_REGION`、`SYS_FILE_S3_ACCESS_KEY`、`SYS_FILE_S3_SECRET_KEY`、`SYS_FILE_S3_BUCKET_NAME`、`SYS_FILE_S3_PATH_STYLE_ACCESS`、`SYS_DATA_DIR` 可直接沿用，无需改 compose；`OPEN_ADMIN_*` 优先于旧变量
+- 配置方式与 Java 保持一致：`application.yml` 使用相同键（`sys.*` / `server.*` / `spring.*`），支持 `application-{profile}.yml` 与 `SPRING_PROFILES_ACTIVE`；环境变量沿用 Spring 大写规则（如 `SYS_DATA_DIR`、`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_BUCKET_NAME`、`SERVER_SERVLET_SESSION_COOKIE_SAME_SITE`），优先级高于 YAML。从 Java 项目拷贝 `application.yml` 后，只需把 `spring.datasource.url` 改为 SQLite/MySQL 支持的连接串（不支持 JDBC H2 URL）
 
 ### 4.6 定时任务
 
@@ -226,7 +226,7 @@ class BizSyncJob:
 | `MailService` | `open_admin.core.mail` + 系统参数「邮件发送」 |
 | `ExcelTool` | 业务侧使用 `openpyxl` 等实现 |
 | `JdbcTemplate` / 原生 SQL | SQLAlchemy `text(...)` / 业务模型查询（注意 H2 专有 `MERGE INTO` 等语法需改写） |
-| `application.yml` | 环境变量 `OPEN_ADMIN_*` + 系统参数（数据库覆盖） |
+| `application.yml` | 与 Java 相同的 `application.yml` / `application-{profile}.yml` 键 + 环境变量覆盖；系统参数由数据库覆盖 |
 
 ## 6. 前端适配
 
@@ -239,8 +239,8 @@ class BizSyncJob:
 3. **开发代理**：`vite.config.js` 只代理 `/api` 到后端，不再需要 `/admin`、`/file`、`/ureport` 等多前缀
 4. **部署反向代理**：Nginx 只将 `/api/` 转发到 Python 后端（`proxy_pass` 不带尾斜杠以保留 `/api/` 前缀），其余交给 `web/dist` 静态文件
 5. **跨源客户端（Tauri / WebView 等）**：
-   - 后端配置 `OPEN_ADMIN_ALLOWED_ORIGINS`（逗号分隔、精确匹配、禁止 `*`）
-   - 需要跨站 Cookie 时设置 `OPEN_ADMIN_SESSION_COOKIE_SAME_SITE=none`（会自动启用 `Secure`，线上必须是 HTTPS）
+   - 后端配置 `sys.allowed-origins`（或 `SYS_ALLOWED_ORIGINS`，逗号分隔/列表、精确匹配、禁止 `*`）
+   - 需要跨站 Cookie 时设置 `server.servlet.session.cookie.same-site: none`（或 `SERVER_SERVLET_SESSION_COOKIE_SAME_SITE=none`，会自动启用 `Secure`，线上必须是 HTTPS）
    - 客户端在页面脚本执行前注入 `window.__OPEN_ADMIN_API_BASE__ = 'https://api.example.com'`（可传 origin，框架自动补 `/api`；也可传完整 `https://api.example.com/api`）
    - 框架 `HttpClient`、`UrlUtils.contextPath()`、`apiUrl()`、下载、WebSocket 与文件/头像地址都会跟随该运行时地址
 
@@ -284,6 +284,6 @@ Python 后端与 Java 后端表结构不完全一致，必须通过脚本迁移�
 
 - **业务路由被 `/api` 静态资源吞掉？** `create_app()` 返回的 `OpenAdminApp` 会把之后 `include_router` 的路由排到静态挂载之前；请使用 `app.include_router(..., prefix="/api")`，不要手动 mount 同名静态路径。
 - **前端请求 404？** 检查是否还保留了 `/admin/...` 前缀或 context-path 配置；Python 端固定 `/api`。
-- **Tauri 登录成功但请求不带 Cookie？** 检查 `OPEN_ADMIN_ALLOWED_ORIGINS` 是否包含客户端来源、Cookie 是否 `SameSite=None; Secure`、客户端是否在 HTTPS 下访问，以及 `withCredentials` 是否开启。
+- **Tauri 登录成功但请求不带 Cookie？** 检查 `sys.allowed-origins` / `SYS_ALLOWED_ORIGINS` 是否包含客户端来源、Cookie 是否 `SameSite=None; Secure`、客户端是否在 HTTPS 下访问，以及 `withCredentials` 是否开启。
 - **H2 函数/语法报错？** 将 `MERGE INTO ... KEY(...)` 等 H2 语法改写为 SQLAlchemy upsert 或 `select` 后 `update/insert`。
 - **多 worker 定时任务重复执行？** APScheduler 在进程内调度，多 worker 会重复运行；使用单 worker，或把调度拆到独立进程。

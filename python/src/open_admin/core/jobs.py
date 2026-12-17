@@ -613,7 +613,7 @@ class JobManager:
             pass
         if not self.enabled:
             info["started"] = False
-            info["error"] = "定时任务已关闭（OPEN_ADMIN_JOB_ENABLE=false）"
+            info["error"] = "定时任务已关闭（SYS_JOB_ENABLE=false）"
         return info
 
     def is_running(self, job_id: str) -> bool:

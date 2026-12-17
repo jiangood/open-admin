@@ -1,6 +1,6 @@
 # 配置参考
 
-> open-admin 配置项说明。部署期配置写在 `application.yml`；少量展示类配置可在「系统管理 → 系统参数」中运行时修改。
+> open-admin 配置项说明。部署期配置写在 `application.yml`（Python 后端也读取同名 YAML 键，并支持 `application-{profile}.yml` 与环境变量覆盖）；少量展示类配置可在「系统管理 → 系统参数」中运行时修改。
 
 ## 启动配置（`application.yml`，需重启）
 
@@ -47,7 +47,7 @@
 >         secure: true
 > ```
 >
-> 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；接口响应会暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`。前端默认使用 `/api` 前缀；内嵌客户端可在页面脚本前注入 `window.__OPEN_ADMIN_API_BASE__`（origin 或完整 API 地址）覆盖运行时接口地址。Python 后端的对应环境变量为 `OPEN_ADMIN_ALLOWED_ORIGINS`、`OPEN_ADMIN_SESSION_COOKIE_SAME_SITE`、`OPEN_ADMIN_SESSION_COOKIE_SECURE`（`SameSite=None` 时自动启用 `Secure`）。
+> 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；接口响应会暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`。前端默认使用 `/api` 前缀；内嵌客户端可在页面脚本前注入 `window.__OPEN_ADMIN_API_BASE__`（origin 或完整 API 地址）覆盖运行时接口地址。Python 后端读取同名 `application.yml` 键，也可用对应环境变量 `SYS_ALLOWED_ORIGINS`、`SERVER_SERVLET_SESSION_COOKIE_SAME_SITE`、`SERVER_SERVLET_SESSION_COOKIE_SECURE` 覆盖（`SameSite=None` 时自动启用 `Secure`）。
 
 > **「记住我」密钥自动生成**：签名密钥保存在 `${sys.data-dir}/config/generated.properties`（首次启动自动创建，权限 600），无需配置环境变量。删除文件中的 `sys.remember-me-key` 并重启即可轮换密钥，所有旧令牌立即失效。登录页的「记住我」提示文案由 `sys.remember-me-days` 经 `public/site-info` 下发，改配置后刷新页面即生效。
 

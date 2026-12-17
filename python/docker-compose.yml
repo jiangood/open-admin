@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
-      OPEN_ADMIN_DATA_DIR: /data
+      SYS_DATA_DIR: /data
     volumes:
       - open-admin-data:/data
     expose:

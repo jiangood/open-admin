@@ -80,7 +80,7 @@ def _is_s3(settings) -> bool:
 def _s3_bucket(settings) -> str:
     bucket = (getattr(settings, "s3_bucket", None) or "").strip()
     if not bucket:
-        raise BusinessException("未配置 S3 bucket（OPEN_ADMIN_S3_BUCKET）")
+        raise BusinessException("未配置 S3 bucket（SYS_FILE_S3_BUCKET_NAME）")
     return bucket
 
 

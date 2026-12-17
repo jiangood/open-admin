@@ -17,7 +17,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 pip install -e './python[dev]'
 pip install -e './python/examples/business-project[dev]'
-OPEN_ADMIN_DATA_DIR=./data/biz-demo uvicorn biz_demo.main:app --port 8888
+SYS_DATA_DIR=./data/biz-demo uvicorn biz_demo.main:app --port 8888
 ```
 
 首次启动日志中会输出 `admin` 初始密码；前端页面放在 `web/src/pages/biz/order/index.jsx` 即可访问 `/biz/order`。
@@ -25,7 +25,7 @@ OPEN_ADMIN_DATA_DIR=./data/biz-demo uvicorn biz_demo.main:app --port 8888
 ## 测试扩展点
 
 ```bash
-OPEN_ADMIN_DATA_DIR=./data/biz-demo-test python - <<'PY'
+SYS_DATA_DIR=./data/biz-demo-test python - <<'PY'
 from fastapi.testclient import TestClient
 from biz_demo.main import build_app
 

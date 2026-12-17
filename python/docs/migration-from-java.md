@@ -31,8 +31,8 @@
 
 ## 3. 配置与运行参数
 
-- Python 配置通过 `OPEN_ADMIN_*` 环境变量，无 YAML `application.yml`；系统参数默认值来自 `core/config_specs.py`，数据库覆盖值优先级最高。
-- 文件存储默认 `LOCAL`，对象存储设 `OPEN_ADMIN_FILE_STORE_TYPE=S3` 并配置 `OPEN_ADMIN_S3_*`。
+- Python 配置读取与 Java 相同的 `application.yml` / `application-{profile}.yml` 键（`sys.*`、`server.*`、`spring.*`），并支持同名 Spring 风格环境变量覆盖；系统参数默认值来自 `core/config_specs.py`，数据库覆盖值优先级最高。
+- 文件存储默认 `LOCAL`，对象存储设 `sys.file.store-type: S3` 并配置 `sys.file.s3.*`（或环境变量 `SYS_FILE_STORE_TYPE=S3` 与 `SYS_FILE_S3_*`）。
 - 定时任务使用 APScheduler（进程内调度）；Java Quartz 的 6/7 段 cron 支持转换为 APScheduler 表达式，`L`/`W`/`#` 等高级语法不支持，迁移时需检查任务 cron。
 - 时区统一为 `Asia/Shanghai`（GMT+8），时间格式 `yyyy-MM-dd HH:mm:ss`。
 

@@ -118,39 +118,85 @@ docker compose up -d --build
 - `python/docker-compose.yml` + `python/nginx.conf` 提供 Nginx 托管 `web/dist` 并将 `/api/` 反向代理到后端（注意 `proxy_pass` 不带尾斜杠以保留 `/api/` 前缀）；
 - CI 的 `docker` job 会实际构建镜像并启动容器做 `/api/public/site-info`、头像与 TinyMCE 冒烟检查。
 
-## 配置项（环境变量）
+## 配置项（application.yml / 环境变量）
 
-| 环境变量 | 默认值 | 说明 |
+Python 后端读取与 Java 框架**完全相同的 `application.yml` 键名**（另支持 `application-{profile}.yml` 与 `spring.profiles.active` / `SPRING_PROFILES_ACTIVE`，环境变量优先级高于 yml）。配置文件默认从当前目录或 `./config/` 的 `application.yml` 查找，也可用 `OPEN_ADMIN_CONFIG` 指定路径。
+
+```yaml
+sys:
+  data-dir: /data
+  allowed-origins:
+    - https://tauri.localhost
+  maximum-sessions: 5
+  max-sessions-prevents-login: true
+  session-idle-time: 180
+  remember-me-days: 7
+  login-lock-minutes: 5
+  login-lock-max-attempts: 10
+  job-enable: true
+  job-auto-register: true
+  job-log-retain-days: 30
+  job-log-size-warn-mb: 1024
+  file:
+    store-type: LOCAL
+    upload-path: "${sys.data-dir}/upload"
+    allow-upload: docx,xlsx,pdf,png,jpg,jpeg,webp,mp3,mp4,wav,txt,csv
+    clean-temp-minutes: 120
+    s3:
+      endpoint: ""
+      region: us-east-1
+      access-key: ""
+      secret-key: ""
+      bucket-name: ""
+      path-style-access: true
+server:
+  address: 127.0.0.1
+  port: 8888
+  servlet:
+    session:
+      cookie:
+        name: JSESSIONID
+        same-site: lax
+        secure: false
+spring:
+  datasource:
+    url: sqlite:///<data-dir>/open-admin.db
+  servlet:
+    multipart:
+      max-file-size: 20MB
+```
+
+平台环境变量使用 Java/Spring 同名规则（大写下划线），例如 `SYS_DATA_DIR`、`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_BUCKET_NAME`、`SERVER_PORT`、`SPRING_DATASOURCE_URL`、`SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`、`SERVER_SERVLET_SESSION_COOKIE_SAME_SITE` 等；也支持占位符 `${sys.data-dir}` / `${SYS_FILE_S3_ACCESS_KEY:}`。Java 配置项与 yml 键、环境变量完全一致，直接从 Java 项目拷贝 `application.yml` 即可（需把 `spring.datasource.url` 改为 Python 支持的 SQLite/MySQL URL，移除 H2 JDBC URL）。
+
+| `application.yml` 键 | 环境变量覆盖 | 说明 |
 |---|---|---|
-| `OPEN_ADMIN_DATA_DIR` | `python/data` | 数据目录（SQLite 文件、上传文件） |
-| `OPEN_ADMIN_DATABASE_URL` / `DATABASE_URL` | `sqlite:///<data_dir>/open-admin.db` | 数据库连接串 |
-| `OPEN_ADMIN_HOST` / `OPEN_ADMIN_PORT` | `127.0.0.1` / `8888` | 监听地址与端口 |
-| `OPEN_ADMIN_ALLOW_UPLOAD` | `docx,xlsx,pdf,png,jpg,jpeg,webp,mp3,mp4,wav,txt,csv` | 允许上传的后缀 |
-| `OPEN_ADMIN_MAX_UPLOAD_MB` | `20` | 单文件大小上限（MB） |
-| `OPEN_ADMIN_CLEAN_TEMP_MINUTES` | `120` | 临时文件保留时长（分钟） |
-| `OPEN_ADMIN_MAX_SESSIONS` | `5` | 单用户最大并发会话数 |
-| `OPEN_ADMIN_MAX_SESSIONS_PREVENTS_LOGIN` | `true` | 并发超限时阻止新登录；`false` 为踢出旧会话 |
-| `OPEN_ADMIN_REMEMBER_ME_DAYS` | `7` | 记住我有效天数 |
-| `OPEN_ADMIN_SESSION_IDLE_MINUTES` | `180` | 会话空闲超时（分钟） |
-| `OPEN_ADMIN_LOGIN_LOCK_MAX_ATTEMPTS` | `10` | 登录失败锁定阈值 |
-| `OPEN_ADMIN_LOGIN_LOCK_MINUTES` | `5` | 锁定时长（分钟） |
-| `OPEN_ADMIN_MENU_DIR` | 无 | 追加菜单 YAML 的目录（扫描 `menu*.yml`） |
-| `OPEN_ADMIN_ALLOWED_ORIGINS` | 空 | 允许跨源携带凭证访问 API 的来源列表（逗号分隔、精确匹配，如 `https://tauri.localhost`；留空关闭跨源，禁止 `*`） |
-| `OPEN_ADMIN_SESSION_COOKIE_SAME_SITE` | `lax` | 会话 Cookie 的 SameSite 策略：`lax` / `strict` / `none` |
-| `OPEN_ADMIN_SESSION_COOKIE_SECURE` | `false` | 会话 Cookie 是否仅通过 HTTPS 发送；`SameSite=None` 时自动启用 |
-| `OPEN_ADMIN_DEBUG` | `false` | 调试模式（异常返回具体信息） |
-| `OPEN_ADMIN_JOB_ENABLE` | `true` | 是否启用后台定时任务调度器（APScheduler） |
-| `OPEN_ADMIN_JOB_AUTO_REGISTER` | `true` | 启动时是否自动补齐内置/业务定时任务记录 |
-| `OPEN_ADMIN_JOB_LOG_RETAIN_DAYS` | `30` | 任务执行记录与日志文件保留天数（`<=0` 不清理；启动时清理并每日 03:30 检查） |
-| `OPEN_ADMIN_JOB_LOG_SIZE_WARN_MB` | `1024` | 任务日志占用告警阈值（MB） |
-| `OPEN_ADMIN_FILE_STORE_TYPE` | `LOCAL` | 文件存储类型：`LOCAL` 本地 / `S3` 对象存储 |
-| `OPEN_ADMIN_S3_ENDPOINT` | 无 | S3 兼容服务地址（如 MinIO/RustFS 的 `http://host:9000`） |
-| `OPEN_ADMIN_S3_REGION` | `us-east-1` | S3 区域 |
-| `OPEN_ADMIN_S3_ACCESS_KEY` / `OPEN_ADMIN_S3_SECRET_KEY` | 无 | S3 Access Key / Secret Key |
-| `OPEN_ADMIN_S3_BUCKET` | 无 | S3 bucket |
-| `OPEN_ADMIN_S3_PATH_STYLE` | `true` | 是否使用 path-style 访问（MinIO/RustFS 通常为 true） |
+| `sys.data-dir` | `SYS_DATA_DIR` | 数据根目录（SQLite 文件、上传文件、日志均在派生） |
+| `spring.datasource.url` | `SPRING_DATASOURCE_URL`（也识别 `DATABASE_URL`） | 数据库连接串，默认 SQLite `<data-dir>/open-admin.db` |
+| `server.address` / `server.port` | `SERVER_ADDRESS` / `SERVER_PORT` | 监听地址与端口 |
+| `sys.file.allow-upload` | `SYS_FILE_ALLOW_UPLOAD` | 允许上传的后缀 |
+| `spring.servlet.multipart.max-file-size` | `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE` | 单文件上限（支持 `20MB`、`100MB` 等写法） |
+| `sys.file.upload-path` | `SYS_FILE_UPLOAD_PATH` | 上传目录，支持 `${sys.data-dir}` 占位符 |
+| `sys.file.clean-temp-minutes` | `SYS_FILE_CLEAN_TEMP_MINUTES` | 临时文件保留时长（分钟） |
+| `sys.maximum-sessions` | `SYS_MAXIMUM_SESSIONS` | 单用户最大并发会话数 |
+| `sys.max-sessions-prevents-login` | `SYS_MAX_SESSIONS_PREVENTS_LOGIN` | 并发超限时阻止新登录；`false` 为踢出旧会话 |
+| `sys.session-idle-time` | `SYS_SESSION_IDLE_TIME` | 会话空闲超时（分钟） |
+| `sys.remember-me-days` | `SYS_REMEMBER_ME_DAYS` | 记住我有效天数 |
+| `sys.login-lock-max-attempts` / `sys.login-lock-minutes` | `SYS_LOGIN_LOCK_MAX_ATTEMPTS` / `SYS_LOGIN_LOCK_MINUTES` | 登录失败锁定阈值/时长 |
+| `sys.concurrent-login-message` / `sys.concurrent-login-blocked-message` | `SYS_CONCURRENT_LOGIN_MESSAGE` / `SYS_CONCURRENT_LOGIN_BLOCKED_MESSAGE` | 并发登录提示文案 |
+| `sys.allowed-origins` | `SYS_ALLOWED_ORIGINS` | 跨源携带凭证来源列表（yml 列表或逗号分隔；禁止 `*`） |
+| `server.servlet.session.cookie.name` | `SERVER_SERVLET_SESSION_COOKIE_NAME` | 会话 Cookie 名 |
+| `server.servlet.session.cookie.same-site` | `SERVER_SERVLET_SESSION_COOKIE_SAME_SITE` | `lax` / `strict` / `none` |
+| `server.servlet.session.cookie.secure` | `SERVER_SERVLET_SESSION_COOKIE_SECURE` | 是否仅 HTTPS 发送；`SameSite=None` 时自动启用 |
+| `sys.job-enable` / `sys.job-auto-register` | `SYS_JOB_ENABLE` / `SYS_JOB_AUTO_REGISTER` | 是否启用调度器/启动时自动补齐任务 |
+| `sys.job-log-retain-days` / `sys.job-log-size-warn-mb` | `SYS_JOB_LOG_RETAIN_DAYS` / `SYS_JOB_LOG_SIZE_WARN_MB` | 任务日志保留天数/告警阈值 |
+| `sys.file.store-type` | `SYS_FILE_STORE_TYPE` | `LOCAL` 本地 / `S3` 对象存储 |
+| `sys.file.s3.endpoint` | `SYS_FILE_S3_ENDPOINT` | S3 兼容服务地址 |
+| `sys.file.s3.region` | `SYS_FILE_S3_REGION` | S3 区域 |
+| `sys.file.s3.access-key` / `sys.file.s3.secret-key` | `SYS_FILE_S3_ACCESS_KEY` / `SYS_FILE_S3_SECRET_KEY` | S3 凭据 |
+| `sys.file.s3.bucket-name` | `SYS_FILE_S3_BUCKET_NAME` | S3 bucket |
+| `sys.file.s3.path-style-access` | `SYS_FILE_S3_PATH_STYLE_ACCESS` | 是否 path-style 访问（MinIO/RustFS 通常为 true） |
 
-> **从 Java 业务项目迁移的 S3 环境变量兼容**：`open-admin-py` 同时识别旧 Java 环境变量：`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_ENDPOINT`、`SYS_FILE_S3_REGION`、`SYS_FILE_S3_ACCESS_KEY`、`SYS_FILE_S3_SECRET_KEY`、`SYS_FILE_S3_BUCKET_NAME`、`SYS_FILE_S3_PATH_STYLE_ACCESS`（以及 `SYS_DATA_DIR`）；`OPEN_ADMIN_*` 优先于旧变量。
+Python 扩展项（Java 无对应配置）：`OPEN_ADMIN_CONFIG` 指定配置文件、`OPEN_ADMIN_PROFILE` 指定 profile（与 `SPRING_PROFILES_ACTIVE` 等效）、`OPEN_ADMIN_MENU_DIR` 业务菜单目录、`OPEN_ADMIN_DEBUG` 调试模式、`OPEN_ADMIN_MAX_UPLOAD_MB` 兼容旧的 MB 数字写法。
 
 系统标题、主题色、菜单模式等运行时可改配置在「系统管理 → 系统参数」中维护，保存后立即生效。
 
@@ -158,10 +204,17 @@ docker compose up -d --build
 
 页面源与接口源不同时，需要把客户端源加入白名单并允许跨站 Cookie（Web 同源访问不受影响）：
 
-```bash
-export OPEN_ADMIN_ALLOWED_ORIGINS=https://tauri.localhost,https://example.com
-export OPEN_ADMIN_SESSION_COOKIE_SAME_SITE=none
-export OPEN_ADMIN_SESSION_COOKIE_SECURE=true   # SameSite=None 时自动启用
+```yaml
+sys:
+  allowed-origins:
+    - https://tauri.localhost
+    - https://example.com
+server:
+  servlet:
+    session:
+      cookie:
+        same-site: none
+        secure: true
 ```
 
 - 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；响应暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`
@@ -223,7 +276,7 @@ python/
 ├── src/open_admin/
 │   ├── __init__.py             # 对外公开 API 与 __version__
 │   ├── app.py                  # create_app() 工厂、路由挂载、静态资源、业务路由排序
-│   ├── config.py               # OPEN_ADMIN_* 配置
+│   ├── config.py               # application.yml / 环境变量配置（与 Java 同名键）
 │   ├── database.py             # engine/session、包内 Alembic 迁移辅助
 │   ├── models.py               # SQLAlchemy 模型（sys_user / sys_role / sys_org / ...）
 │   ├── migrations/             # 随包发布的 Alembic 迁移脚本

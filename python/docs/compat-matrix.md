@@ -13,7 +13,7 @@
 | 时间格式 `yyyy-MM-dd HH:mm:ss`（GMT+8） | ✅ | 服务端统一按 Asia/Shanghai |
 | ID 使用 UUIDv7 字符串（32 位 hex） | ✅ | `models.uuid7()` |
 | 固定 `/api` 前缀（无 servlet context） | ✅ | 后端路由全部挂在 `/api` 下；前端 `ApiConfig.ts` 固定 `/api`；Vite 只代理一条 `/api` |
-| CORS / 跨源 Cookie | ✅ | 默认同源代理；配置 `OPEN_ADMIN_ALLOWED_ORIGINS` 后启用 CORS（`allowCredentials=true`，仅白名单来源，禁止 `*`），支持 `SameSite=None; Secure` 会话 Cookie；前端支持运行时 `window.__OPEN_ADMIN_API_BASE__` 覆盖 |
+| CORS / 跨源 Cookie | ✅ | 默认同源代理；配置 `sys.allowed-origins`（或 `SYS_ALLOWED_ORIGINS`）后启用 CORS（`allowCredentials=true`，仅白名单来源，禁止 `*`），支持 `SameSite=None; Secure` 会话 Cookie；前端支持运行时 `window.__OPEN_ADMIN_API_BASE__` 覆盖 |
 | 操作日志 + traceId | ✅ | 登录/失败/登出及业务写操作写入 `sys_log`；自动从当前会话补齐操作者账号与请求耗时，参数脱敏 |
 
 ## 认证与权限
@@ -29,7 +29,7 @@
 | 最大并发会话（阻止新登录 / 踢出旧会话） | ✅ | 默认 5、阻止新登录，返回 `code=10005` |
 | 用户→角色→菜单/按钮权限 | ✅ | 权限码 `{菜单id}:{code}`，管理员 `*` + 全部权限码 |
 | 数据权限（ALL / LEVEL / CHILDREN / CUSTOM） | ✅ | 用于机构/用户可见范围与个人中心权限视图 |
-| 菜单 YAML `menu.yml` / `menu-*.yml` | ✅ | 兼容 `menus:` 结构；`OPEN_ADMIN_MENU_DIR` 加载额外菜单；重复 id 启动报错 |
+| 菜单 YAML `menu.yml` / `menu-*.yml` | ✅ | 兼容 `menus:` 结构；`open-admin.menu-dir` / `OPEN_ADMIN_MENU_DIR` 加载额外菜单；重复 id 启动报错 |
 | 密码强度规则 | ✅ | ASCII 1–64、至少 8 位且 3 类字符；拒绝 `GEN-` 前缀自选密码 |
 
 ## 系统管理接口
@@ -74,7 +74,7 @@
 - 登录失败只保留锁定与 IP 限流（10 次/60 秒），未实现 Java 失败次数下的指数退避等待（1/2/4/8 秒）。
 - 上传文件按后缀白名单与禁止后缀校验，未做 Java `FileTypeUtil` 文件头魔数检测（例如伪装后缀的可执行文件、WebP 后缀自动纠正）。
 - S3 预览/下载当前由服务端读取整个对象后返回，未透传 HTTP Range 分段流（本地存储已由 FileResponse 支持 Range/206）。
-- 默认按同源代理部署（Vite/Nginx 将 `/api` 转发到后端）；跨源客户端需配置 `OPEN_ADMIN_ALLOWED_ORIGINS` 与跨站 Cookie（`OPEN_ADMIN_SESSION_COOKIE_SAME_SITE=none` 时自动 Secure）。
+- 默认按同源代理部署（Vite/Nginx 将 `/api` 转发到后端）；跨源客户端需配置 `sys.allowed-origins` / `SYS_ALLOWED_ORIGINS` 与跨站 Cookie（`server.servlet.session.cookie.same-site: none` / `SERVER_SERVLET_SESSION_COOKIE_SAME_SITE=none` 时自动 Secure）。
 - 操作日志仅记录显式埋点的业务写操作及认证流程；业务操作失败（抛异常/校验失败）和 `@Log` 级别的方法级失败记录未自动落库，耗时通过请求中间件统一补齐。
 - 登录失败计数保存在当前进程内存，多 worker/多实例部署时锁定计数不共享。
 - 定时任务调度使用 APScheduler（进程内调度），不是 Quartz 集群；多实例部署下各实例都会触发同一启用的任务（后续可接入分布式锁/单实例调度）。

@@ -144,7 +144,7 @@ jobs:
           "$RUNNER_TEMP/oa-wheel-venv/bin/pip" install --upgrade pip -q
           "$RUNNER_TEMP/oa-wheel-venv/bin/pip" install python/dist/*.whl httpx -q
           cd "$RUNNER_TEMP"
-          export OPEN_ADMIN_DATA_DIR="$RUNNER_TEMP/oa-wheel-data"
+          export SYS_DATA_DIR="$RUNNER_TEMP/oa-wheel-data"
           "$RUNNER_TEMP/oa-wheel-venv/bin/open-admin" db upgrade
           "$RUNNER_TEMP/oa-wheel-venv/bin/open-admin" init-db
           "$RUNNER_TEMP/oa-wheel-venv/bin/python" - <<'PY'
@@ -166,7 +166,7 @@ jobs:
       - name: Business project example smoke
         run: |
           cd "$RUNNER_TEMP"
-          export OPEN_ADMIN_DATA_DIR="$RUNNER_TEMP/oa-biz-data"
+          export SYS_DATA_DIR="$RUNNER_TEMP/oa-biz-data"
           export PYTHONPATH="$GITHUB_WORKSPACE/python/examples/business-project/src"
           "$RUNNER_TEMP/oa-wheel-venv/bin/python" - <<'PY'
           from fastapi.testclient import TestClient
