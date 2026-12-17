@@ -3,6 +3,7 @@ import type {AxiosProgressEvent, AxiosRequestConfig} from "axios";
 import qs from 'qs';
 import {AuthErrorCode, emitLoginExpired, isLoginExpired, resolveLoginExpiredMessage} from "./AuthUtils";
 import {getMessageApi} from "./MessageApi";
+import {getApiBaseUrl} from "./ApiConfig";
 
 export interface AjaxError {
     code?: number | string;
