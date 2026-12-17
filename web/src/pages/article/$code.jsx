@@ -1,5 +1,5 @@
 import React from "react";
-import {HttpClient, Page} from "../../framework";
+import {HttpClient, Page, apiUrl} from "../../framework";
 import "./article.less";
 
 export const pageMeta = {
@@ -53,7 +53,7 @@ export default class ArticlePage extends React.Component {
                 {article.mainImage && (
                     <div style={{marginBottom: 16, textAlign: 'center'}}>
                         <img
-                            src={'/api/file/' + article.mainImage}
+                            src={apiUrl('/file/' + article.mainImage)}
                             style={{maxWidth: '100%', maxHeight: 400, borderRadius: 4}}
                             alt='主图'
                         />

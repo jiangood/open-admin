@@ -6,6 +6,7 @@
 - API 参考见 [api.md](api.md)
 - 配置参考见 [config.md](config.md)
 - 开发规范见 [development.md](development.md)
+- 业务项目迁移到 Python 后端见 [migrate-business-to-python.md](migrate-business-to-python.md)
 
 ## 架构设计
 

@@ -4,6 +4,7 @@ import {
     AvatarUtils,
     FALLBACK_AVATAR_PRESETS,
     FieldUploadImage,
+    apiUrl,
     getToken,
     HttpClient,
 } from "../../framework";
@@ -26,7 +27,9 @@ export default class AvatarPicker extends React.Component {
         HttpClient.get('public/avatar-presets', null, {autoShowErrorMessage: false}).then(rs => {
             const presets = rs.data?.presets;
             if (Array.isArray(presets) && presets.length > 0) {
-                this.setState({presets});
+                this.setState({
+                    presets: presets.map(preset => ({...preset, url: apiUrl(preset.url)})),
+                });
             }
         }).catch(() => {
             // 接口不可用时保留前端兜底列表

@@ -47,7 +47,7 @@
 >         secure: true
 > ```
 >
-> 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；接口响应会暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`。前端固定使用写死的 `/api` 前缀（无 context path、无运行时配置），跨源客户端仍需满足后端 CORS 与 Cookie 配置。
+> 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；接口响应会暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`。前端默认使用 `/api` 前缀；内嵌客户端可在页面脚本前注入 `window.__OPEN_ADMIN_API_BASE__`（origin 或完整 API 地址）覆盖运行时接口地址。Python 后端的对应环境变量为 `OPEN_ADMIN_ALLOWED_ORIGINS`、`OPEN_ADMIN_SESSION_COOKIE_SAME_SITE`、`OPEN_ADMIN_SESSION_COOKIE_SECURE`（`SameSite=None` 时自动启用 `Secure`）。
 
 > **「记住我」密钥自动生成**：签名密钥保存在 `${sys.data-dir}/config/generated.properties`（首次启动自动创建，权限 600），无需配置环境变量。删除文件中的 `sys.remember-me-key` 并重启即可轮换密钥，所有旧令牌立即失效。登录页的「记住我」提示文案由 `sys.remember-me-days` 经 `public/site-info` 下发，改配置后刷新页面即生效。
 

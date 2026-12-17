@@ -37,7 +37,7 @@ uvicorn my_project.main:app --host 0.0.0.0 --port 8888
 open-admin db upgrade    # 可选：用包内 Alembic 迁移升级表结构
 ```
 
-完整可运行示例见 [`examples/business-project/`](examples/business-project/)。公开扩展 API（`from open_admin import ...`）：
+完整可运行示例见 [`examples/business-project/`](examples/business-project/)。业务项目从 Java 后端迁移的完整步骤见 [Java → Python 业务项目迁移指南](../docs/open-admin/migrate-business-to-python.md)。公开扩展 API（`from open_admin import ...`）：
 
 - 应用与配置：`create_app`、`get_settings`、`Settings`、`API_PREFIX`、`__version__`
 - 数据库与模型：`Base`、`AuditMixin`、`get_db` / `DbSession`、`upgrade_database`
@@ -135,6 +135,9 @@ docker compose up -d --build
 | `OPEN_ADMIN_LOGIN_LOCK_MAX_ATTEMPTS` | `10` | 登录失败锁定阈值 |
 | `OPEN_ADMIN_LOGIN_LOCK_MINUTES` | `5` | 锁定时长（分钟） |
 | `OPEN_ADMIN_MENU_DIR` | 无 | 追加菜单 YAML 的目录（扫描 `menu*.yml`） |
+| `OPEN_ADMIN_ALLOWED_ORIGINS` | 空 | 允许跨源携带凭证访问 API 的来源列表（逗号分隔、精确匹配，如 `https://tauri.localhost`；留空关闭跨源，禁止 `*`） |
+| `OPEN_ADMIN_SESSION_COOKIE_SAME_SITE` | `lax` | 会话 Cookie 的 SameSite 策略：`lax` / `strict` / `none` |
+| `OPEN_ADMIN_SESSION_COOKIE_SECURE` | `false` | 会话 Cookie 是否仅通过 HTTPS 发送；`SameSite=None` 时自动启用 |
 | `OPEN_ADMIN_DEBUG` | `false` | 调试模式（异常返回具体信息） |
 | `OPEN_ADMIN_JOB_ENABLE` | `true` | 是否启用后台定时任务调度器（APScheduler） |
 | `OPEN_ADMIN_JOB_AUTO_REGISTER` | `true` | 启动时是否自动补齐内置/业务定时任务记录 |
@@ -148,6 +151,20 @@ docker compose up -d --build
 | `OPEN_ADMIN_S3_PATH_STYLE` | `true` | 是否使用 path-style 访问（MinIO/RustFS 通常为 true） |
 
 系统标题、主题色、菜单模式等运行时可改配置在「系统管理 → 系统参数」中维护，保存后立即生效。
+
+### 跨源客户端（Tauri / WebView 等）
+
+页面源与接口源不同时，需要把客户端源加入白名单并允许跨站 Cookie（Web 同源访问不受影响）：
+
+```bash
+export OPEN_ADMIN_ALLOWED_ORIGINS=https://tauri.localhost,https://example.com
+export OPEN_ADMIN_SESSION_COOKIE_SAME_SITE=none
+export OPEN_ADMIN_SESSION_COOKIE_SECURE=true   # SameSite=None 时自动启用
+```
+
+- 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；响应暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`
+- 内嵌客户端可在页面脚本前注入 `window.__OPEN_ADMIN_API_BASE__ = 'https://api.example.com'`：传入 origin 时框架自动补 `/api`，也可传完整 API 地址 `https://api.example.com/api`；`HttpClient`、`apiUrl()`、`UrlUtils.contextPath()`、文件/头像/下载/WebSocket 地址都会使用该地址
+- 未注入时默认使用 `/api`；业务页面应使用 `apiUrl()` / `UrlUtils.contextPath()` 生成资源地址，不要硬编码 origin
 
 ## 数据库
 

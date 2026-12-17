@@ -1,6 +1,6 @@
 import React from "react";
 import { LazyLog, ScrollFollow } from "@melloware/react-logviewer";
-import { UrlUtils } from "../../utils";
+import { apiUrl, UrlUtils } from "../../utils";
 
 export type TaskLogTransport = "http" | "ws" | "auto";
 
@@ -53,7 +53,7 @@ export class TaskLogViewer extends React.Component<TaskLogViewerProps> {
         if (url) return url;
         const resolvedLogKey = logKey || (logId ? "task/" + logId : undefined);
         if (!resolvedLogKey) return null;
-        return '/api/sys/log/raw/' + resolvedLogKey;
+        return apiUrl('/sys/log/raw/' + resolvedLogKey);
     }
 
     render() {

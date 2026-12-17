@@ -6,7 +6,7 @@ import PlusOutlined from '@ant-design/icons/PlusOutlined';
 import Compressor from "compressorjs";
 import Cropper from "cropperjs";
 import "cropperjs/dist/cropper.css";
-import {HttpClient, getMessageApi, ObjectUtils} from "../../utils";
+import {HttpClient, getMessageApi, ObjectUtils, apiUrl} from "../../utils";
 import type {FieldProps} from '../types';
 
 export interface FieldUploadImageProps extends FieldProps<string> {
@@ -411,7 +411,7 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
                             }}
                         >
                             <img
-                                src={`/api/file/${name}?thumb=1`}
+                                src={apiUrl(`/file/${name}?thumb=1`)}
                                 width={size}
                                 height={size}
                                 style={{objectFit: 'cover', borderRadius: boxRadius, display: 'block'}}
@@ -427,7 +427,7 @@ export class FieldUploadImage extends React.Component<FieldUploadImageProps, Fie
                                         style={{color: '#fff', fontSize: 18, cursor: 'pointer'}}
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            this.setState({fullPreviewUrl: `/api/file/${name}`});
+                                            this.setState({fullPreviewUrl: apiUrl(`/file/${name}`)});
                                         }}
                                     />
                                     <DeleteOutlined

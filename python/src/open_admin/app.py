@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -98,6 +99,8 @@ class OpenAdminApp(FastAPI):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    allowed_origins = settings.allowed_origin_list
+    settings.cookie_same_site
     settings.ensure_dirs()
 
     engine = make_engine(settings.db_url)
@@ -160,6 +163,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return response
         finally:
             reset_trace_id(token)
+
+    if allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=allowed_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+            allow_headers=["*"],
+            expose_headers=[
+                "Content-Disposition",
+                "Content-Range",
+                "Accept-Ranges",
+                "Content-Length",
+            ],
+            max_age=3600,
+        )
 
     @app.exception_handler(BusinessException)
     async def business_exception_handler(request: Request, exc: BusinessException):

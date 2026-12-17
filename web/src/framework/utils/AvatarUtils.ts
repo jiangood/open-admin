@@ -1,4 +1,6 @@
 
+import { apiUrl } from './ApiConfig';
+
 const PRESET_PREFIX = 'preset:';
 
 const PRESET_PATTERN = /^preset:avatar-(?:[1-9]|1[0-2])$/;
@@ -17,7 +19,7 @@ function presetUrl(key: string): string | null {
     if (!PRESET_PATTERN.test(key)) {
         return null;
     }
-    return `/api/avatars/${key.substring(PRESET_PREFIX.length)}.svg`;
+    return apiUrl(`/avatars/${key.substring(PRESET_PREFIX.length)}.svg`);
 }
 
 export const FALLBACK_AVATAR_PRESETS: AvatarPreset[] = [
@@ -43,6 +45,6 @@ export class AvatarUtils {
         if (AvatarUtils.isPreset(avatar)) {
             return presetUrl(avatar) || '';
         }
-        return `/api/file/${avatar}?thumb=1`;
+        return apiUrl(`/file/${avatar}?thumb=1`);
     }
 }

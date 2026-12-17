@@ -5,7 +5,7 @@ import FolderOpenOutlined from '@ant-design/icons/FolderOpenOutlined';
 import FolderOutlined from '@ant-design/icons/FolderOutlined';
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined';
 
-import {PermActions, DictUtils, FieldDateRange, FieldDictSelect, FieldUploadFile, getMessageApi, HttpClient, Page, ProTable, ViewImage} from "../../../framework";
+import {PermActions, DictUtils, FieldDateRange, FieldDictSelect, FieldUploadFile, getMessageApi, HttpClient, Page, ProTable, ViewImage, apiUrl} from "../../../framework";
 import './index.less';
 
 const ALL_FOLDER_KEY = '__all__'
@@ -177,7 +177,7 @@ export default class FilePage extends React.Component {
                     more
                     size="small"
                     actions={[
-                        {label: '预览', onClick: () => window.open('/api/file/' + record.objectName, '_blank')},
+                        {label: '预览', onClick: () => window.open(apiUrl('/file/' + record.objectName), '_blank')},
                         {label: '删除', perm: 'sys-file:delete', danger: true, confirm: '是否确定删除文件信息', onClick: () => this.handleDelete(record)},
                     ]}
                 />

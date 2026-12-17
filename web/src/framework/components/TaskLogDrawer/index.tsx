@@ -4,6 +4,7 @@ import FullscreenExitOutlined from '@ant-design/icons/FullscreenExitOutlined';
 import FullscreenOutlined from '@ant-design/icons/FullscreenOutlined';
 import { TaskLogViewer, TaskLogTransport } from '../TaskLogViewer'
 import { FillSpace } from '../FillSpace'
+import { apiUrl } from '../../utils/ApiConfig';
 
 export interface TaskLogDrawerProps {
     open: boolean
@@ -27,7 +28,7 @@ export default class TaskLogDrawer extends React.Component<TaskLogDrawerProps, {
         if (url) return url
         const key = logKey || (logId ? 'task/' + logId : undefined)
         if (!key) return null
-        return '/api/sys/log/raw/' + key
+        return apiUrl('/sys/log/raw/' + key)
     }
 
     private handleDownload = () => {

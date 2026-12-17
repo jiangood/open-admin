@@ -1,5 +1,6 @@
 import React from 'react';
 import {Image} from 'antd';
+import {apiUrl} from '../../utils/ApiConfig';
 
 export class ViewImage extends React.Component {
   static readonly previewGroupProps = {
@@ -17,11 +18,11 @@ export class ViewImage extends React.Component {
     }
     if (isObjectName) {
       return {
-        url: '/api/file/' + v,
-        thumb: '/api/file/' + v + '?thumb=1',
+        url: apiUrl('/file/' + v),
+        thumb: apiUrl('/file/' + v + '?thumb=1'),
       };
     }
-    const url = v.startsWith('/api/') ? v : '/api' + (v.startsWith('/') ? v : '/' + v);
+    const url = apiUrl(v.startsWith('/api/') ? v : (v.startsWith('/') ? v : '/' + v));
     return {url, thumb: url};
   };
 

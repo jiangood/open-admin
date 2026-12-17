@@ -1,4 +1,5 @@
 import {HttpClient} from "../../utils/HttpClient";
+import {apiUrl} from "../../utils/ApiConfig";
 
 export interface DirectUploadOptions {
     file: File;
@@ -114,7 +115,7 @@ export class DirectUploader {
     }
 
     static async uploadByProxy(file: File, isPublic: boolean = true, onProgress?: (p: number) => void): Promise<any> {
-        const url = '/api/sys-file/upload';
+        const url = apiUrl('/sys-file/upload');
         const fd = new FormData();
         fd.append('file', file);
         fd.append('isPublic', String(isPublic));

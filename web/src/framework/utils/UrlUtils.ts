@@ -1,5 +1,5 @@
 import {StringUtils} from './StringUtils';
-import {getApiBaseUrl} from './ApiConfig';
+import {apiUrl, getApiBaseUrl} from './ApiConfig';
 
 export class UrlUtils {
     static getParams(url: string | null = null): Record<string, string> {
@@ -71,7 +71,12 @@ export class UrlUtils {
 
     static toWebsocketUrl(path: string): string {
         if (/^https?:\/\//i.test(path)) return path.replace(/^http/i, 'ws');
-        const resolved = path.startsWith('/api/') ? path : '/api' + (path.startsWith('/') ? path : '/' + path);
+        const resolved = UrlUtils.contextPath(path);
+        if (/^https?:\/\//i.test(resolved)) return resolved.replace(/^http/i, 'ws');
         return UrlUtils.getWebsocketBaseUrl() + resolved;
+    }
+
+    static contextPath(path: string): string {
+        return apiUrl(path);
     }
 }

@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     login_lock_minutes: int = 5
     copyright: str = "open-admin"
     session_cookie_name: str = "JSESSIONID"
+    session_cookie_same_site: str = "lax"
+    session_cookie_secure: bool = False
+    allowed_origins: str = ""
     menu_dir: Path | None = None
     debug: bool = False
     job_enable: bool = True
@@ -90,6 +93,28 @@ class Settings(BaseSettings):
             for s in self.allow_upload.split(",")
             if s.strip()
         }
+
+    @property
+    def allowed_origin_list(self) -> list[str]:
+        origins = [
+            raw.strip().rstrip("/")
+            for raw in self.allowed_origins.split(",")
+            if raw.strip()
+        ]
+        if "*" in origins:
+            raise ValueError("OPEN_ADMIN_ALLOWED_ORIGINS 不允许配置 *（跨源请求需携带凭证）")
+        return origins
+
+    @property
+    def cookie_same_site(self) -> str:
+        value = (self.session_cookie_same_site or "lax").strip().lower()
+        if value not in ("lax", "strict", "none"):
+            raise ValueError("OPEN_ADMIN_SESSION_COOKIE_SAME_SITE 仅支持 lax / strict / none")
+        return value
+
+    @property
+    def cookie_secure(self) -> bool:
+        return bool(self.session_cookie_secure) or self.cookie_same_site == "none"
 
 
 def get_settings(**overrides) -> Settings:

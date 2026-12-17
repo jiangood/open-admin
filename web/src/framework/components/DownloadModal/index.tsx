@@ -7,7 +7,7 @@ import axios from "axios";
 import qs from 'qs';
 import type {AxiosProgressEvent, AxiosRequestConfig, AxiosResponse} from "axios";
 import {emitLoginExpired, isLoginExpired} from "../../utils/AuthUtils";
-import {getApiBaseUrl} from "../../utils/ApiConfig";
+import {apiPath, getApiBaseUrl} from "../../utils/ApiConfig";
 
 const axiosInstance = axios.create({
   baseURL: getApiBaseUrl(),
@@ -207,7 +207,7 @@ export class DownloadModal extends React.Component<DownloadModalProps, ModalStat
     }, 2000);
 
     const config: AxiosRequestConfig = {
-      url: options.url,
+      url: apiPath(options.url),
       method: options.method || 'GET',
       responseType: 'blob',
       signal: this.abortController.signal,

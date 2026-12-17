@@ -1,6 +1,6 @@
 # 从 Java 后端迁移到 Python 后端（MySQL）检查清单
 
-> Python 后端与 Java 后端共用同一套固定 `/api` 路径协议和 MySQL 表命名习惯，但并非自动双向兼容；按本清单逐项验证。
+> Python 后端与 Java 后端共用同一套固定 `/api` 路径协议和 MySQL 表命名习惯，但并非自动双向兼容；按本清单逐项验证。业务项目从框架层到数据层的完整迁移步骤见 [业务项目迁移到 Python 后端指南](../../docs/open-admin/migrate-business-to-python.md)。
 
 ## 1. 表结构
 

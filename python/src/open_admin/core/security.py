@@ -276,7 +276,8 @@ def set_session_cookie(response, token: str, remember_me: bool, settings) -> Non
         value=token,
         path="/",
         httponly=True,
-        samesite="lax",
+        secure=settings.cookie_secure,
+        samesite=settings.cookie_same_site,
         max_age=settings.remember_me_days * 24 * 3600 if remember_me else None,
     )
 
@@ -285,6 +286,9 @@ def clear_session_cookie(response, settings) -> None:
     response.delete_cookie(
         key=settings.session_cookie_name,
         path="/",
+        secure=settings.cookie_secure,
+        httponly=True,
+        samesite=settings.cookie_same_site,
     )
 
 

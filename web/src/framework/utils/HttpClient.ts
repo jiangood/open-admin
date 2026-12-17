@@ -3,7 +3,7 @@ import type {AxiosProgressEvent, AxiosRequestConfig} from "axios";
 import qs from 'qs';
 import {AuthErrorCode, emitLoginExpired, isLoginExpired, resolveLoginExpiredMessage} from "./AuthUtils";
 import {getMessageApi} from "./MessageApi";
-import {getApiBaseUrl} from "./ApiConfig";
+import {apiPath, getApiBaseUrl} from "./ApiConfig";
 
 export interface AjaxError {
     code?: number | string;
@@ -172,8 +172,7 @@ export class HttpClient {
     }
 
     private static prefixUrl(url: string): string {
-        if (url.startsWith('/') || /^[a-z][a-z\d+\-.]*:\/\//i.test(url)) return url;
-        return '/' + url;
+        return apiPath(url);
     }
 
     private static coreRequest<T = unknown>(settings: AjaxSettings): Promise<AjaxBody<T>> {
