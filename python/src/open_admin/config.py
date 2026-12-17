@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = Field(
         default=PYTHON_ROOT / "data",
-        validation_alias=AliasChoices("OPEN_ADMIN_DATA_DIR", "DATA_DIR"),
+        validation_alias=AliasChoices("OPEN_ADMIN_DATA_DIR", "DATA_DIR", "SYS_DATA_DIR"),
     )
     database_url: str | None = Field(
         default=None,
@@ -51,13 +51,34 @@ class Settings(BaseSettings):
     job_auto_register: bool = True
     job_log_retain_days: int = 30
     job_log_size_warn_mb: int = 1024
-    file_store_type: str = "LOCAL"
-    s3_endpoint: str | None = None
-    s3_region: str = "us-east-1"
-    s3_access_key: str | None = None
-    s3_secret_key: str | None = None
-    s3_bucket: str | None = None
-    s3_path_style: bool = True
+    file_store_type: str = Field(
+        default="LOCAL",
+        validation_alias=AliasChoices("OPEN_ADMIN_FILE_STORE_TYPE", "SYS_FILE_STORE_TYPE"),
+    )
+    s3_endpoint: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("OPEN_ADMIN_S3_ENDPOINT", "SYS_FILE_S3_ENDPOINT"),
+    )
+    s3_region: str = Field(
+        default="us-east-1",
+        validation_alias=AliasChoices("OPEN_ADMIN_S3_REGION", "SYS_FILE_S3_REGION"),
+    )
+    s3_access_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("OPEN_ADMIN_S3_ACCESS_KEY", "SYS_FILE_S3_ACCESS_KEY"),
+    )
+    s3_secret_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("OPEN_ADMIN_S3_SECRET_KEY", "SYS_FILE_S3_SECRET_KEY"),
+    )
+    s3_bucket: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("OPEN_ADMIN_S3_BUCKET", "SYS_FILE_S3_BUCKET_NAME"),
+    )
+    s3_path_style: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("OPEN_ADMIN_S3_PATH_STYLE", "SYS_FILE_S3_PATH_STYLE_ACCESS"),
+    )
 
     @property
     def db_url(self) -> str:

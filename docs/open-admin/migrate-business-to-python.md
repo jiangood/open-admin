@@ -178,6 +178,7 @@ register_config_group(
   - `confirm_temp_files(db, join_table, join_id, object_names)` 把临时文件标记为业务引用
   - `discard_temp_files(db, join_table, join_id, object_names)` 更新时释放旧引用
 - 从 HTML 正文提取文件引用可使用框架文件工具方法；已有对象存储中的 `object_name` 保持不变即可继续访问
+- 兼容旧 Java 环境变量：`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_ENDPOINT`、`SYS_FILE_S3_REGION`、`SYS_FILE_S3_ACCESS_KEY`、`SYS_FILE_S3_SECRET_KEY`、`SYS_FILE_S3_BUCKET_NAME`、`SYS_FILE_S3_PATH_STYLE_ACCESS`、`SYS_DATA_DIR` 可直接沿用，无需改 compose；`OPEN_ADMIN_*` 优先于旧变量
 
 ### 4.6 定时任务
 

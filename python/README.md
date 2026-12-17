@@ -150,6 +150,8 @@ docker compose up -d --build
 | `OPEN_ADMIN_S3_BUCKET` | 无 | S3 bucket |
 | `OPEN_ADMIN_S3_PATH_STYLE` | `true` | 是否使用 path-style 访问（MinIO/RustFS 通常为 true） |
 
+> **从 Java 业务项目迁移的 S3 环境变量兼容**：`open-admin-py` 同时识别旧 Java 环境变量：`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_ENDPOINT`、`SYS_FILE_S3_REGION`、`SYS_FILE_S3_ACCESS_KEY`、`SYS_FILE_S3_SECRET_KEY`、`SYS_FILE_S3_BUCKET_NAME`、`SYS_FILE_S3_PATH_STYLE_ACCESS`（以及 `SYS_DATA_DIR`）；`OPEN_ADMIN_*` 优先于旧变量。
+
 系统标题、主题色、菜单模式等运行时可改配置在「系统管理 → 系统参数」中维护，保存后立即生效。
 
 ### 跨源客户端（Tauri / WebView 等）
