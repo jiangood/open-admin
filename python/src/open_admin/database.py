@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Annotated, Generator
 
 from fastapi import Depends, Request
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -20,6 +20,23 @@ def normalize_database_url(url: str) -> str:
     return url
 
 
+def _configure_sqlite(engine) -> None:
+    @event.listens_for(engine, "connect")
+    def _set_pragmas(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA busy_timeout=30000")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+        finally:
+            cursor.close()
+
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("PRAGMA journal_mode=WAL")
+    except Exception:
+        pass
+
+
 def make_engine(url: str):
     url = normalize_database_url(url)
     kwargs: dict = {}
@@ -28,7 +45,10 @@ def make_engine(url: str):
     else:
         kwargs["pool_pre_ping"] = True
         kwargs["pool_recycle"] = 3600
-    return create_engine(url, **kwargs)
+    engine = create_engine(url, **kwargs)
+    if url.startswith("sqlite"):
+        _configure_sqlite(engine)
+    return engine
 
 
 def make_session_factory(engine):

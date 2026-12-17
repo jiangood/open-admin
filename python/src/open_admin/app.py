@@ -81,8 +81,21 @@ class OpenAdminApp(FastAPI):
         )
         if mount_index is None:
             self.router.routes.extend(added)
-        else:
-            self.router.routes[mount_index:mount_index] = added
+            return
+        prefix = API_PREFIX.rstrip("/")
+        api_added = []
+        other_added = []
+        for route in added:
+            path = str(getattr(route, "path", "") or "")
+            if not path:
+                context = getattr(route, "include_context", None)
+                path = str(getattr(context, "prefix", "") or "")
+            if path == prefix or path.startswith(prefix + "/"):
+                api_added.append(route)
+            else:
+                other_added.append(route)
+        self.router.routes[mount_index:mount_index] = api_added
+        self.router.routes.extend(other_added)
 
     def include_router(self, router, *args, **kwargs):
         start = len(self.router.routes)

@@ -22,6 +22,8 @@ from .menus import MenuDef, all_perm_codes
 from .response import BusinessException
 from .utils import get_client_ip, now
 
+SESSION_TOUCH_INTERVAL_SECONDS = 30
+
 
 def hash_password(plain: str) -> str:
     return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
@@ -65,11 +67,13 @@ def resolve_session(
         db.flush()
         return None, None
     if touch:
-        sess.last_active_time = current
-        if sess.remember_me:
-            sess.expires_at = current + timedelta(days=settings.remember_me_days)
-        else:
-            sess.expires_at = current + timedelta(minutes=settings.session_idle_minutes)
+        last = sess.last_active_time
+        if last is None or (current - last).total_seconds() >= SESSION_TOUCH_INTERVAL_SECONDS:
+            sess.last_active_time = current
+            if sess.remember_me:
+                sess.expires_at = current + timedelta(days=settings.remember_me_days)
+            else:
+                sess.expires_at = current + timedelta(minutes=settings.session_idle_minutes)
     request.state.session_record = sess
     request.state.user = user
     return sess, user
