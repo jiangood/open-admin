@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import os
 import sqlite3
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
@@ -14,6 +16,8 @@ from open_admin.core.security import resolve_session
 from open_admin.core.utils import encode_web_password, now
 from open_admin.models import SysSession
 from helpers import make_settings
+
+pytestmark = pytest.mark.skipif(bool(os.environ.get("TEST_DATABASE_URL")), reason="SQLite 专用运行时测试")
 
 
 def test_sqlite_wal_mode(tmp_path: Path):
