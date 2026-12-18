@@ -6,6 +6,7 @@ import json
 import re
 import secrets
 import string
+import time
 from datetime import datetime, time as dt_time
 from typing import Any, Iterable, Mapping
 from zoneinfo import ZoneInfo
@@ -15,6 +16,13 @@ SHANGHAI = ZoneInfo("Asia/Shanghai")
 
 def now() -> datetime:
     return datetime.now(SHANGHAI).replace(tzinfo=None)
+
+
+PROCESS_START_TIME = time.time()
+
+
+def process_uptime_seconds() -> int:
+    return int(max(0, time.time() - PROCESS_START_TIME))
 
 
 def fmt_dt(value: datetime | None) -> str | None:

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import platform
 import socket
-from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
@@ -12,14 +11,14 @@ from ..core.audit import request_actor, write_log
 from ..core.config_specs import ConfigService
 from ..core.response import BusinessException, ok
 from ..core.security import get_current_user, require_perm
-from ..core.utils import now
+from ..core.utils import process_uptime_seconds
 from ..database import DbSession
 
 router = APIRouter(prefix="/sys-config", dependencies=[Depends(get_current_user)])
 
 
-def _format_uptime(started_at: datetime) -> str:
-    seconds = int(max(0, (now() - started_at).total_seconds()))
+def _format_uptime() -> str:
+    seconds = process_uptime_seconds()
     days, seconds = divmod(seconds, 86400)
     hours, seconds = divmod(seconds, 3600)
     minutes, seconds = divmod(seconds, 60)
@@ -37,7 +36,6 @@ def _format_uptime(started_at: datetime) -> str:
 
 def _system_items(request: Request, db: Session) -> list[dict]:
     settings = request.app.state.settings
-    started_at = getattr(request.app.state, "started_at", now())
     try:
         local_ip = socket.gethostbyname(socket.gethostname())
     except OSError:
@@ -52,7 +50,7 @@ def _system_items(request: Request, db: Session) -> list[dict]:
     except Exception:
         db_display = "-"
     return [
-        {"key": "sys.start-time", "label": "运行时长", "value": _format_uptime(started_at), "group": "runtime"},
+        {"key": "sys.start-time", "label": "运行时长", "value": _format_uptime(), "group": "runtime"},
         {"key": "sys.network.ipv4", "label": "内网IP", "value": local_ip or "-", "group": "runtime"},
         {"key": "spring.datasource.url", "label": "数据库连接", "value": db_display, "group": "startup"},
         {
