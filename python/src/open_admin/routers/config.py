@@ -52,7 +52,7 @@ def _system_items(request: Request, db: Session) -> list[dict]:
     return [
         {"key": "sys.start-time", "label": "运行时长", "value": _format_uptime(), "group": "runtime"},
         {"key": "sys.network.ipv4", "label": "内网IP", "value": local_ip or "-", "group": "runtime"},
-        {"key": "spring.datasource.url", "label": "数据库连接", "value": db_display, "group": "startup"},
+        {"key": "database.url", "label": "数据库连接", "value": db_display, "group": "startup"},
         {
             "key": "sys.maximum-sessions",
             "label": "最大并发会话数",
@@ -104,7 +104,7 @@ def _system_items(request: Request, db: Session) -> list[dict]:
             "group": "startup",
         },
         {"key": "sys.data-dir", "label": "数据目录", "value": str(settings.data_dir), "group": "startup"},
-        {"key": "logging.file.path", "label": "日志目录", "value": str(settings.logs_dir), "group": "startup"},
+        {"key": "open-admin.logs-dir", "label": "日志目录", "value": str(settings.logs_dir), "group": "startup"},
         {"key": "sys.app-version", "label": "系统版本", "value": __version__, "group": "version"},
         {
             "key": "sys.framework-version",

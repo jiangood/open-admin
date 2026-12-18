@@ -120,83 +120,69 @@ docker compose up -d --build
 
 ## 配置项（application.yml / 环境变量）
 
-Python 后端读取与 Java 框架**完全相同的 `application.yml` 键名**（另支持 `application-{profile}.yml` 与 `spring.profiles.active` / `SPRING_PROFILES_ACTIVE`，环境变量优先级高于 yml）。配置文件默认从当前目录或 `./config/` 的 `application.yml` 查找，也可用 `OPEN_ADMIN_CONFIG` 指定路径。
+所有配置项都有默认值，业务项目**可以不放 `application.yml`**，需要覆盖时再在当前目录或 `./config/` 放 `application.yml` 只写差异项即可；环境变量优先级高于配置文件。另支持 `application-{profile}.yml`，通过 `open-admin.profile` 或 `OPEN_ADMIN_PROFILE` 激活（可用逗号分隔多个 profile）。配置文件路径也可用 `OPEN_ADMIN_CONFIG` 指定。
+
+最小覆盖示例：
 
 ```yaml
 sys:
   data-dir: /data
-  allowed-origins:
-    - https://tauri.localhost
-  maximum-sessions: 5
-  max-sessions-prevents-login: true
-  session-idle-time: 180
-  remember-me-days: 7
-  login-lock-minutes: 5
-  login-lock-max-attempts: 10
-  job-enable: true
-  job-auto-register: true
-  job-log-retain-days: 30
-  job-log-size-warn-mb: 1024
   file:
-    store-type: LOCAL
-    upload-path: "${sys.data-dir}/upload"
-    allow-upload: docx,xlsx,pdf,png,jpg,jpeg,webp,mp3,mp4,wav,txt,csv
-    clean-temp-minutes: 120
-    s3:
-      endpoint: ""
-      region: us-east-1
-      access-key: ""
-      secret-key: ""
-      bucket-name: ""
-      path-style-access: true
+    store-type: S3
 server:
-  address: 127.0.0.1
-  port: 8888
-  servlet:
-    session:
-      cookie:
-        name: JSESSIONID
-        same-site: lax
-        secure: false
-spring:
-  datasource:
-    url: sqlite:///<data-dir>/open-admin.db
-  servlet:
-    multipart:
-      max-file-size: 20MB
+  multipart:
+    max-file-size: 100MB
+database:
+  url: mysql+pymysql://user:password@127.0.0.1:3306/open_admin?charset=utf8mb4
 ```
 
-平台环境变量使用 Java/Spring 同名规则（大写下划线），例如 `SYS_DATA_DIR`、`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_BUCKET_NAME`、`SERVER_PORT`、`SPRING_DATASOURCE_URL`、`SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`、`SERVER_SERVLET_SESSION_COOKIE_SAME_SITE` 等；也支持占位符 `${sys.data-dir}` / `${SYS_FILE_S3_ACCESS_KEY:}`。Java 配置项与 yml 键、环境变量完全一致，直接从 Java 项目拷贝 `application.yml` 即可（需把 `spring.datasource.url` 改为 Python 支持的 SQLite/MySQL URL，移除 H2 JDBC URL）。
+`application-prod.yml` 覆盖示例：
 
-| `application.yml` 键 | 环境变量覆盖 | 说明 |
+```yaml
+server:
+  session:
+    cookie:
+      same-site: none
+sys:
+  allowed-origins:
+    - https://tauri.localhost
+```
+
+- 环境变量名为 yml 键转为大写并用 `_` 连接（如 `sys.data-dir` → `SYS_DATA_DIR`、`server.session.cookie.same-site` → `SERVER_SESSION_COOKIE_SAME_SITE`）。
+- 支持占位符 `${sys.data-dir}` / `${SYS_FILE_S3_ACCESS_KEY:}`（先查环境变量，再查 yml 值，最后用默认值）。
+
+| `application.yml` 键 | 环境变量覆盖 | 默认值 / 说明 |
 |---|---|---|
-| `sys.data-dir` | `SYS_DATA_DIR` | 数据根目录（SQLite 文件、上传文件、日志均在派生） |
-| `spring.datasource.url` | `SPRING_DATASOURCE_URL`（也识别 `DATABASE_URL`） | 数据库连接串，默认 SQLite `<data-dir>/open-admin.db` |
-| `server.address` / `server.port` | `SERVER_ADDRESS` / `SERVER_PORT` | 监听地址与端口 |
-| `sys.file.allow-upload` | `SYS_FILE_ALLOW_UPLOAD` | 允许上传的后缀 |
-| `spring.servlet.multipart.max-file-size` | `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE` | 单文件上限（支持 `20MB`、`100MB` 等写法） |
-| `sys.file.upload-path` | `SYS_FILE_UPLOAD_PATH` | 上传目录，支持 `${sys.data-dir}` 占位符 |
-| `sys.file.clean-temp-minutes` | `SYS_FILE_CLEAN_TEMP_MINUTES` | 临时文件保留时长（分钟） |
-| `sys.maximum-sessions` | `SYS_MAXIMUM_SESSIONS` | 单用户最大并发会话数 |
-| `sys.max-sessions-prevents-login` | `SYS_MAX_SESSIONS_PREVENTS_LOGIN` | 并发超限时阻止新登录；`false` 为踢出旧会话 |
-| `sys.session-idle-time` | `SYS_SESSION_IDLE_TIME` | 会话空闲超时（分钟） |
-| `sys.remember-me-days` | `SYS_REMEMBER_ME_DAYS` | 记住我有效天数 |
-| `sys.login-lock-max-attempts` / `sys.login-lock-minutes` | `SYS_LOGIN_LOCK_MAX_ATTEMPTS` / `SYS_LOGIN_LOCK_MINUTES` | 登录失败锁定阈值/时长 |
-| `sys.concurrent-login-message` / `sys.concurrent-login-blocked-message` | `SYS_CONCURRENT_LOGIN_MESSAGE` / `SYS_CONCURRENT_LOGIN_BLOCKED_MESSAGE` | 并发登录提示文案 |
-| `sys.allowed-origins` | `SYS_ALLOWED_ORIGINS` | 跨源携带凭证来源列表（yml 列表或逗号分隔；禁止 `*`） |
-| `server.servlet.session.cookie.name` | `SERVER_SERVLET_SESSION_COOKIE_NAME` | 会话 Cookie 名 |
-| `server.servlet.session.cookie.same-site` | `SERVER_SERVLET_SESSION_COOKIE_SAME_SITE` | `lax` / `strict` / `none` |
-| `server.servlet.session.cookie.secure` | `SERVER_SERVLET_SESSION_COOKIE_SECURE` | 是否仅 HTTPS 发送；`SameSite=None` 时自动启用 |
-| `sys.job-enable` / `sys.job-auto-register` | `SYS_JOB_ENABLE` / `SYS_JOB_AUTO_REGISTER` | 是否启用调度器/启动时自动补齐任务 |
-| `sys.job-log-retain-days` / `sys.job-log-size-warn-mb` | `SYS_JOB_LOG_RETAIN_DAYS` / `SYS_JOB_LOG_SIZE_WARN_MB` | 任务日志保留天数/告警阈值 |
-| `sys.file.store-type` | `SYS_FILE_STORE_TYPE` | `LOCAL` 本地 / `S3` 对象存储 |
-| `sys.file.s3.endpoint` | `SYS_FILE_S3_ENDPOINT` | S3 兼容服务地址 |
-| `sys.file.s3.region` | `SYS_FILE_S3_REGION` | S3 区域 |
-| `sys.file.s3.access-key` / `sys.file.s3.secret-key` | `SYS_FILE_S3_ACCESS_KEY` / `SYS_FILE_S3_SECRET_KEY` | S3 凭据 |
-| `sys.file.s3.bucket-name` | `SYS_FILE_S3_BUCKET_NAME` | S3 bucket |
-| `sys.file.s3.path-style-access` | `SYS_FILE_S3_PATH_STYLE_ACCESS` | 是否 path-style 访问（MinIO/RustFS 通常为 true） |
-
-Python 扩展项（Java 无对应配置）：`OPEN_ADMIN_CONFIG` 指定配置文件、`OPEN_ADMIN_PROFILE` 指定 profile（与 `SPRING_PROFILES_ACTIVE` 等效）、`OPEN_ADMIN_MENU_DIR` 业务菜单目录、`OPEN_ADMIN_DEBUG` 调试模式、`OPEN_ADMIN_MAX_UPLOAD_MB` 兼容旧的 MB 数字写法。
+| `sys.data-dir` | `SYS_DATA_DIR` | 当前目录下的 `data`；SQLite 文件、上传文件、日志均在其下派生 |
+| `database.url` | `DATABASE_URL` | 空，默认 SQLite `<data-dir>/open-admin.db`；可配置 SQLite/MySQL 连接串 |
+| `server.address` / `server.port` | `SERVER_ADDRESS` / `SERVER_PORT` | `127.0.0.1` / `8888` |
+| `server.multipart.max-file-size` | `SERVER_MULTIPART_MAX_FILE_SIZE` | `20MB`；支持 `20MB`、`100MB` 等写法 |
+| `sys.file.allow-upload` | `SYS_FILE_ALLOW_UPLOAD` | `docx,xlsx,pdf,png,jpg,jpeg,webp,mp3,mp4,wav,txt,csv` |
+| `sys.file.upload-path` | `SYS_FILE_UPLOAD_PATH` | `<data-dir>/upload`，支持 `${sys.data-dir}` 占位符 |
+| `sys.file.clean-temp-minutes` | `SYS_FILE_CLEAN_TEMP_MINUTES` | `120` |
+| `sys.maximum-sessions` | `SYS_MAXIMUM_SESSIONS` | `5` |
+| `sys.max-sessions-prevents-login` | `SYS_MAX_SESSIONS_PREVENTS_LOGIN` | `true`（并发超限时阻止新登录，`false` 为踢出旧会话） |
+| `sys.session-idle-time` | `SYS_SESSION_IDLE_TIME` | `180`（分钟） |
+| `sys.remember-me-days` | `SYS_REMEMBER_ME_DAYS` | `7` |
+| `sys.login-lock-max-attempts` / `sys.login-lock-minutes` | `SYS_LOGIN_LOCK_MAX_ATTEMPTS` / `SYS_LOGIN_LOCK_MINUTES` | `10` / `5` |
+| `sys.concurrent-login-message` / `sys.concurrent-login-blocked-message` | `SYS_CONCURRENT_LOGIN_MESSAGE` / `SYS_CONCURRENT_LOGIN_BLOCKED_MESSAGE` | 默认中文提示文案 |
+| `sys.copyright` | `SYS_COPYRIGHT` | `open-admin` |
+| `sys.allowed-origins` | `SYS_ALLOWED_ORIGINS` | 空；跨源携带凭证来源列表（yml 列表或逗号分隔；禁止 `*`） |
+| `server.session.cookie.name` | `SERVER_SESSION_COOKIE_NAME` | `JSESSIONID` |
+| `server.session.cookie.same-site` | `SERVER_SESSION_COOKIE_SAME_SITE` | `lax`；可选 `lax` / `strict` / `none` |
+| `server.session.cookie.secure` | `SERVER_SESSION_COOKIE_SECURE` | `false`；`SameSite=None` 时自动启用 |
+| `sys.job-enable` / `sys.job-auto-register` | `SYS_JOB_ENABLE` / `SYS_JOB_AUTO_REGISTER` | `true` / `true` |
+| `sys.job-log-retain-days` / `sys.job-log-size-warn-mb` | `SYS_JOB_LOG_RETAIN_DAYS` / `SYS_JOB_LOG_SIZE_WARN_MB` | `30` / `1024` |
+| `sys.file.store-type` | `SYS_FILE_STORE_TYPE` | `LOCAL`（本地）/ `S3`（对象存储） |
+| `sys.file.s3.endpoint` | `SYS_FILE_S3_ENDPOINT` | 空 |
+| `sys.file.s3.region` | `SYS_FILE_S3_REGION` | `us-east-1` |
+| `sys.file.s3.access-key` / `sys.file.s3.secret-key` | `SYS_FILE_S3_ACCESS_KEY` / `SYS_FILE_S3_SECRET_KEY` | 空 |
+| `sys.file.s3.bucket-name` | `SYS_FILE_S3_BUCKET_NAME` | 空 |
+| `sys.file.s3.path-style-access` | `SYS_FILE_S3_PATH_STYLE_ACCESS` | `true`（MinIO/RustFS 通常为 true） |
+| `open-admin.profile` | `OPEN_ADMIN_PROFILE` | 空；激活 `application-{profile}.yml` |
+| `open-admin.menu-dir` | `OPEN_ADMIN_MENU_DIR` | 空；业务菜单目录 |
+| `open-admin.debug` | `OPEN_ADMIN_DEBUG` | `false` |
+| - | `OPEN_ADMIN_CONFIG` | 指定配置文件或目录路径 |
 
 系统标题、主题色、菜单模式等运行时可改配置在「系统管理 → 系统参数」中维护，保存后立即生效。
 
@@ -210,11 +196,9 @@ sys:
     - https://tauri.localhost
     - https://example.com
 server:
-  servlet:
-    session:
-      cookie:
-        same-site: none
-        secure: true
+  session:
+    cookie:
+      same-site: none
 ```
 
 - 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；响应暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`

@@ -31,7 +31,7 @@
 
 ## 3. 配置与运行参数
 
-- Python 配置读取与 Java 相同的 `application.yml` / `application-{profile}.yml` 键（`sys.*`、`server.*`、`spring.*`），并支持同名 Spring 风格环境变量覆盖；系统参数默认值来自 `core/config_specs.py`，数据库覆盖值优先级最高。
+- Python 配置读取 `application.yml` / `application-{profile}.yml`，所有配置都有默认值，业务项目不配置即沿用默认；环境变量按 yml 键大写加下划线覆盖。与 Java 键名不同的部分：`spring.datasource.url` → `database.url`（`DATABASE_URL`）、`spring.servlet.multipart.max-file-size` → `server.multipart.max-file-size`（`SERVER_MULTIPART_MAX_FILE_SIZE`）、`server.servlet.session.cookie.*` → `server.session.cookie.*`（`SERVER_SESSION_COOKIE_*`）、`spring.profiles.active` → `open-admin.profile`（`OPEN_ADMIN_PROFILE`）；`sys.*` / `server.address` / `server.port` 保持不变。系统参数默认值来自 `core/config_specs.py`，数据库覆盖值优先级最高。
 - 文件存储默认 `LOCAL`，对象存储设 `sys.file.store-type: S3` 并配置 `sys.file.s3.*`（或环境变量 `SYS_FILE_STORE_TYPE=S3` 与 `SYS_FILE_S3_*`）。
 - 定时任务使用 APScheduler（进程内调度）；Java Quartz 的 6/7 段 cron 支持转换为 APScheduler 表达式，`L`/`W`/`#` 等高级语法不支持，迁移时需检查任务 cron。
 - 时区统一为 `Asia/Shanghai`（GMT+8），时间格式 `yyyy-MM-dd HH:mm:ss`。

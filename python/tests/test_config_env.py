@@ -11,15 +11,15 @@ def _clear_env(monkeypatch):
             monkeypatch.delenv(key, raising=False)
 
 
-def test_java_config_env_names(monkeypatch):
+def test_config_env_names(monkeypatch):
     _clear_env(monkeypatch)
     values = {
         "SYS_DATA_DIR": "/data",
-        "SPRING_DATASOURCE_URL": "mysql+pymysql://u:p@host/jt_workbench?charset=utf8mb4",
+        "DATABASE_URL": "mysql+pymysql://u:p@host/jt_workbench?charset=utf8mb4",
         "SERVER_ADDRESS": "0.0.0.0",
         "SERVER_PORT": "9999",
         "SYS_FILE_ALLOW_UPLOAD": "epub,pdf",
-        "SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE": "100MB",
+        "SERVER_MULTIPART_MAX_FILE_SIZE": "100MB",
         "SYS_FILE_UPLOAD_PATH": "/data/files",
         "SYS_FILE_CLEAN_TEMP_MINUTES": "45",
         "SYS_MAXIMUM_SESSIONS": "8",
@@ -31,9 +31,9 @@ def test_java_config_env_names(monkeypatch):
         "SYS_LOGIN_LOCK_MAX_ATTEMPTS": "5",
         "SYS_LOGIN_LOCK_MINUTES": "3",
         "SYS_COPYRIGHT": "demo",
-        "SERVER_SERVLET_SESSION_COOKIE_NAME": "MYSESSION",
-        "SERVER_SERVLET_SESSION_COOKIE_SAME_SITE": "none",
-        "SERVER_SERVLET_SESSION_COOKIE_SECURE": "true",
+        "SERVER_SESSION_COOKIE_NAME": "MYSESSION",
+        "SERVER_SESSION_COOKIE_SAME_SITE": "none",
+        "SERVER_SESSION_COOKIE_SECURE": "true",
         "SYS_ALLOWED_ORIGINS": "https://tauri.localhost,https://example.com",
         "SYS_JOB_ENABLE": "false",
         "SYS_JOB_AUTO_REGISTER": "false",
@@ -76,8 +76,19 @@ def test_python_specific_env_names(monkeypatch, tmp_path):
     _clear_env(monkeypatch)
     monkeypatch.setenv("OPEN_ADMIN_MENU_DIR", str(tmp_path / "menus"))
     monkeypatch.setenv("OPEN_ADMIN_DEBUG", "true")
-    monkeypatch.setenv("OPEN_ADMIN_MAX_UPLOAD_MB", "35")
     settings = Settings(_env_file=None)
     assert settings.menu_dir == tmp_path / "menus"
     assert settings.debug is True
-    assert settings.max_upload_mb == 35
+
+
+def test_legacy_spring_env_names_are_ignored(monkeypatch, tmp_path):
+    _clear_env(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SPRING_DATASOURCE_URL", "mysql+pymysql://u:p@host/legacy")
+    monkeypatch.setenv("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", "100MB")
+    monkeypatch.setenv("SERVER_SERVLET_SESSION_COOKIE_SAME_SITE", "none")
+    monkeypatch.setenv("SPRING_PROFILES_ACTIVE", "prod")
+    settings = Settings(_env_file=None)
+    assert settings.database_url is None
+    assert settings.max_upload_mb == 20
+    assert settings.session_cookie_same_site == "lax"

@@ -74,7 +74,7 @@
 - 登录失败只保留锁定与 IP 限流（10 次/60 秒），未实现 Java 失败次数下的指数退避等待（1/2/4/8 秒）。
 - 上传文件按后缀白名单与禁止后缀校验，未做 Java `FileTypeUtil` 文件头魔数检测（例如伪装后缀的可执行文件、WebP 后缀自动纠正）。
 - S3 预览/下载当前由服务端读取整个对象后返回，未透传 HTTP Range 分段流（本地存储已由 FileResponse 支持 Range/206）。
-- 默认按同源代理部署（Vite/Nginx 将 `/api` 转发到后端）；跨源客户端需配置 `sys.allowed-origins` / `SYS_ALLOWED_ORIGINS` 与跨站 Cookie（`server.servlet.session.cookie.same-site: none` / `SERVER_SERVLET_SESSION_COOKIE_SAME_SITE=none` 时自动 Secure）。
+- 默认按同源代理部署（Vite/Nginx 将 `/api` 转发到后端）；跨源客户端需配置 `sys.allowed-origins` / `SYS_ALLOWED_ORIGINS` 与跨站 Cookie（`server.session.cookie.same-site: none` / `SERVER_SESSION_COOKIE_SAME_SITE=none` 时自动 Secure）。
 - 操作日志仅记录显式埋点的业务写操作及认证流程；业务操作失败（抛异常/校验失败）和 `@Log` 级别的方法级失败记录未自动落库，耗时通过请求中间件统一补齐。
 - 登录失败计数保存在当前进程内存，多 worker/多实例部署时锁定计数不共享。
 - 定时任务调度使用 APScheduler（进程内调度），不是 Quartz 集群；多实例部署下各实例都会触发同一启用的任务（后续可接入分布式锁/单实例调度）。

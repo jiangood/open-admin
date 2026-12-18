@@ -10,16 +10,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 API_PREFIX = "/api"
 PACKAGE_DIR = Path(__file__).resolve().parent
-PYTHON_ROOT = PACKAGE_DIR.parents[1]
 
 
-_JAVA_CONFIG_KEYS: dict[str, str] = {
+_YAML_CONFIG_KEYS: dict[str, str] = {
     "sys.data-dir": "data_dir",
-    "spring.datasource.url": "database_url",
+    "database.url": "database_url",
     "server.address": "host",
     "server.port": "port",
     "sys.file.allow-upload": "allow_upload",
-    "spring.servlet.multipart.max-file-size": "max_upload_mb",
+    "server.multipart.max-file-size": "max_upload_mb",
     "sys.file.upload-path": "upload_path",
     "sys.file.clean-temp-minutes": "clean_temp_minutes",
     "sys.maximum-sessions": "max_sessions",
@@ -31,9 +30,9 @@ _JAVA_CONFIG_KEYS: dict[str, str] = {
     "sys.login-lock-max-attempts": "login_lock_max_attempts",
     "sys.login-lock-minutes": "login_lock_minutes",
     "sys.copyright": "copyright",
-    "server.servlet.session.cookie.name": "session_cookie_name",
-    "server.servlet.session.cookie.same-site": "session_cookie_same_site",
-    "server.servlet.session.cookie.secure": "session_cookie_secure",
+    "server.session.cookie.name": "session_cookie_name",
+    "server.session.cookie.same-site": "session_cookie_same_site",
+    "server.session.cookie.secure": "session_cookie_secure",
     "sys.allowed-origins": "allowed_origins",
     "sys.job-enable": "job_enable",
     "sys.job-auto-register": "job_auto_register",
@@ -107,28 +106,8 @@ def _resolve_placeholders(value, props: dict[str, object], depth: int = 0):
     return value
 
 
-def _parse_duration_minutes(value):
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        return int(value)
-    text = str(value).strip().lower()
-    match = re.fullmatch(r"(\d+)\s*([smhd]?)", text)
-    if not match:
-        return None
-    number = int(match.group(1))
-    unit = match.group(2) or "m"
-    if unit == "s":
-        return max(1, (number + 59) // 60)
-    if unit == "h":
-        return number * 60
-    if unit == "d":
-        return number * 24 * 60
-    return number
-
-
 def _find_base_config_file() -> Path | None:
-    configured = (os.environ.get("OPEN_ADMIN_CONFIG") or os.environ.get("SPRING_CONFIG_LOCATION") or "").strip()
+    configured = (os.environ.get("OPEN_ADMIN_CONFIG") or "").strip()
     if configured:
         raw = configured.split(",", 1)[0].strip()
         if raw.startswith("file:"):
@@ -163,14 +142,9 @@ def _load_yaml_config() -> dict[str, object]:
         raise ValueError(f"解析配置文件失败 {base_path}: {exc}") from exc
     if not isinstance(base_data, dict):
         base_data = {}
-    spring_section = base_data.get("spring")
-    profiles_section = spring_section.get("profiles") if isinstance(spring_section, dict) else None
-    yaml_active = profiles_section.get("active") if isinstance(profiles_section, dict) else None
-    raw_profiles = (
-        os.environ.get("SPRING_PROFILES_ACTIVE")
-        or os.environ.get("OPEN_ADMIN_PROFILE")
-        or yaml_active
-    )
+    open_admin_section = base_data.get("open-admin")
+    yaml_active = open_admin_section.get("profile") if isinstance(open_admin_section, dict) else None
+    raw_profiles = os.environ.get("OPEN_ADMIN_PROFILE") or yaml_active
     profiles: list[str] = []
     if isinstance(raw_profiles, str):
         profiles = [item.strip() for item in raw_profiles.split(",") if item.strip()]
@@ -193,17 +167,13 @@ def _load_yaml_config() -> dict[str, object]:
         for key, value in props.items()
     }
     mapped: dict[str, object] = {}
-    for java_key, field_name in _JAVA_CONFIG_KEYS.items():
-        if java_key not in resolved_props:
+    for yaml_key, field_name in _YAML_CONFIG_KEYS.items():
+        if yaml_key not in resolved_props:
             continue
-        value = resolved_props[java_key]
+        value = resolved_props[yaml_key]
         if field_name == "allowed_origins" and isinstance(value, list):
             value = ",".join(str(item).strip() for item in value if str(item).strip())
         mapped[field_name] = value
-    if "server.servlet.session.timeout" in resolved_props and "sys.session-idle-time" not in resolved_props:
-        minutes = _parse_duration_minutes(resolved_props["server.servlet.session.timeout"])
-        if minutes is not None:
-            mapped["session_idle_minutes"] = minutes
     return mapped
 
 
@@ -234,12 +204,12 @@ class Settings(BaseSettings):
         )
 
     data_dir: Path = Field(
-        default=PYTHON_ROOT / "data",
+        default_factory=lambda: Path.cwd() / "data",
         validation_alias=AliasChoices("SYS_DATA_DIR"),
     )
     database_url: str | None = Field(
         default=None,
-        validation_alias=AliasChoices("SPRING_DATASOURCE_URL", "DATABASE_URL"),
+        validation_alias=AliasChoices("DATABASE_URL"),
     )
     host: str = Field(default="127.0.0.1", validation_alias=AliasChoices("SERVER_ADDRESS"))
     port: int = Field(default=8888, validation_alias=AliasChoices("SERVER_PORT"))
@@ -249,9 +219,7 @@ class Settings(BaseSettings):
     )
     max_upload_mb: int = Field(
         default=20,
-        validation_alias=AliasChoices(
-            "SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", "OPEN_ADMIN_MAX_UPLOAD_MB"
-        ),
+        validation_alias=AliasChoices("SERVER_MULTIPART_MAX_FILE_SIZE"),
     )
     upload_path: Path | None = Field(
         default=None,
@@ -299,15 +267,15 @@ class Settings(BaseSettings):
     )
     session_cookie_name: str = Field(
         default="JSESSIONID",
-        validation_alias=AliasChoices("SERVER_SERVLET_SESSION_COOKIE_NAME"),
+        validation_alias=AliasChoices("SERVER_SESSION_COOKIE_NAME"),
     )
     session_cookie_same_site: str = Field(
         default="lax",
-        validation_alias=AliasChoices("SERVER_SERVLET_SESSION_COOKIE_SAME_SITE"),
+        validation_alias=AliasChoices("SERVER_SESSION_COOKIE_SAME_SITE"),
     )
     session_cookie_secure: bool = Field(
         default=False,
-        validation_alias=AliasChoices("SERVER_SERVLET_SESSION_COOKIE_SECURE"),
+        validation_alias=AliasChoices("SERVER_SESSION_COOKIE_SECURE"),
     )
     allowed_origins: str = Field(
         default="",
@@ -431,7 +399,7 @@ class Settings(BaseSettings):
     def cookie_same_site(self) -> str:
         value = (self.session_cookie_same_site or "lax").strip().lower()
         if value not in ("lax", "strict", "none"):
-            raise ValueError("SERVER_SERVLET_SESSION_COOKIE_SAME_SITE 仅支持 lax / strict / none")
+            raise ValueError("SERVER_SESSION_COOKIE_SAME_SITE 仅支持 lax / strict / none")
         return value
 
     @property
