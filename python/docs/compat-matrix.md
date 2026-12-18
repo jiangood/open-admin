@@ -86,6 +86,7 @@
 ## 验证记录
 
 - `pytest -q`（SQLite）：`tests/test_parity_gaps.py` 覆盖登录限流、公开/私有文件预览与 Range、审计操作者/耗时、MemoryMonitorJob、僵死执行记录/过期日志清理、S3 系统参数展示；`tests/test_cross_origin.py` 覆盖跨源 CORS 预检/白名单/响应头暴露与 `SameSite=None; Secure` 会话 Cookie；`tests/test_extension.py` 覆盖公开 API、业务配置分组注册、业务路由优先于 `/api` 静态挂载、包内 Alembic 迁移。
+- Python 运行时：`requires-python >=3.10`，CI SQLite 测试覆盖 3.10 与 3.11；代码与依赖链兼容 Python 3.10（`ruff target-version = py310`）。
 - Python 包打包：PyPI 包名 `open-admin-py`，动态版本与仓库统一（正式 `X.Y.Z` / 开发 `X.Y.Z.dev0`），可选 extras `[mysql]`/`[s3]`；`python -m build` 生成 wheel/sdist，`twine check` 通过；wheel 内含 `migrations/`、`resources/menu.yml`、`static/api/**`；CI `package` job 验证 wheel 内容、干净环境安装、`open-admin db upgrade/init-db`、业务示例项目扩展点。
 - `pytest -q`（MySQL 8.4，独立测试库 `open_admin_py_test`，可通过 `TEST_DATABASE_URL` 本地执行或由 CI 临时启动 MySQL 服务运行）：全量通过。
 - `ruff check src tests`：All checks passed。

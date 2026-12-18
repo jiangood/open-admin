@@ -12,13 +12,17 @@ on:
 
 jobs:
   sqlite:
-    name: Python tests (SQLite)
+    name: Python tests (SQLite, ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install dependencies
         working-directory: python
