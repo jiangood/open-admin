@@ -1,6 +1,6 @@
 # 配置参考
 
-> open-admin 配置项说明。部署期配置写在 `application.yml`（Python 后端也读取同名 YAML 键，并支持 `application-{profile}.yml` 与环境变量覆盖）；少量展示类配置可在「系统管理 → 系统参数」中运行时修改。
+> open-admin 配置项说明。部署期配置写在 `application.yml`（Java 后端位于 `src/main/resources/`，Python 后端统一放在项目根目录 `resources/` 下，读取同名 YAML 键并支持 `resources/application-{profile}.yml` 与环境变量覆盖）；少量展示类配置可在「系统管理 → 系统参数」中运行时修改。
 
 ## 启动配置（`application.yml`，需重启）
 

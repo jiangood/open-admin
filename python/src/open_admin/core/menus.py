@@ -95,13 +95,27 @@ def _parse_file(file: Path) -> dict[str, MenuDef]:
     return result
 
 
-def load_menus(resources_dir: Path, menu_dir: Path | None = None) -> list[MenuDef]:
+def load_menus(
+    resources_dir: Path,
+    menu_dir: Path | None = None,
+    project_resources_dir: Path | None = None,
+) -> list[MenuDef]:
     files: list[Path] = []
+    seen: set[Path] = set()
+
+    def add(file: Path) -> None:
+        resolved = file.resolve()
+        if resolved not in seen:
+            seen.add(resolved)
+            files.append(file)
+
     package_file = resources_dir / "menu.yml"
     if package_file.exists():
-        files.append(package_file)
-    if menu_dir and menu_dir.exists():
-        files.extend(sorted(menu_dir.glob("menu*.yml")))
+        add(package_file)
+    for directory in (project_resources_dir, menu_dir):
+        if directory and directory.exists():
+            for file in sorted(directory.glob("menu*.yml")):
+                add(file)
     merged: dict[str, MenuDef] = {}
     origins: dict[str, Path] = {}
     for file in files:

@@ -6,7 +6,7 @@
 - `biz_demo/routers.py`：自定义 FastAPI 路由，使用 `require_perm` / `write_log` / 分页响应
 - `biz_demo/config.py`：`register_config_group` 注册业务系统参数分组
 - `biz_demo/jobs.py`：`@register_job` 注册业务定时任务
-- `biz_demo/menus/menu-biz-demo.yml`：通过 `Settings(menu_dir=...)` 扩展菜单和权限码
+- `resources/menu-biz-demo.yml`：业务菜单与权限码（框架自动加载 `resources/menu*.yml`，也可通过 `Settings(resources_dir=...)` 指定目录）
 
 ## 本地运行
 

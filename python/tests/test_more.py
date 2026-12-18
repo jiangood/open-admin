@@ -173,6 +173,39 @@ def test_login_lockout_and_session_limit(tmp_path: Path):
     assert "锁定" in r.json()["message"]
 
 
+def test_auto_load_menus_from_resources_dir(monkeypatch, tmp_path: Path):
+    resources = tmp_path / "resources"
+    resources.mkdir()
+    (resources / "menu-biz.yml").write_text(
+        """
+menus:
+  biz:
+    name: 业务模块
+    seq: 10
+  biz-auto:
+    pid: biz
+    name: 自动加载
+    path: /biz/auto
+    icon: AppstoreOutlined
+""",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    settings = make_settings(tmp_path, "menu-auto.db")
+    app = create_app(settings)
+    client = TestClient(app)
+    login_admin(app, client)
+    info = client.get("/api/menu-info").json()["data"]
+    assert info["pathMenuMap"]["/biz/auto"]["id"] == "biz-auto"
+
+    settings_explicit = make_settings(tmp_path, "menu-explicit.db", resources_dir=resources)
+    app2 = create_app(settings_explicit)
+    client2 = TestClient(app2)
+    login_admin(app2, client2)
+    info2 = client2.get("/api/menu-info").json()["data"]
+    assert info2["pathMenuMap"]["/biz/auto"]["id"] == "biz-auto"
+
+
 def test_custom_menu_dir_and_reset_admin_password(tmp_path: Path):
     menu_dir = tmp_path / "menus"
     menu_dir.mkdir()

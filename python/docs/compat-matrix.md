@@ -29,7 +29,7 @@
 | 最大并发会话（阻止新登录 / 踢出旧会话） | ✅ | 默认 5、阻止新登录，返回 `code=10005` |
 | 用户→角色→菜单/按钮权限 | ✅ | 权限码 `{菜单id}:{code}`，管理员 `*` + 全部权限码 |
 | 数据权限（ALL / LEVEL / CHILDREN / CUSTOM） | ✅ | 用于机构/用户可见范围与个人中心权限视图 |
-| 菜单 YAML `menu.yml` / `menu-*.yml` | ✅ | 兼容 `menus:` 结构；`open-admin.menu-dir` / `OPEN_ADMIN_MENU_DIR` 加载额外菜单；重复 id 启动报错 |
+| 菜单 YAML `menu.yml` / `menu-*.yml` | ✅ | 兼容 `menus:` 结构；自动加载项目根目录 `resources/menu*.yml`（`open-admin.resources-dir` / `OPEN_ADMIN_RESOURCES_DIR` 可覆盖），兼容 `open-admin.menu-dir` / `OPEN_ADMIN_MENU_DIR`；重复 id 启动报错 |
 | 密码强度规则 | ✅ | ASCII 1–64、至少 8 位且 3 类字符；拒绝 `GEN-` 前缀自选密码 |
 
 ## 系统管理接口

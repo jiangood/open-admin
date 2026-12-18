@@ -45,6 +45,7 @@ _YAML_CONFIG_KEYS: dict[str, str] = {
     "sys.file.s3.secret-key": "s3_secret_key",
     "sys.file.s3.bucket-name": "s3_bucket",
     "sys.file.s3.path-style-access": "s3_path_style",
+    "open-admin.resources-dir": "resources_dir",
     "open-admin.menu-dir": "menu_dir",
     "open-admin.debug": "debug",
 }
@@ -106,6 +107,14 @@ def _resolve_placeholders(value, props: dict[str, object], depth: int = 0):
     return value
 
 
+def _find_application_file(directory: Path) -> Path | None:
+    for name in ("application.yml", "application.yaml"):
+        candidate = directory / name
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def _find_base_config_file() -> Path | None:
     configured = (os.environ.get("OPEN_ADMIN_CONFIG") or "").strip()
     if configured:
@@ -114,20 +123,23 @@ def _find_base_config_file() -> Path | None:
             raw = raw[5:]
         path = Path(raw)
         if path.is_dir():
-            for name in ("application.yml", "application.yaml"):
-                candidate = path / name
-                if candidate.is_file():
-                    return candidate
+            candidate = _find_application_file(path) or _find_application_file(path / "resources")
+            if candidate is not None:
+                return candidate
             raise FileNotFoundError(f"配置目录中未找到 application.yml: {path}")
         if not path.is_file():
             raise FileNotFoundError(f"配置文件不存在: {path}")
         return path
     cwd = Path.cwd()
-    candidates = []
-    for directory in (cwd, cwd / "config"):
-        candidates.extend([directory / "application.yml", directory / "application.yaml"])
-    for candidate in candidates:
-        if candidate.is_file():
+    directories: list[Path] = []
+    resources_env = (os.environ.get("OPEN_ADMIN_RESOURCES_DIR") or "").strip()
+    if resources_env:
+        raw = resources_env[5:] if resources_env.startswith("file:") else resources_env
+        directories.append(Path(raw))
+    directories.extend([cwd / "resources", cwd, cwd / "config"])
+    for directory in directories:
+        candidate = _find_application_file(directory)
+        if candidate is not None:
             return candidate
     return None
 
@@ -281,6 +293,10 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("SYS_ALLOWED_ORIGINS"),
     )
+    resources_dir: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("OPEN_ADMIN_RESOURCES_DIR"),
+    )
     menu_dir: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("OPEN_ADMIN_MENU_DIR"),
@@ -368,8 +384,12 @@ class Settings(BaseSettings):
         return PACKAGE_DIR / "static"
 
     @property
-    def resources_dir(self) -> Path:
+    def package_resources_dir(self) -> Path:
         return PACKAGE_DIR / "resources"
+
+    @property
+    def project_resources_dir(self) -> Path:
+        return Path(self.resources_dir) if self.resources_dir else Path.cwd() / "resources"
 
     def ensure_dirs(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)

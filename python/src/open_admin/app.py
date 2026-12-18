@@ -120,7 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     Base.metadata.create_all(bind=engine)
     session_factory = make_session_factory(engine)
 
-    menus = load_menus(settings.resources_dir, settings.menu_dir)
+    menus = load_menus(settings.package_resources_dir, settings.menu_dir, settings.project_resources_dir)
 
     with session_factory() as db:
         initial_password = seed_database(db, settings)

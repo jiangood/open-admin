@@ -1,5 +1,5 @@
 ## open-admin Python 版默认菜单（结构与 Java 框架的 menu.yml / menu-*.yml 完全一致）。
-## 业务项目可在 OPEN_ADMIN_MENU_DIR 指定目录中放 menu-*.yml 追加或覆盖菜单定义。
+## 业务项目在 resources/ 目录放 menu-*.yml 即可自动追加菜单定义（OPEN_ADMIN_RESOURCES_DIR 可覆盖目录）。
 menus:
   sys:
     name: 系统管理

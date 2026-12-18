@@ -170,3 +170,49 @@ def test_env_override_applies_to_yaml_placeholders(monkeypatch, tmp_path: Path):
     settings = Settings(_env_file=None)
     assert str(settings.data_dir) == "/override"
     assert str(settings.upload_dir) == "/override/upload"
+
+
+def test_resources_dir_config_preferred(monkeypatch, tmp_path: Path):
+    _clear(monkeypatch)
+    resources = tmp_path / "resources"
+    resources.mkdir()
+    (tmp_path / "application.yml").write_text("sys:\n  data-dir: /legacy\n", encoding="utf-8")
+    (resources / "application.yml").write_text(
+        "sys:\n  data-dir: /resources\n  file:\n    store-type: LOCAL\n",
+        encoding="utf-8",
+    )
+    (resources / "application-prod.yml").write_text(
+        "sys:\n  file:\n    store-type: S3\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    settings = Settings(_env_file=None)
+    assert str(settings.data_dir) == "/resources"
+    assert settings.project_resources_dir == resources
+
+    monkeypatch.setenv("OPEN_ADMIN_PROFILE", "prod")
+    settings = Settings(_env_file=None)
+    assert settings.file_store_type == "S3"
+
+
+def test_resources_dir_env_locates_config(monkeypatch, tmp_path: Path):
+    _clear(monkeypatch)
+    resources = tmp_path / "custom-resources"
+    resources.mkdir()
+    (resources / "application.yml").write_text("sys:\n  data-dir: /env-resources\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("OPEN_ADMIN_RESOURCES_DIR", str(resources))
+    settings = Settings(_env_file=None)
+    assert str(settings.data_dir) == "/env-resources"
+    assert settings.resources_dir == resources
+    assert settings.project_resources_dir == resources
+
+
+def test_explicit_config_directory_falls_back_to_resources(monkeypatch, tmp_path: Path):
+    _clear(monkeypatch)
+    resources = tmp_path / "resources"
+    resources.mkdir()
+    (resources / "application.yml").write_text("sys:\n  data-dir: /dir-resources\n", encoding="utf-8")
+    monkeypatch.setenv("OPEN_ADMIN_CONFIG", str(tmp_path))
+    settings = Settings(_env_file=None)
+    assert str(settings.data_dir) == "/dir-resources"

@@ -61,13 +61,16 @@ npm install @jiangood/open-admin        # 正式版
 my-project/
 ├── python/
 │   ├── pyproject.toml
+│   ├── resources/           # 非代码文件统一放这里
+│   │   ├── application.yml
+│   │   ├── application-{profile}.yml
+│   │   └── menu-*.yml       # 业务菜单与权限码
 │   ├── src/my_project/
 │   │   ├── main.py          # 创建 FastAPI 应用
 │   │   ├── models.py        # 业务表模型（继承 Base + AuditMixin）
 │   │   ├── routers/         # 业务 APIRouter
 │   │   ├── jobs.py          # 定时任务
-│   │   ├── config.py        # 业务配置分组
-│   │   └── menus/menu-*.yml # 业务菜单与权限码
+│   │   └── config.py        # 业务配置分组
 │   └── tests/
 ├── web/                     # 保留现有前端
 └── client/                  # 如有 Tauri/移动客户端
@@ -77,8 +80,6 @@ my-project/
 
 ```python
 # my_project/main.py
-from pathlib import Path
-
 import my_project.models  # noqa: F401  # 必须在 create_app 前导入，注册到 Base.metadata
 import my_project.jobs    # noqa: F401  # 注册 @register_job 定时任务
 from my_project.config import register_business_config
@@ -86,14 +87,10 @@ from my_project.routers import router as biz_router
 
 from open_admin import Settings, create_app, get_settings
 
-MENU_DIR = Path(__file__).resolve().parent / "menus"
-
 
 def build_app(settings: Settings | None = None):
     register_business_config()
     settings = settings or get_settings()
-    if settings.menu_dir is None:
-        settings = settings.model_copy(update={"menu_dir": MENU_DIR})
     app = create_app(settings)
     app.include_router(biz_router, prefix="/api")
     return app
@@ -102,11 +99,10 @@ def build_app(settings: Settings | None = None):
 app = build_app()
 ```
 
-启动：
+启动（在 `python/` 目录执行，框架自动读取 `resources/application.yml` 与 `resources/menu-*.yml`）：
 
 ```bash
-export SYS_DATA_DIR=./data
-export OPEN_ADMIN_MENU_DIR=./src/my_project/menus
+export SYS_DATA_DIR=../data
 uvicorn my_project.main:app --host 0.0.0.0 --port 8888
 ```
 
@@ -143,7 +139,7 @@ def page(request: Request, db: DbSession, _user=Depends(require_perm("order:read
 
 ### 4.3 菜单与权限码
 
-Java 菜单通常在 `src/main/resources/menu-*.yml`；Python 端通过 `Settings(menu_dir=...)`（或 `OPEN_ADMIN_MENU_DIR` / `open-admin.menu-dir`）加载目录下的 `menu*.yml`，结构兼容 `menus:`、`pid`、`seq`、`type: divider`、`perms`、`path`、`icon`。菜单 id 全局不能重复，否则启动报错。
+Java 菜单通常在 `src/main/resources/menu-*.yml`；Python 端统一放到项目根目录 `resources/` 下（`resources/menu-*.yml`），启动时自动加载；也可通过 `Settings(resources_dir=...)` / `OPEN_ADMIN_RESOURCES_DIR` 指定其他资源目录（兼容 `Settings(menu_dir=...)` / `OPEN_ADMIN_MENU_DIR`）。结构兼容 `menus:`、`pid`、`seq`、`type: divider`、`perms`、`path`、`icon`。菜单 id 全局不能重复，否则启动报错。
 
 ### 4.4 系统参数（业务配置分组）
 
@@ -178,7 +174,7 @@ register_config_group(
   - `confirm_temp_files(db, join_table, join_id, object_names)` 把临时文件标记为业务引用
   - `discard_temp_files(db, join_table, join_id, object_names)` 更新时释放旧引用
 - 从 HTML 正文提取文件引用可使用框架文件工具方法；已有对象存储中的 `object_name` 保持不变即可继续访问
-- 配置方式：所有配置项都有框架默认值，业务项目可以不放 `application.yml`，需要时只写覆盖项；支持 `application-{profile}.yml` 与 `open-admin.profile` / `OPEN_ADMIN_PROFILE`；环境变量按 yml 键大写加下划线覆盖（如 `SYS_DATA_DIR`、`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_BUCKET_NAME`、`SERVER_SESSION_COOKIE_SAME_SITE`），优先级高于 YAML。从 Java 项目迁移时需改名的键：`spring.datasource.url` → `database.url`（`DATABASE_URL`）、`spring.servlet.multipart.max-file-size` → `server.multipart.max-file-size`、`server.servlet.session.cookie.*` → `server.session.cookie.*`、`spring.profiles.active` → `open-admin.profile`；`sys.*` 与 `server.address` / `server.port` 保持不变
+- 配置方式：所有配置项都有框架默认值，业务项目可以不放 `application.yml`，需要时在项目根目录 `resources/application.yml` 只写覆盖项（兼容旧位置当前目录 / `./config/`，`resources/` 优先）；支持同目录 `application-{profile}.yml` 与 `open-admin.profile` / `OPEN_ADMIN_PROFILE`；环境变量按 yml 键大写加下划线覆盖（如 `SYS_DATA_DIR`、`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_BUCKET_NAME`、`SERVER_SESSION_COOKIE_SAME_SITE`），优先级高于 YAML。从 Java 项目迁移时需改名的键：`spring.datasource.url` → `database.url`（`DATABASE_URL`）、`spring.servlet.multipart.max-file-size` → `server.multipart.max-file-size`、`server.servlet.session.cookie.*` → `server.session.cookie.*`、`spring.profiles.active` → `open-admin.profile`；`sys.*` 与 `server.address` / `server.port` 保持不变
 
 ### 4.6 定时任务
 
@@ -226,7 +222,7 @@ class BizSyncJob:
 | `MailService` | `open_admin.core.mail` + 系统参数「邮件发送」 |
 | `ExcelTool` | 业务侧使用 `openpyxl` 等实现 |
 | `JdbcTemplate` / 原生 SQL | SQLAlchemy `text(...)` / 业务模型查询（注意 H2 专有 `MERGE INTO` 等语法需改写） |
-| `application.yml` | `application.yml` / `application-{profile}.yml` 只写覆盖项，其余沿用框架默认 + 环境变量覆盖；系统参数由数据库覆盖 |
+| `application.yml` | `resources/application.yml` / `resources/application-{profile}.yml` 只写覆盖项，其余沿用框架默认 + 环境变量覆盖；系统参数由数据库覆盖 |
 
 ## 6. 前端适配
 

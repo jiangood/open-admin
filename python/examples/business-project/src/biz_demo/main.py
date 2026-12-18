@@ -9,14 +9,14 @@ from biz_demo.routers import router as order_router
 
 from open_admin import Settings, create_app, get_settings
 
-MENU_DIR = Path(__file__).resolve().parent / "menus"
+RESOURCES_DIR = Path(__file__).resolve().parents[2] / "resources"
 
 
 def build_app(settings: Settings | None = None):
     register_business_config()
     settings = settings or get_settings()
-    if settings.menu_dir is None:
-        settings = settings.model_copy(update={"menu_dir": MENU_DIR})
+    if settings.resources_dir is None:
+        settings = settings.model_copy(update={"resources_dir": RESOURCES_DIR})
     app = create_app(settings)
     app.include_router(order_router, prefix="/api")
     return app

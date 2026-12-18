@@ -31,8 +31,9 @@ app.include_router(order_router, prefix="/api")
 ```
 
 ```bash
-# 使用业务默认菜单：项目目录放 menu-*.yml
-export OPEN_ADMIN_MENU_DIR=./menus
+# 业务非代码文件统一放在项目根目录的 resources/ 下（application.yml、menu-*.yml）：
+#   resources/application.yml / application-{profile}.yml
+#   resources/menu-*.yml
 uvicorn my_project.main:app --host 0.0.0.0 --port 8888
 open-admin db upgrade    # 可选：用包内 Alembic 迁移升级表结构
 ```
@@ -45,7 +46,7 @@ open-admin db upgrade    # 可选：用包内 Alembic 迁移升级表结构
 - 分页工具：`page_params`、`page_payload`、`paginate`、`apply_sort`
 - 文件关联：`confirm_temp_files`、`discard_temp_files`
 - 业务扩展：
-  - 菜单：`OPEN_ADMIN_MENU_DIR` / `Settings(menu_dir=...)` 加载项目自己的 `menu-*.yml`
+  - 资源目录：`resources/` 统一放配置与菜单；`Settings(resources_dir=...)` / `OPEN_ADMIN_RESOURCES_DIR` 可指定其他目录（兼容旧的 `OPEN_ADMIN_MENU_DIR` / `Settings(menu_dir=...)`）
   - 系统参数分组：`register_config_group(ConfigGroupDef(code=..., label=..., items=[ConfigSpec(...)]), replace=True)`，启动前注册后自动出现在「系统管理 → 系统参数」
   - 定时任务：`@register_job(label=...)`，业务模块在 `create_app()` 前导入即可自动注册
   - 自定义路由：`app.include_router(router, prefix="/api")`（`create_app()` 返回的应用会把业务路由排在 `/api` 静态资源之前）
@@ -120,7 +121,7 @@ docker compose up -d --build
 
 ## 配置项（application.yml / 环境变量）
 
-所有配置项都有默认值，业务项目**可以不放 `application.yml`**，需要覆盖时再在当前目录或 `./config/` 放 `application.yml` 只写差异项即可；环境变量优先级高于配置文件。另支持 `application-{profile}.yml`，通过 `open-admin.profile` 或 `OPEN_ADMIN_PROFILE` 激活（可用逗号分隔多个 profile）。配置文件路径也可用 `OPEN_ADMIN_CONFIG` 指定。
+所有配置项都有默认值，业务项目**可以不放 `application.yml`**，需要覆盖时在项目根目录的 `resources/` 下放 `application.yml`（`resources/application.yml`）只写差异项即可；兼容旧位置当前目录或 `./config/`（`resources/` 优先）。环境变量优先级高于配置文件。另支持 `application-{profile}.yml`（与 `application.yml` 同目录），通过 `open-admin.profile` 或 `OPEN_ADMIN_PROFILE` 激活（可用逗号分隔多个 profile）。配置文件路径也可用 `OPEN_ADMIN_CONFIG` 指定（传目录时也会查找其下的 `resources/application.yml`）。
 
 最小覆盖示例：
 
@@ -180,7 +181,8 @@ sys:
 | `sys.file.s3.bucket-name` | `SYS_FILE_S3_BUCKET_NAME` | 空 |
 | `sys.file.s3.path-style-access` | `SYS_FILE_S3_PATH_STYLE_ACCESS` | `true`（MinIO/RustFS 通常为 true） |
 | `open-admin.profile` | `OPEN_ADMIN_PROFILE` | 空；激活 `application-{profile}.yml` |
-| `open-admin.menu-dir` | `OPEN_ADMIN_MENU_DIR` | 空；业务菜单目录 |
+| `open-admin.resources-dir` | `OPEN_ADMIN_RESOURCES_DIR` | 空；业务资源目录，默认当前目录的 `resources/`（放 `application.yml`、`menu-*.yml`） |
+| `open-admin.menu-dir` | `OPEN_ADMIN_MENU_DIR` | 空；额外菜单目录（兼容项，推荐使用 `resources/`） |
 | `open-admin.debug` | `OPEN_ADMIN_DEBUG` | `false` |
 | - | `OPEN_ADMIN_CONFIG` | 指定配置文件或目录路径 |
 
@@ -260,7 +262,7 @@ python/
 ├── src/open_admin/
 │   ├── __init__.py             # 对外公开 API 与 __version__
 │   ├── app.py                  # create_app() 工厂、路由挂载、静态资源、业务路由排序
-│   ├── config.py               # application.yml / 环境变量配置（与 Java 同名键）
+│   ├── config.py               # resources/application.yml / 环境变量配置（与 Java 同名键）
 │   ├── database.py             # engine/session、包内 Alembic 迁移辅助
 │   ├── models.py               # SQLAlchemy 模型（sys_user / sys_role / sys_org / ...）
 │   ├── migrations/             # 随包发布的 Alembic 迁移脚本
@@ -274,7 +276,7 @@ python/
 │   │   ├── seed.py             # 种子数据与内置字典
 │   │   └── utils.py            # 分页、树、时间、密码工具
 │   ├── routers/                # auth/public/user/role/org/dict/config/file/article/log
-│   ├── resources/menu.yml      # 默认菜单（与 Java 框架 menu.yml 结构一致）
+│   ├── resources/menu.yml      # 框架默认菜单（与 Java 框架 menu.yml 结构一致）
 │   └── static/api/             # 静态资源目录即 URL 前缀（avatars/、tinymce/、public/）
 └── tests/                      # pytest 契约/流程/扩展/打包测试
 ```
@@ -285,7 +287,7 @@ python/
 
 1. 在业务项目中继承 `Base` / `AuditMixin` 定义表模型（并在 `create_app()` 前导入）；
 2. 新建 `APIRouter`：分页/详情/创建/更新/删除，返回 `ok(...)` / `err(...)`，通过 `app.include_router(router, prefix="/api")` 挂载；
-3. 用 `Depends(require_perm("resource:action"))` 做后端权限校验，并在 `resources/menu.yml` 或 `OPEN_ADMIN_MENU_DIR` 下的 `menu-*.yml` 声明菜单与权限码；
+3. 用 `Depends(require_perm("resource:action"))` 做后端权限校验，并在项目根目录 `resources/menu-*.yml` 声明菜单与权限码（`OPEN_ADMIN_RESOURCES_DIR` 可指定其他资源目录）；
 4. 含文件字段时调用 `confirm_temp_files` / `discard_temp_files`（与保存放在同一事务内，并注意更新时先丢弃旧引用再确认新引用）；
 5. 写日志使用 `write_log(...)`；
 6. 业务配置分组使用 `register_config_group(...)`，定时任务使用 `@register_job(...)`。
