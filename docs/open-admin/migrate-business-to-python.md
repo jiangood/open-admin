@@ -178,7 +178,7 @@ register_config_group(
   - `confirm_temp_files(db, join_table, join_id, object_names)` 把临时文件标记为业务引用
   - `discard_temp_files(db, join_table, join_id, object_names)` 更新时释放旧引用
 - 从 HTML 正文提取文件引用可使用框架文件工具方法；已有对象存储中的 `object_name` 保持不变即可继续访问
-- 配置方式与 Java 保持一致：`application.yml` 使用相同键（`sys.*` / `server.*` / `spring.*`），支持 `application-{profile}.yml` 与 `SPRING_PROFILES_ACTIVE`；环境变量沿用 Spring 大写规则（如 `SYS_DATA_DIR`、`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_BUCKET_NAME`、`SERVER_SERVLET_SESSION_COOKIE_SAME_SITE`），优先级高于 YAML。从 Java 项目拷贝 `application.yml` 后，只需把 `spring.datasource.url` 改为 SQLite/MySQL 支持的连接串（不支持 JDBC H2 URL）
+- 配置方式：所有配置项都有框架默认值，业务项目可以不放 `application.yml`，需要时只写覆盖项；支持 `application-{profile}.yml` 与 `open-admin.profile` / `OPEN_ADMIN_PROFILE`；环境变量按 yml 键大写加下划线覆盖（如 `SYS_DATA_DIR`、`SYS_FILE_STORE_TYPE`、`SYS_FILE_S3_BUCKET_NAME`、`SERVER_SESSION_COOKIE_SAME_SITE`），优先级高于 YAML。从 Java 项目迁移时需改名的键：`spring.datasource.url` → `database.url`（`DATABASE_URL`）、`spring.servlet.multipart.max-file-size` → `server.multipart.max-file-size`、`server.servlet.session.cookie.*` → `server.session.cookie.*`、`spring.profiles.active` → `open-admin.profile`；`sys.*` 与 `server.address` / `server.port` 保持不变
 
 ### 4.6 定时任务
 
@@ -226,7 +226,7 @@ class BizSyncJob:
 | `MailService` | `open_admin.core.mail` + 系统参数「邮件发送」 |
 | `ExcelTool` | 业务侧使用 `openpyxl` 等实现 |
 | `JdbcTemplate` / 原生 SQL | SQLAlchemy `text(...)` / 业务模型查询（注意 H2 专有 `MERGE INTO` 等语法需改写） |
-| `application.yml` | 与 Java 相同的 `application.yml` / `application-{profile}.yml` 键 + 环境变量覆盖；系统参数由数据库覆盖 |
+| `application.yml` | `application.yml` / `application-{profile}.yml` 只写覆盖项，其余沿用框架默认 + 环境变量覆盖；系统参数由数据库覆盖 |
 
 ## 6. 前端适配
 
@@ -240,7 +240,7 @@ class BizSyncJob:
 4. **部署反向代理**：Nginx 只将 `/api/` 转发到 Python 后端（`proxy_pass` 不带尾斜杠以保留 `/api/` 前缀），其余交给 `web/dist` 静态文件
 5. **跨源客户端（Tauri / WebView 等）**：
    - 后端配置 `sys.allowed-origins`（或 `SYS_ALLOWED_ORIGINS`，逗号分隔/列表、精确匹配、禁止 `*`）
-   - 需要跨站 Cookie 时设置 `server.servlet.session.cookie.same-site: none`（或 `SERVER_SERVLET_SESSION_COOKIE_SAME_SITE=none`，会自动启用 `Secure`，线上必须是 HTTPS）
+   - 需要跨站 Cookie 时设置 `server.session.cookie.same-site: none`（或 `SERVER_SESSION_COOKIE_SAME_SITE=none`，会自动启用 `Secure`，线上必须是 HTTPS）
    - 客户端在页面脚本执行前注入 `window.__OPEN_ADMIN_API_BASE__ = 'https://api.example.com'`（可传 origin，框架自动补 `/api`；也可传完整 `https://api.example.com/api`）
    - 框架 `HttpClient`、`UrlUtils.contextPath()`、`apiUrl()`、下载、WebSocket 与文件/头像地址都会跟随该运行时地址
 
