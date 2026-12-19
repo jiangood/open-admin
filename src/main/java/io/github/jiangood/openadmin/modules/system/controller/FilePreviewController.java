@@ -31,6 +31,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class FilePreviewController {
     private static final String ACCEPT_RANGES_VAL = "bytes";
+    private static final String NOSNIFF_VAL = "nosniff";
 
     private final SysFileService service;
 
@@ -83,12 +84,14 @@ public class FilePreviewController {
                         .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(file.getSize()))
                         .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
                         .header(HttpHeaders.ACCEPT_RANGES, ACCEPT_RANGES_VAL)
+                        .header("X-Content-Type-Options", NOSNIFF_VAL)
                         .body(new MyStreamingResponseBody(inputStream));
             }
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_TYPE, file.getContentType())
                     .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
+                    .header("X-Content-Type-Options", NOSNIFF_VAL)
                     .eTag(eTag)
                     .lastModified(file.getUpdateTime() == null ? 0 : file.getUpdateTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
                     .body(new MyStreamingResponseBody(inputStream));
@@ -111,6 +114,7 @@ public class FilePreviewController {
                     .header(HttpHeaders.CONTENT_TYPE, file.getContentType())
                     .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(file.getSize()))
                     .header(HttpHeaders.ACCEPT_RANGES, ACCEPT_RANGES_VAL)
+                    .header("X-Content-Type-Options", NOSNIFF_VAL)
                     .body(new MyStreamingResponseBody(inputStream));
         }
         long rangeStart = range[0];
@@ -121,6 +125,7 @@ public class FilePreviewController {
         return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
                 .header(HttpHeaders.CONTENT_TYPE, file.getContentType())
                 .header(HttpHeaders.ACCEPT_RANGES, ACCEPT_RANGES_VAL)
+                .header("X-Content-Type-Options", NOSNIFF_VAL)
                 .header(HttpHeaders.CONTENT_RANGE, "bytes " + rangeStart + "-" + rangeEnd + "/" + fileSize)
                 .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(contentLength))
                 .body(new MyStreamingResponseBody(inputStream, rangeStart, contentLength));

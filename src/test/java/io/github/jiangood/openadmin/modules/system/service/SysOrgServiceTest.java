@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SpringBootTest
 @Transactional
@@ -42,5 +43,32 @@ class SysOrgServiceTest {
         SysOrg db = sysOrgRepository.findById(org.getId()).orElse(null);
         assertEquals("默认单位-改名", db.getName());
         assertEquals(org.getId(), db.getId());
+    }
+
+    @Test
+    void save_whenParentNotFound_shouldThrow() {
+        SysOrg created = new SysOrg();
+        created.setName("孤儿机构");
+        created.setEnabled(true);
+        created.setType(2);
+        created.setPid("missing-parent");
+        IllegalStateException createEx = assertThrows(IllegalStateException.class,
+                () -> sysOrgService.save(created));
+        assertEquals("父机构不存在", createEx.getMessage());
+
+        SysOrg org = new SysOrg();
+        org.setName("待更新机构");
+        org.setEnabled(true);
+        org.setType(2);
+        sysOrgRepository.save(org);
+        SysOrg update = new SysOrg();
+        update.setId(org.getId());
+        update.setName("待更新机构-改");
+        update.setEnabled(true);
+        update.setType(2);
+        update.setPid("missing-parent");
+        IllegalStateException updateEx = assertThrows(IllegalStateException.class,
+                () -> sysOrgService.save(update));
+        assertEquals("父机构不存在", updateEx.getMessage());
     }
 }

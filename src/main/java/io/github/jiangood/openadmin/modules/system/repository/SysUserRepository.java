@@ -26,4 +26,8 @@ public interface SysUserRepository extends BaseRepository<SysUser, String> {
     @Override
     @EntityGraph(attributePaths = "roles")
     Page<SysUser> findAll(Specification<SysUser> spec, Pageable pageable);
+
+    @Override
+    @EntityGraph(attributePaths = "roles")
+    List<SysUser> findAllById(Iterable<String> ids);
 }

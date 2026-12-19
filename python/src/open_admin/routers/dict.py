@@ -92,18 +92,32 @@ async def type_update(
 ):
     payload = await read_json(request)
     row = _find_type(db, payload.get("id"))
-    type_code = payload.get("typeCode", row.type_code)
-    if type_code is not None and str(type_code).strip() != "":
-        type_code = str(type_code).strip()
-        exists = db.execute(
-            select(SysDictType).where(
-                SysDictType.type_code == type_code, SysDictType.id != row.id
-            )
-        ).scalar_one_or_none()
-        if exists:
-            raise BusinessException("类型编码已存在")
-        row.type_code = type_code
+    old_type_code = row.type_code
+    raw_type_code = payload.get("typeCode", row.type_code)
+    if raw_type_code is not None and str(raw_type_code).strip() != "":
+        type_code = str(raw_type_code).strip()
+        if type_code != old_type_code:
+            exists = db.execute(
+                select(SysDictType).where(
+                    SysDictType.type_code == type_code, SysDictType.id != row.id
+                )
+            ).scalar_one_or_none()
+            if exists:
+                raise BusinessException("类型编码已存在")
+            if old_type_code:
+                items = db.execute(
+                    select(SysDictItem).where(SysDictItem.type_code == old_type_code)
+                ).scalars().all()
+                for item in items:
+                    item.type_code = type_code
+            row.type_code = type_code
     else:
+        if old_type_code:
+            items = db.execute(
+                select(SysDictItem).where(SysDictItem.type_code == old_type_code)
+            ).scalars().all()
+            if items:
+                raise BusinessException("存在字典项时不能清空类型编码")
         row.type_code = None
     if "pid" in payload:
         row.pid = str(payload.get("pid")) if payload.get("pid") not in (None, "") else None
@@ -203,6 +217,21 @@ def page(
     return ok(page_payload(items, len(items), 1, size))
 
 
+def _require_text(value, message: str) -> str:
+    text = str(value).strip() if value is not None else ""
+    if not text:
+        raise BusinessException(message)
+    return text
+
+
+def _require_dict_type(db: Session, type_code: str) -> None:
+    exists = db.execute(
+        select(SysDictType.id).where(SysDictType.type_code == type_code)
+    ).first()
+    if exists is None:
+        raise BusinessException("字典类型不存在")
+
+
 @router.post("/create")
 async def item_create(
     request: Request,
@@ -210,10 +239,10 @@ async def item_create(
     _user=Depends(require_perm("sys-dict:create")),
 ):
     payload = await read_json(request)
-    type_code = str(payload.get("typeCode") or "").strip()
-    code = str(payload.get("code") or "").strip()
-    if not type_code or not code:
-        raise BusinessException("类型编码和编码不能为空")
+    type_code = _require_text(payload.get("typeCode"), "类型编码不能为空")
+    code = _require_text(payload.get("code"), "编码不能为空")
+    label = _require_text(payload.get("label"), "文本不能为空")
+    _require_dict_type(db, type_code)
     exists = db.execute(
         select(SysDictItem).where(
             SysDictItem.type_code == type_code, SysDictItem.code == code
@@ -227,7 +256,7 @@ async def item_create(
         id=uuid7(),
         type_code=type_code,
         code=code,
-        label=payload.get("label"),
+        label=label,
         color=payload.get("color"),
         seq=as_int(payload.get("seq"), 0),
         enabled=True,
@@ -257,14 +286,30 @@ async def item_update(
 ):
     payload = await read_json(request)
     row = _find_item(db, payload.get("id"))
-    for field, attr in [
-        ("typeCode", "type_code"),
-        ("code", "code"),
-        ("label", "label"),
-        ("color", "color"),
-    ]:
-        if field in payload:
-            setattr(row, attr, payload.get(field))
+    type_code = row.type_code
+    code = row.code
+    label = row.label
+    if "typeCode" in payload:
+        type_code = _require_text(payload.get("typeCode"), "类型编码不能为空")
+    if "code" in payload:
+        code = _require_text(payload.get("code"), "编码不能为空")
+    if "label" in payload:
+        label = _require_text(payload.get("label"), "文本不能为空")
+    _require_dict_type(db, type_code)
+    exists = db.execute(
+        select(SysDictItem).where(
+            SysDictItem.type_code == type_code,
+            SysDictItem.code == code,
+            SysDictItem.id != row.id,
+        )
+    ).scalar_one_or_none()
+    if exists:
+        raise BusinessException("字典项已存在")
+    row.type_code = type_code
+    row.code = code
+    row.label = label
+    if "color" in payload:
+        row.color = payload.get("color")
     if "seq" in payload:
         row.seq = as_int(payload.get("seq"), 0)
     actor_id, _ = request_actor(request)

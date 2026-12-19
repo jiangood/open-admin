@@ -193,9 +193,19 @@ def seed_database(db, settings) -> str | None:
         select(SysRole).where(SysRole.code == "admin")
     ).scalar_one_or_none()
     if admin_role is None:
+        admin_role = db.get(SysRole, "1")
+        if admin_role is not None:
+            admin_role.code = "admin"
+            admin_role.enabled = True
+            admin_role.perms = json_dumps(["*"])
+            admin_role.update_time = current
+    if admin_role is None:
+        admin_name = "管理员"
+        if db.execute(select(SysRole).where(SysRole.name == admin_name)).scalar_one_or_none() is not None:
+            admin_name = "管理员(admin)"
         admin_role = SysRole(
             id="1",
-            name="管理员",
+            name=admin_name,
             code="admin",
             seq=0,
             remark="系统生成",

@@ -5,9 +5,11 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from ..core.audit import request_actor, write_log
+from ..core.menus import all_perm_codes
 from ..core.response import BusinessException, err, ok
 from ..core.security import get_current_user, require_perm
 from ..core.serializers import (
+    get_roles_map_for_users,
     org_names_map,
     role_dict,
     user_vo,
@@ -32,6 +34,10 @@ def _find_role(db: Session, role_id: str | None) -> SysRole:
     if role is None:
         raise BusinessException("角色不存在")
     return role
+
+
+def _is_builtin_admin(role: SysRole) -> bool:
+    return role.code == "admin" or role.id == "1"
 
 
 def _menu_parent_map(request: Request) -> dict[str, str | None]:
@@ -73,6 +79,8 @@ async def delete_role(
 ):
     payload = await read_json(request)
     role = _find_role(db, payload.get("id"))
+    if _is_builtin_admin(role):
+        raise BusinessException("内置管理员角色不允许删除")
     db.execute(delete(SysUserRole).where(SysUserRole.role_id == role.id))
     db.delete(role)
     actor_id, _ = request_actor(request)
@@ -146,6 +154,8 @@ async def update_role(
         role.name = name
     if code is not None:
         code = str(code).strip()
+        if _is_builtin_admin(role) and "code" in payload and code != "admin":
+            raise BusinessException("内置管理员角色不允许修改编码")
         exists = db.execute(
             select(SysRole).where(SysRole.code == code, SysRole.id != role.id)
         ).scalar_one_or_none()
@@ -254,7 +264,14 @@ async def save_perms(
     if role.code == "admin":
         role.perms = json_dumps(["*"])
     else:
-        role.perms = json_dumps(perms)
+        normalized = list(dict.fromkeys(perms))
+        if "*" in normalized:
+            raise BusinessException("非管理员角色不能包含通配符权限 *")
+        allowed = all_perm_codes(request.app.state.menus)
+        invalid = [p for p in normalized if p not in allowed]
+        if invalid:
+            raise BusinessException("包含无效权限码: " + ", ".join(invalid))
+        role.perms = json_dumps(normalized)
     role.menus = json_dumps(final_menus)
     actor_id, _ = request_actor(request)
     role.update_time = now()
@@ -318,7 +335,15 @@ def user_page(
     page_no, size = page_params(request)
     rows, total = paginate(db, stmt, page_no, size)
     names = org_names_map(db)
-    return ok(page_payload([user_vo(db, u, names) for u in rows], total, page_no, size))
+    roles_map = get_roles_map_for_users(db, [u.id for u in rows])
+    return ok(
+        page_payload(
+            [user_vo(db, u, names, roles_map.get(u.id, [])) for u in rows],
+            total,
+            page_no,
+            size,
+        )
+    )
 
 
 @router.get("/user-by-ids")
@@ -334,7 +359,8 @@ def user_by_ids(
         return ok([])
     rows = db.execute(select(SysUser).where(SysUser.id.in_(ids))).scalars().all()
     names = org_names_map(db)
-    return ok([user_vo(db, u, names) for u in rows])
+    roles_map = get_roles_map_for_users(db, [u.id for u in rows])
+    return ok([user_vo(db, u, names, roles_map.get(u.id, [])) for u in rows])
 
 
 @router.get("/get")

@@ -104,6 +104,9 @@ public class SysOrgService extends BaseService<SysOrg> {
     @Transactional(rollbackFor = Exception.class)
     @CacheEvict(key = "#input.id", condition = "#input.id != null")
     public SysOrg save(SysOrg input) {
+        if (input.getPid() != null && !input.getPid().isBlank()) {
+            Assert.state(sysOrgRepository.findById(input.getPid()).isPresent(), "父机构不存在");
+        }
         if (input.isNew()) {
             input.setLeader(resolveLeader(input.getLeader()));
             return sysOrgRepository.save(input);

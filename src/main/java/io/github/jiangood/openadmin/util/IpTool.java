@@ -3,7 +3,6 @@ package io.github.jiangood.openadmin.util;
 import cn.hutool.core.net.NetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.extra.servlet.JakartaServletUtil;
 import cn.hutool.http.HttpRequest;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
@@ -42,10 +41,32 @@ public class IpTool {
     public static String getIp(HttpServletRequest request) {
         if (ObjectUtil.isEmpty(request)) {
             return LOCAL_IP;
-        } else {
-            String remoteHost = JakartaServletUtil.getClientIP(request);
-            return LOCAL_REMOTE_HOST.equals(remoteHost) ? LOCAL_IP : remoteHost;
         }
+        String remoteHost = lastValidProxyIp(request.getHeader("X-Real-IP"));
+        if (remoteHost == null) {
+            remoteHost = lastValidProxyIp(request.getHeader("X-Forwarded-For"));
+        }
+        if (remoteHost == null) {
+            remoteHost = request.getRemoteAddr();
+        }
+        if (CharSequenceUtil.isBlank(remoteHost) || LOCAL_REMOTE_HOST.equals(remoteHost)) {
+            remoteHost = LOCAL_IP;
+        }
+        return remoteHost;
+    }
+
+    private static String lastValidProxyIp(String header) {
+        if (CharSequenceUtil.isBlank(header)) {
+            return null;
+        }
+        String[] parts = header.split(",");
+        for (int i = parts.length - 1; i >= 0; i--) {
+            String value = parts[i].trim();
+            if (CharSequenceUtil.isNotBlank(value) && !"unknown".equalsIgnoreCase(value)) {
+                return value;
+            }
+        }
+        return null;
     }
 
     public static String getAddress(HttpServletRequest request) {

@@ -5,6 +5,7 @@ import time
 import traceback
 import uuid
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -30,6 +31,7 @@ from .core.response import (
     reset_trace_id,
     set_trace_id,
 )
+from .core.security import cleanup_old_sessions
 from .core.seed import seed_database
 from .core.tasklog import TaskCancellationRegistry, mark_interrupted
 from .core.utils import now
@@ -51,6 +53,80 @@ from .routers import (
 )
 
 logger = logging.getLogger("open_admin")
+
+CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
+CSRF_REJECT_MESSAGE = "跨站请求被拒绝"
+
+
+def _normalize_origin(value: str | None) -> str:
+    return (value or "").strip().rstrip("/").lower()
+
+
+def _is_allowed_origin(origin: str | None, settings: Settings) -> bool:
+    normalized = _normalize_origin(origin)
+    if not normalized or normalized == "null":
+        return False
+    return any(
+        normalized == _normalize_origin(allowed)
+        for allowed in settings.allowed_origin_list
+    )
+
+
+def _same_origin_host(origin: str | None, host_header: str | None) -> bool:
+    if not origin or not host_header:
+        return False
+    try:
+        origin_parts = urlsplit(origin)
+        host_parts = urlsplit("//" + host_header.strip())
+    except ValueError:
+        return False
+    if not origin_parts.scheme or not origin_parts.hostname or not host_parts.hostname:
+        return False
+    if origin_parts.hostname.lower() != host_parts.hostname.lower():
+        return False
+    scheme = origin_parts.scheme.lower()
+    default_port = 443 if scheme == "https" else 80 if scheme == "http" else None
+    origin_port = origin_parts.port
+    host_port = host_parts.port
+    if origin_port is not None and host_port is not None:
+        return origin_port == host_port
+    if origin_port is not None:
+        return origin_port == default_port
+    if host_port is not None:
+        return host_port == default_port
+    return True
+
+
+def _csrf_rejection(request: Request, settings: Settings) -> JSONResponse | None:
+    method = request.method.upper()
+    if method in CSRF_SAFE_METHODS:
+        return None
+    path = request.url.path
+    if path != API_PREFIX and not path.startswith(API_PREFIX + "/"):
+        return None
+    origin = (request.headers.get("origin") or "").strip()
+    fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+    host_header = request.headers.get("host")
+    if origin:
+        if _is_allowed_origin(origin, settings):
+            return None
+        if fetch_site == "same-origin":
+            return None
+        if _same_origin_host(origin, host_header):
+            return None
+        return JSONResponse(status_code=200, content=err(CSRF_REJECT_MESSAGE, 403))
+    if fetch_site in ("cross-site", "same-site"):
+        return JSONResponse(status_code=200, content=err(CSRF_REJECT_MESSAGE, 403))
+    referer = (request.headers.get("referer") or "").strip()
+    if referer:
+        try:
+            ref_parts = urlsplit(referer)
+            ref_origin = f"{ref_parts.scheme}://{ref_parts.netloc}" if ref_parts.scheme and ref_parts.netloc else None
+        except ValueError:
+            ref_origin = None
+        if not _is_allowed_origin(ref_origin, settings) and not _same_origin_host(ref_origin, host_header):
+            return JSONResponse(status_code=200, content=err(CSRF_REJECT_MESSAGE, 403))
+    return None
 
 
 class OpenAdminApp(FastAPI):
@@ -133,6 +209,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception:
             logger.exception("初始化定时任务/后台任务失败")
         try:
+            cleanup_old_sessions(db)
+        except Exception:
+            logger.exception("清理过期会话失败")
+        try:
             cleanup_temp_files(db, settings)
         except Exception:
             logger.exception("清理临时文件失败")
@@ -162,6 +242,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.menus = menus
     app.state.login_attempts = {}
     app.state.login_rate = {}
+    app.state.login_state_cleanup_at = 0.0
     app.state.started_at = now()
     app.state.initial_admin_password = initial_password
     app.state.task_registry = TaskCancellationRegistry()
@@ -172,6 +253,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         token = set_trace_id(uuid.uuid4().hex[:12])
         request.state.request_started = time.perf_counter()
         try:
+            rejection = _csrf_rejection(request, settings)
+            if rejection is not None:
+                return rejection
             response = await call_next(request)
             return response
         finally:

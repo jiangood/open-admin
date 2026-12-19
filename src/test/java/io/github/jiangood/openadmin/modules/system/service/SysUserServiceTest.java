@@ -321,4 +321,38 @@ class SysUserServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> sysUserService.getPermInfo("no-such-id"));
     }
+
+    @Test
+    void testUpdateInfo_whenEmailOmitted_shouldPreserveExistingValues() {
+        SysUser user = new SysUser();
+        user.setId("1");
+        user.setPhone("13800138000");
+        user.setEmail("admin@example.com");
+        user.setAvatar("preset:avatar-1");
+        when(sysUserRepository.findById("1")).thenReturn(Optional.of(user));
+
+        sysUserService.updateInfo("1", null, null, "preset:avatar-2");
+
+        assertEquals("13800138000", user.getPhone());
+        assertEquals("admin@example.com", user.getEmail());
+        assertEquals("preset:avatar-2", user.getAvatar());
+        verify(sysUserRepository).save(user);
+    }
+
+    @Test
+    void testUpdateInfo_whenEmailAndPhoneEmpty_shouldClearThem() {
+        SysUser user = new SysUser();
+        user.setId("1");
+        user.setPhone("13800138000");
+        user.setEmail("admin@example.com");
+        user.setAvatar("preset:avatar-1");
+        when(sysUserRepository.findById("1")).thenReturn(Optional.of(user));
+
+        sysUserService.updateInfo("1", "", "", "preset:avatar-2");
+
+        assertNull(user.getPhone());
+        assertNull(user.getEmail());
+        assertEquals("preset:avatar-2", user.getAvatar());
+        verify(sysUserRepository).save(user);
+    }
 }

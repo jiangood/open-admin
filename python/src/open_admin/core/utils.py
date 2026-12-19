@@ -195,12 +195,23 @@ def format_size(size: int | None) -> str | None:
 
 
 def get_client_ip(request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    real_ip = request.headers.get("x-real-ip")
+    headers = request.headers
+
+    def last_valid_ip(header_value: str | None) -> str | None:
+        if not header_value:
+            return None
+        for part in reversed(str(header_value).split(",")):
+            value = part.strip()
+            if value and value.lower() != "unknown":
+                return value
+        return None
+
+    real_ip = last_valid_ip(headers.get("x-real-ip"))
     if real_ip:
-        return real_ip.strip()
+        return real_ip
+    forwarded_ip = last_valid_ip(headers.get("x-forwarded-for"))
+    if forwarded_ip:
+        return forwarded_ip
     if request.client:
         return request.client.host
     return None

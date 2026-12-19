@@ -8,6 +8,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
+import io.github.jiangood.openadmin.framework.auth.LoginTool;
 import io.github.jiangood.openadmin.framework.file.FileField;
 import io.github.jiangood.openadmin.util.BusinessException;
 import io.github.jiangood.openadmin.util.DownloadTool;
@@ -30,6 +31,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Persistable;
@@ -40,6 +42,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 import org.springframework.util.ReflectionUtils;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
@@ -60,6 +63,9 @@ public class SysFileService {
     private final FileOperator fileOperator;
     private final SysFileRepository sysFileRepository;
     private final SysUserService sysUserService;
+
+    @Value("${spring.servlet.multipart.max-file-size:20MB}")
+    private String maxUploadSize = "20MB";
 
     public String getPreviewUrl(String objectName) {
         String contextPath = Optional.ofNullable(RequestTool.currentRequest())
@@ -636,12 +642,19 @@ public class SysFileService {
         Assert.hasText(originalFilename, "文件名不能为空");
         boolean pub = !Boolean.FALSE.equals(isPublic);
         String suffix = validateSuffixByName(originalFilename);
-        String resolvedContentType = resolveContentType(contentType, suffix);
+        String resolvedContentType = resolveContentType(suffix);
 
         if (!fileOperator.supportsDirectUpload()) {
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("supported", false);
             return r;
+        }
+
+        if (size != null) {
+            if (size < 0) {
+                throw new BusinessException("文件大小不合法");
+            }
+            assertDirectUploadSize(size);
         }
 
         String id = IdTool.uuidV7();
@@ -721,11 +734,19 @@ public class SysFileService {
         if (meta == null || !meta.isExists()) {
             throw new BusinessException("直传文件校验失败：对象不存在");
         }
-        if (meta.getContentLength() > 0) {
-            sysFile.setSize(meta.getContentLength());
+        long actualSize = meta.getContentLength();
+        if (actualSize > maxDirectUploadBytes()) {
+            deleteDirectPhysicalQuietly(sysFile);
+            throw new BusinessException("上传文件过大，请压缩后再试");
         }
-        if (CharSequenceUtil.isNotBlank(meta.getContentType()) && CharSequenceUtil.isBlank(sysFile.getMimeType())) {
-            sysFile.setMimeType(meta.getContentType());
+        if (actualSize > 0) {
+            sysFile.setSize(actualSize);
+        }
+        if (CharSequenceUtil.isBlank(sysFile.getMimeType())) {
+            String resolvedContentType = resolveContentType(sysFile.getSuffix());
+            if (CharSequenceUtil.isNotBlank(resolvedContentType)) {
+                sysFile.setMimeType(resolvedContentType);
+            }
         }
         sysFile.setExtra1(null);
         sysFile.setExtra2(null);
@@ -745,6 +766,7 @@ public class SysFileService {
         if (sysFile == null) {
             return;
         }
+        assertDirectUploadOwner(sysFile);
         // 若提供了 uploadId 则校验匹配，避免误操作
         if (CharSequenceUtil.isNotBlank(uploadId) && CharSequenceUtil.isNotBlank(sysFile.getExtra1())
                 && !uploadId.equals(sysFile.getExtra1())) {
@@ -769,15 +791,24 @@ public class SysFileService {
         Assert.hasText(objectName, "objectName不能为空");
         SysFile sysFile = sysFileRepository.findByObjectName(objectName);
         Assert.notNull(sysFile, "文件记录不存在");
+        assertDirectUploadOwner(sysFile);
         ObjectMetadata meta = fileOperator.headObject(objectName);
         if (meta == null || !meta.isExists()) {
             throw new BusinessException("直传文件校验失败：对象不存在");
         }
-        if (meta.getContentLength() > 0) {
-            sysFile.setSize(meta.getContentLength());
+        long actualSize = meta.getContentLength();
+        if (actualSize > maxDirectUploadBytes()) {
+            deleteDirectPhysicalQuietly(sysFile);
+            throw new BusinessException("上传文件过大，请压缩后再试");
         }
-        if (CharSequenceUtil.isNotBlank(meta.getContentType()) && CharSequenceUtil.isBlank(sysFile.getMimeType())) {
-            sysFile.setMimeType(meta.getContentType());
+        if (actualSize > 0) {
+            sysFile.setSize(actualSize);
+        }
+        if (CharSequenceUtil.isBlank(sysFile.getMimeType())) {
+            String resolvedContentType = resolveContentType(sysFile.getSuffix());
+            if (CharSequenceUtil.isNotBlank(resolvedContentType)) {
+                sysFile.setMimeType(resolvedContentType);
+            }
         }
         sysFileRepository.save(sysFile);
 
@@ -791,16 +822,45 @@ public class SysFileService {
     private SysFile requireDirectUploadFile(String objectName, String uploadId) {
         SysFile sysFile = sysFileRepository.findByObjectName(objectName);
         Assert.notNull(sysFile, "文件记录不存在");
+        assertDirectUploadOwner(sysFile);
         if (CharSequenceUtil.isNotBlank(uploadId)) {
             Assert.state(uploadId.equals(sysFile.getExtra1()), "uploadId不匹配");
         }
         return sysFile;
     }
 
-    private String resolveContentType(String contentType, String suffix) {
-        if (CharSequenceUtil.isNotBlank(contentType)) {
-            return contentType.trim();
+    private long maxDirectUploadBytes() {
+        try {
+            return DataSize.parse(maxUploadSize).toBytes();
+        } catch (Exception e) {
+            return 20L * 1024 * 1024;
         }
+    }
+
+    private void assertDirectUploadSize(long size) {
+        if (size > maxDirectUploadBytes()) {
+            throw new BusinessException("上传文件过大，请压缩后再试");
+        }
+    }
+
+    private void assertDirectUploadOwner(SysFile sysFile) {
+        String currentUserId = LoginTool.getUserId();
+        if (CharSequenceUtil.isNotBlank(currentUserId)
+                && CharSequenceUtil.isNotBlank(sysFile.getCreateUser())
+                && !currentUserId.equals(sysFile.getCreateUser())) {
+            throw new BusinessException("无权操作该文件");
+        }
+    }
+
+    private void deleteDirectPhysicalQuietly(SysFile sysFile) {
+        try {
+            fileOperator.delete(sysFile.getObjectName());
+        } catch (Exception e) {
+            log.warn("清理超限直传对象失败: objectName={}, error={}", sysFile.getObjectName(), e.getMessage());
+        }
+    }
+
+    private String resolveContentType(String suffix) {
         return MediaTypeFactory.getMediaType("." + suffix).map(MediaType::toString).orElse(null);
     }
 }

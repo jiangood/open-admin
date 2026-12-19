@@ -211,11 +211,13 @@ public class SysUserService extends BaseService<SysUser> {
     public void updateInfo(String userId, String phone, String email, String avatar) {
         SysUser sysUser = sysUserRepository.findById(userId).orElse(null);
         Assert.notNull(sysUser, MSG_USER_NOT_EXIST);
-        // phone 为 null 表示调用方未提交该字段（兼容旧版前端），空串表示清空
+        // phone/email 为 null 表示调用方未提交该字段（兼容旧版前端），空串表示清空
         if (phone != null) {
             sysUser.setPhone(CharSequenceUtil.trimToNull(phone));
         }
-        sysUser.setEmail(CharSequenceUtil.trimToNull(email));
+        if (email != null) {
+            sysUser.setEmail(CharSequenceUtil.trimToNull(email));
+        }
         // 允许删除旧头像后重新选择，但不能提交空值
         String newAvatar = CharSequenceUtil.trimToNull(avatar);
         Assert.hasText(newAvatar, "头像不能为空");

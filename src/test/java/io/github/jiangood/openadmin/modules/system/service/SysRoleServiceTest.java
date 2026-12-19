@@ -5,6 +5,7 @@ import io.github.jiangood.openadmin.modules.system.entity.SysRole;
 import io.github.jiangood.openadmin.modules.system.repository.SysMenuRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysRoleRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysUserRepository;
+import io.github.jiangood.openadmin.util.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -238,6 +239,7 @@ class SysRoleServiceTest {
         MenuDefinition menu1 = new MenuDefinition();
         menu1.setId("sys");
         menu1.setName("系统管理");
+        menu1.setPerms(Arrays.asList(perm("query"), perm("save")));
 
         MenuDefinition menu2 = new MenuDefinition();
         menu2.setId("sys-user");
@@ -248,7 +250,7 @@ class SysRoleServiceTest {
         when(roleRepository.findById("1")).thenReturn(Optional.of(role));
         when(roleRepository.save(any(SysRole.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        List<String> perms = Arrays.asList("query", "save");
+        List<String> perms = Arrays.asList("sys:query", "sys:save");
         List<String> menus = Arrays.asList("sys-user");
 
         SysRole result = sysRoleService.savePerms("1", perms, menus);
@@ -258,6 +260,49 @@ class SysRoleServiceTest {
         assertNotNull(result.getMenus());
         assertTrue(result.getMenus().contains("sys"));
         assertTrue(result.getMenus().contains("sys-user"));
+    }
+
+    @Test
+    void testSavePerms_whenNonAdminSubmitsWildcard_shouldThrow() {
+        SysRole role = new SysRole();
+        role.setId("2");
+        role.setCode("normal");
+        MenuDefinition menu = new MenuDefinition();
+        menu.setId("article");
+        menu.setPerms(Arrays.asList(perm("read")));
+
+        when(sysMenuRepository.findAll()).thenReturn(Arrays.asList(menu));
+        when(roleRepository.findById("2")).thenReturn(Optional.of(role));
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                sysRoleService.savePerms("2", Arrays.asList("*"), Arrays.asList("article")));
+        assertTrue(ex.getMessage().contains("*"));
+        verify(roleRepository, never()).save(any(SysRole.class));
+    }
+
+    @Test
+    void testSavePerms_whenNonAdminSubmitsUnknownPerm_shouldThrow() {
+        SysRole role = new SysRole();
+        role.setId("2");
+        role.setCode("normal");
+        MenuDefinition menu = new MenuDefinition();
+        menu.setId("article");
+        menu.setPerms(Arrays.asList(perm("read")));
+
+        when(sysMenuRepository.findAll()).thenReturn(Arrays.asList(menu));
+        when(roleRepository.findById("2")).thenReturn(Optional.of(role));
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                sysRoleService.savePerms("2", Arrays.asList("article:delete"), Arrays.asList("article")));
+        assertTrue(ex.getMessage().contains("无效权限码"));
+        verify(roleRepository, never()).save(any(SysRole.class));
+    }
+
+    private static MenuDefinition.PermDefinition perm(String code) {
+        MenuDefinition.PermDefinition permission = new MenuDefinition.PermDefinition();
+        permission.setName(code);
+        permission.setCode(code);
+        return permission;
     }
 
     @Test
@@ -311,5 +356,59 @@ class SysRoleServiceTest {
 
         assertNotNull(result);
         assertEquals(Arrays.asList("*"), result.getPerms());
+    }
+
+    @Test
+    void update_whenAdminRoleChangesCode_shouldThrow() {
+        SysRole role = new SysRole();
+        role.setId("1");
+        role.setCode("admin");
+        role.setName("管理员");
+
+        when(roleRepository.findById("1")).thenReturn(Optional.of(role));
+
+        SysRole input = new SysRole();
+        input.setId("1");
+        input.setName("管理员");
+        input.setCode("mgr");
+        input.setEnabled(true);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> sysRoleService.save(input));
+        assertTrue(ex.getMessage().contains("内置管理员角色"));
+        assertEquals("admin", role.getCode());
+        verify(roleRepository, never()).save(any(SysRole.class));
+    }
+
+    @Test
+    void update_whenAdminRoleOmitsCode_shouldKeepAdminCode() {
+        SysRole role = new SysRole();
+        role.setId("1");
+        role.setCode("admin");
+        role.setName("管理员");
+
+        when(roleRepository.findById("1")).thenReturn(Optional.of(role));
+
+        SysRole input = new SysRole();
+        input.setId("1");
+        input.setName("新管理员名");
+        input.setEnabled(true);
+
+        SysRole result = sysRoleService.save(input);
+
+        assertEquals("admin", result.getCode());
+        assertEquals("新管理员名", result.getName());
+    }
+
+    @Test
+    void deleteById_whenAdminRole_shouldThrow() {
+        SysRole role = new SysRole();
+        role.setId("1");
+        role.setCode("admin");
+
+        when(roleRepository.findById("1")).thenReturn(Optional.of(role));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> sysRoleService.deleteById("1"));
+        assertTrue(ex.getMessage().contains("内置管理员角色"));
+        verify(roleRepository, never()).deleteById(anyString());
     }
 }

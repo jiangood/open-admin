@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -77,14 +77,33 @@ def get_roles_for_user(db: Session, user_id: str) -> list[SysRole]:
     return sorted(rows, key=lambda r: (r.seq or 0, r.id or ""))
 
 
+def get_roles_map_for_users(db: Session, user_ids: Iterable[str]) -> dict[str, list[SysRole]]:
+    ids = [str(uid) for uid in dict.fromkeys(user_ids) if uid]
+    if not ids:
+        return {}
+    rows = db.execute(
+        select(SysRole, SysUserRole.user_id)
+        .join(SysUserRole, SysUserRole.role_id == SysRole.id)
+        .where(SysUserRole.user_id.in_(ids))
+    ).all()
+    mapping: dict[str, list[SysRole]] = {}
+    for role, user_id in rows:
+        mapping.setdefault(user_id, []).append(role)
+    for roles in mapping.values():
+        roles.sort(key=lambda r: (r.seq or 0, r.id or ""))
+    return mapping
+
+
 def user_vo(
     db: Session,
     user: SysUser,
     org_names: dict[str, str] | None = None,
+    roles: list[SysRole] | None = None,
 ) -> dict[str, Any]:
     if org_names is None:
         org_names = org_names_map(db)
-    roles = get_roles_for_user(db, user.id)
+    if roles is None:
+        roles = get_roles_for_user(db, user.id)
     return {
         "id": user.id,
         "createTime": fmt_dt(user.create_time),

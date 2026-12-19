@@ -25,11 +25,11 @@ def test_mysql_ddl_compiles():
 
 
 @pytest.mark.skipif(
-    not os.environ.get("MYSQL_TEST_URL"),
-    reason="MYSQL_TEST_URL not configured",
+    not os.environ.get("TEST_DATABASE_URL"),
+    reason="TEST_DATABASE_URL not configured",
 )
 def test_mysql_core_flow(tmp_path: Path):
-    url = os.environ["MYSQL_TEST_URL"]
+    url = os.environ["TEST_DATABASE_URL"]
     engine = make_engine(url)
     Base.metadata.drop_all(engine)
     engine.dispose()

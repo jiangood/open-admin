@@ -1,11 +1,15 @@
 package io.github.jiangood.openadmin.modules.system.service;
 
 import io.github.jiangood.openadmin.framework.config.SystemProperties;
+import io.github.jiangood.openadmin.framework.config.security.LoginUser;
 import io.github.jiangood.openadmin.framework.enums.FileStatus;
+import io.github.jiangood.openadmin.framework.spi.DirectUploadInfo;
 import io.github.jiangood.openadmin.framework.spi.FileOperator;
+import io.github.jiangood.openadmin.framework.spi.ObjectMetadata;
 import io.github.jiangood.openadmin.modules.system.entity.SysFile;
 import io.github.jiangood.openadmin.modules.system.repository.SysFileRepository;
 import io.github.jiangood.openadmin.util.BusinessException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,13 +17,18 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
@@ -40,6 +49,18 @@ class SysFileServiceTempTest {
     @BeforeEach
     void setUp() {
         sysFileService = new SysFileService(systemProperties, fileOperator, sysFileRepository, sysUserService);
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private void setCurrentUser(String id) {
+        LoginUser user = new LoginUser("user-" + id, "pwd", List.of());
+        user.setId(id);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
     }
 
     @Test
@@ -434,6 +455,104 @@ class SysFileServiceTempTest {
         assertTrue(ok);
         verify(fileOperator).delete("public/img/202607/id-a.jpg");
         verify(fileOperator).delete("public/img/202607/id-a.thumb.jpg");
+    }
+
+    @Test
+    void prepareDirectUpload_shouldDeriveMimeFromSuffixIgnoringClientContentType() {
+        SystemProperties.FileStorage storage = new SystemProperties.FileStorage();
+        when(systemProperties.getFile()).thenReturn(storage);
+        when(fileOperator.supportsDirectUpload()).thenReturn(true);
+        DirectUploadInfo uploadInfo = new DirectUploadInfo();
+        uploadInfo.setUrl("http://s3.local/put");
+        uploadInfo.setHeaders(Map.of("Content-Type", "image/jpeg"));
+        when(fileOperator.presignPut(anyString(), eq("image/jpeg"), any(Duration.class)))
+                .thenReturn(uploadInfo);
+        when(sysFileRepository.save(any(SysFile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Map<String, Object> result = sysFileService.prepareDirectUpload("evil.jpg", 13L, true, "text/html");
+
+        ArgumentCaptor<SysFile> captor = ArgumentCaptor.forClass(SysFile.class);
+        verify(sysFileRepository).save(captor.capture());
+        assertEquals("image/jpeg", captor.getValue().getMimeType());
+        assertEquals(Boolean.TRUE, result.get("supported"));
+        assertEquals("put", result.get("mode"));
+    }
+
+    @Test
+    void prepareDirectUpload_whenSizeExceedsLimit_shouldThrow() {
+        SystemProperties.FileStorage storage = new SystemProperties.FileStorage();
+        when(systemProperties.getFile()).thenReturn(storage);
+        when(fileOperator.supportsDirectUpload()).thenReturn(true);
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                sysFileService.prepareDirectUpload("big.jpg", 20L * 1024 * 1024 + 1, true, "image/jpeg"));
+        assertTrue(ex.getMessage().contains("上传文件过大"));
+        verify(sysFileRepository, never()).save(any());
+        verify(fileOperator, never()).presignPut(anyString(), any(), any());
+    }
+
+    @Test
+    void completeDirectUpload_whenOwnerMismatch_shouldThrow() {
+        setCurrentUser("u1");
+        SysFile file = new SysFile("file-1");
+        file.setObjectName("private/202601/file-1.jpg");
+        file.setSuffix("jpg");
+        file.setCreateUser("u2");
+        when(sysFileRepository.findByObjectName(file.getObjectName())).thenReturn(file);
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                sysFileService.completeDirectUpload(file.getObjectName()));
+        assertTrue(ex.getMessage().contains("无权操作该文件"));
+        verify(fileOperator, never()).headObject(anyString());
+    }
+
+    @Test
+    void abortDirectMultipartUpload_whenOwnerMismatch_shouldThrow() {
+        setCurrentUser("u1");
+        SysFile file = new SysFile("file-1");
+        file.setObjectName("private/202601/file-1.mp4");
+        file.setExtra1("upload-1");
+        file.setCreateUser("u2");
+        when(sysFileRepository.findByObjectName(file.getObjectName())).thenReturn(file);
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                sysFileService.abortDirectMultipartUpload(file.getObjectName(), "upload-1"));
+        assertTrue(ex.getMessage().contains("无权操作该文件"));
+        verify(fileOperator, never()).abortMultipartUpload(anyString(), anyString());
+        assertNotEquals(FileStatus.PENDING_DELETE, file.getStatus());
+    }
+
+    @Test
+    void presignDirectUploadPart_whenOwnerMismatch_shouldThrow() {
+        setCurrentUser("u1");
+        SysFile file = new SysFile("file-1");
+        file.setObjectName("private/202601/file-1.mp4");
+        file.setExtra1("upload-1");
+        file.setCreateUser("u2");
+        when(sysFileRepository.findByObjectName(file.getObjectName())).thenReturn(file);
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                sysFileService.presignDirectUploadPart(file.getObjectName(), "upload-1", 1));
+        assertTrue(ex.getMessage().contains("无权操作该文件"));
+        verify(fileOperator, never()).presignUploadPart(anyString(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    void completeDirectUpload_whenActualSizeExceedsLimit_shouldDeleteObjectAndThrow() throws Exception {
+        SysFile file = new SysFile("file-1");
+        file.setObjectName("private/202601/file-1.jpg");
+        file.setSuffix("jpg");
+        when(sysFileRepository.findByObjectName(file.getObjectName())).thenReturn(file);
+        ObjectMetadata meta = new ObjectMetadata();
+        meta.setExists(true);
+        meta.setContentLength(20L * 1024 * 1024 + 1);
+        when(fileOperator.headObject(file.getObjectName())).thenReturn(meta);
+
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                sysFileService.completeDirectUpload(file.getObjectName()));
+        assertTrue(ex.getMessage().contains("上传文件过大"));
+        verify(fileOperator).delete(file.getObjectName());
+        verify(sysFileRepository, never()).save(any());
     }
 
     @Test

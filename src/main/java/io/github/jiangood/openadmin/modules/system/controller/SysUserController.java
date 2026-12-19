@@ -142,12 +142,13 @@ public class SysUserController {
         }
 
         Collection<String> orgIds = LoginTool.getOrgPermissions();
-        if (CollUtil.isNotEmpty(orgIds)) {
-            query.or(
-                    Spec.<SysUser>of().in(SysUser.Fields.unitId, orgIds),
-                    Spec.<SysUser>of().in(SysUser.Fields.orgId, orgIds)
-            );
+        if (CollUtil.isEmpty(orgIds)) {
+            return AjaxResult.ok().data(List.of());
         }
+        query.or(
+                Spec.<SysUser>of().in(SysUser.Fields.unitId, orgIds),
+                Spec.<SysUser>of().in(SysUser.Fields.orgId, orgIds)
+        );
 
         Page<SysUser> page = sysUserService.findAll(query, PageRequest.of(0, 200));
 

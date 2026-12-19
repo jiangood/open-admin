@@ -17,6 +17,7 @@ from ..core.security import (
     clear_login_failures,
     create_session,
     get_optional_user,
+    maybe_cleanup_login_state,
     get_permission_set,
     get_public_permissions,
     get_user_roles,
@@ -25,7 +26,7 @@ from ..core.security import (
     verify_password,
     record_login_failure,
 )
-from ..core.serializers import all_dict_items, article_dict
+from ..core.serializers import all_dict_items, article_dict, user_names_map
 from ..core.utils import (
     decode_web_password,
     get_client_ip,
@@ -56,6 +57,7 @@ def _preset_list(settings) -> list[dict]:
 @router.post("/login")
 async def login(request: Request, db: DbSession):
     settings = request.app.state.settings
+    maybe_cleanup_login_state(request.app.state, settings)
     if not check_login_rate_limit(request.app.state, get_client_ip(request)):
         return err("请求过于频繁，请稍后再试")
     started = time.perf_counter()
@@ -239,7 +241,7 @@ def login_info(request: Request, db: DbSession):
     articles = db.execute(
         select(SysArticle).where(SysArticle.enabled.is_(True)).order_by(SysArticle.seq.asc())
     ).scalars().all()
-    user_names = None
+    user_names = user_names_map(db)
     site_articles: dict[str, list[dict]] = {}
     for article in articles:
         item = article_dict(db, article, user_names)

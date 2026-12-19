@@ -3,6 +3,7 @@ package io.github.jiangood.openadmin.modules.system.service;
 import io.github.jiangood.openadmin.util.tree.TreeTool;
 import io.github.jiangood.openadmin.framework.config.MenuDefinition;
 import io.github.jiangood.openadmin.framework.data.BaseService;
+import io.github.jiangood.openadmin.util.BusinessException;
 import io.github.jiangood.openadmin.modules.system.entity.SysRole;
 import io.github.jiangood.openadmin.modules.system.entity.SysUser;
 import io.github.jiangood.openadmin.modules.system.repository.SysMenuRepository;
@@ -33,7 +34,10 @@ public class SysRoleService extends BaseService<SysRole> {
     @Override
     @Transactional
     public void deleteById(String id) {
-        roleRepository.findById(id).orElseThrow(() -> new IllegalArgumentException(MSG_ROLE_NOT_EXIST));
+        SysRole role = roleRepository.findById(id).orElseThrow(() -> new IllegalArgumentException(MSG_ROLE_NOT_EXIST));
+        if (role.isAdmin()) {
+            throw new BusinessException("内置管理员角色不允许删除");
+        }
         roleRepository.deleteById(id);
     }
 
@@ -129,7 +133,21 @@ public class SysRoleService extends BaseService<SysRole> {
             // 管理员角色保持通配符权限，避免被授权页勾选结果覆盖
             role.setPerms(List.of("*"));
         } else {
-            role.setPerms(perms);
+            List<String> requested = perms == null ? List.of() : new ArrayList<>(new LinkedHashSet<>(perms));
+            if (requested.contains("*")) {
+                throw new BusinessException("非管理员角色不能包含通配符权限 *");
+            }
+            Set<String> allowed = new HashSet<>();
+            for (MenuDefinition menu : list) {
+                allowed.addAll(menu.getPermCodes());
+            }
+            List<String> invalid = requested.stream()
+                    .filter(perm -> perm == null || !allowed.contains(perm))
+                    .toList();
+            if (!invalid.isEmpty()) {
+                throw new BusinessException("包含无效权限码: " + String.join(", ", invalid.stream().map(String::valueOf).toList()));
+            }
+            role.setPerms(requested);
         }
         role.setMenus(finalMenus);
         return roleRepository.save(role);
@@ -145,6 +163,12 @@ public class SysRoleService extends BaseService<SysRole> {
 
         SysRole db = repository.findById(input.getId())
                 .orElseThrow(() -> new IllegalArgumentException(MSG_ROLE_NOT_EXIST));
+        if (db.isAdmin()) {
+            if (input.getCode() != null && !"admin".equals(input.getCode().trim())) {
+                throw new BusinessException("内置管理员角色不允许修改编码");
+            }
+            input.setCode("admin");
+        }
         copyEditableFields(input, db);
         return db;
     }

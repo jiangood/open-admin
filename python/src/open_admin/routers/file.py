@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import mimetypes
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy import select
 
 from ..config import API_PREFIX
@@ -21,14 +20,15 @@ from ..core.files import (
     exists_physical,
     find_by_object_name,
     folder_tree,
+    mime_of,
+    open_s3_stream,
     physical_path,
-    read_physical,
     storage_type,
     thumb_key_of,
     upload_file,
     upload_image,
 )
-from ..core.response import ok
+from ..core.response import BusinessException, ok
 from ..core.security import get_current_user, require_perm
 from ..core.serializers import file_dict, user_names_map
 from ..core.utils import as_bool, parse_range
@@ -52,6 +52,80 @@ preview_router = APIRouter()
 
 def _preview_location(request: Request, object_name: str) -> str:
     return f"{API_PREFIX}/file/{object_name}"
+
+
+UPLOAD_READ_CHUNK = 1024 * 1024
+
+
+async def _read_upload_limited(upload: UploadFile, max_bytes: int) -> bytes:
+    declared_size = getattr(upload, "size", None)
+    if declared_size is not None and declared_size > max_bytes:
+        raise BusinessException("上传文件过大，请压缩后再试")
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload.read(UPLOAD_READ_CHUNK)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise BusinessException("上传文件过大，请压缩后再试")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _iter_s3_body(body, chunk_size: int = 64 * 1024):
+    try:
+        while True:
+            chunk = body.read(chunk_size)
+            if not chunk:
+                break
+            yield chunk
+    finally:
+        try:
+            body.close()
+        except Exception:
+            pass
+
+
+def _normalize_range_header(range_text: str | None, total_size: int | None) -> str | None:
+    if not range_text:
+        return None
+    text = str(range_text).strip()
+    if not text.lower().startswith("bytes="):
+        return None
+    spec = text[6:].strip()
+    if not spec or "," in spec or "-" not in spec:
+        return None
+    start_text, end_text = spec.split("-", 1)
+    start_text = start_text.strip()
+    end_text = end_text.strip()
+    try:
+        if start_text == "":
+            suffix = int(end_text)
+            if suffix <= 0:
+                return None
+            if total_size is not None and total_size > 0:
+                start = max(0, total_size - suffix)
+                return f"bytes={start}-{total_size - 1}"
+            return f"bytes=-{suffix}"
+        start = int(start_text)
+        if start < 0:
+            return None
+        if end_text == "":
+            if total_size is not None and total_size > 0 and start >= total_size:
+                return None
+            return f"bytes={start}-"
+        end = int(end_text)
+        if end < start:
+            return None
+        if total_size is not None and total_size > 0:
+            if start >= total_size:
+                return None
+            end = min(end, total_size - 1)
+        return f"bytes={start}-{end}"
+    except ValueError:
+        return None
 
 
 @router.get("/page")
@@ -118,7 +192,8 @@ async def upload(
     isPublic: str = Form("true"),
 ):
     settings = request.app.state.settings
-    data = await file.read()
+    max_bytes = settings.max_upload_mb * 1024 * 1024
+    data = await _read_upload_limited(file, max_bytes)
     row = upload_file(
         db,
         settings,
@@ -142,9 +217,10 @@ async def upload_image_view(
     isPublic: str = Form("true"),
 ):
     settings = request.app.state.settings
-    data = await file.read()
+    max_bytes = settings.max_upload_mb * 1024 * 1024
+    data = await _read_upload_limited(file, max_bytes)
     if thumb is not None:
-        thumb_data = await thumb.read()
+        thumb_data = await _read_upload_limited(thumb, max_bytes)
         thumb_name = thumb.filename
     else:
         thumb_data = data
@@ -182,20 +258,32 @@ def download(
     if row is None:
         return Response(status_code=404)
     settings = request.app.state.settings
-    mime = row.mime_type or mimetypes.guess_type(row.object_name)[0] or "application/octet-stream"
+    mime = mime_of(row.origin_name, (row.suffix or "").lower())
     if storage_type(settings) == "S3":
         if not exists_physical(settings, row.object_name):
             return Response(status_code=404)
-        filename = quote(row.origin_name or row.object_name)
-        return Response(
-            content=read_physical(settings, row.object_name),
+        filename = quote(row.origin_name or row.object_name, safe="")
+        stream = open_s3_stream(settings, row.object_name)
+        response_headers = {
+            "Content-Disposition": f"attachment; filename*=UTF-8''{filename}",
+            "X-Content-Type-Options": "nosniff",
+        }
+        if stream.get("content_length") is not None:
+            response_headers["Content-Length"] = str(stream["content_length"])
+        return StreamingResponse(
+            _iter_s3_body(stream["body"]),
             media_type=mime,
-            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
+            headers=response_headers,
         )
     path = physical_path(settings, row.object_name)
     if not path.exists():
         return Response(status_code=404)
-    return FileResponse(path, media_type=mime, filename=row.origin_name or row.object_name)
+    return FileResponse(
+        path,
+        media_type=mime,
+        filename=row.origin_name or row.object_name,
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/detail")
@@ -258,7 +346,9 @@ async def direct_upload_complete_endpoint(
     db: DbSession,
 ):
     payload = await read_json(request)
-    info = complete_direct_upload(db, request.app.state.settings, payload.get("objectName"))
+    info = complete_direct_upload(
+        db, request.app.state.settings, payload.get("objectName"), request.state.user.id
+    )
     return ok(
         {"objectName": info["objectName"], "name": info["name"]},
         location=info["location"],
@@ -278,6 +368,7 @@ async def direct_upload_part_endpoint(
         payload.get("objectName"),
         payload.get("uploadId"),
         part_number,
+        request.state.user.id,
     )
     return ok(info)
 
@@ -294,6 +385,7 @@ async def direct_upload_multipart_complete_endpoint(
         payload.get("objectName"),
         payload.get("uploadId"),
         payload.get("parts"),
+        request.state.user.id,
     )
     return ok(
         {"objectName": info["objectName"], "name": info["name"]},
@@ -312,6 +404,7 @@ async def direct_upload_multipart_abort_endpoint(
         request.app.state.settings,
         payload.get("objectName"),
         payload.get("uploadId"),
+        request.state.user.id,
     )
     return ok()
 
@@ -339,12 +432,36 @@ def preview(
             stream_name = thumb_name
     if not exists_physical(settings, stream_name):
         return Response(status_code=404)
-    mime = row.mime_type or mimetypes.guess_type(stream_name)[0] or "application/octet-stream"
-    filename = quote(row.origin_name or stream_name)
+    mime = mime_of(row.origin_name, suffix)
+    filename = quote(row.origin_name or stream_name, safe="")
     headers = {
         "Content-Disposition": f"inline; filename*=UTF-8''{filename}",
         "Accept-Ranges": "bytes",
+        "X-Content-Type-Options": "nosniff",
     }
     if storage_type(settings) == "S3":
-        return Response(content=read_physical(settings, stream_name), media_type=mime, headers=headers)
+        range_header = _normalize_range_header(
+            request.headers.get("range"), int(row.size) if row.size is not None else None
+        )
+        if range_header:
+            try:
+                stream = open_s3_stream(settings, stream_name, range_header)
+            except Exception:
+                range_header = None
+                stream = open_s3_stream(settings, stream_name)
+        else:
+            stream = open_s3_stream(settings, stream_name)
+        response_headers = dict(headers)
+        status_code = 200
+        if range_header and stream.get("content_range"):
+            status_code = 206
+            response_headers["Content-Range"] = str(stream["content_range"])
+        if stream.get("content_length") is not None:
+            response_headers["Content-Length"] = str(stream["content_length"])
+        return StreamingResponse(
+            _iter_s3_body(stream["body"]),
+            status_code=status_code,
+            media_type=mime,
+            headers=response_headers,
+        )
     return FileResponse(physical_path(settings, stream_name), media_type=mime, headers=headers)

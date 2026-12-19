@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import threading
 from dataclasses import dataclass, field
 from typing import Any
@@ -304,6 +305,92 @@ def _coerce(spec: ConfigSpec, value: Any) -> Any:
     return value
 
 
+def _check_range(spec: ConfigSpec, value: float) -> None:
+    if spec.min is not None and value < spec.min:
+        raise BusinessException(f"配置项 {spec.label} 不能小于 {spec.min:g}")
+    if spec.max is not None and value > spec.max:
+        raise BusinessException(f"配置项 {spec.label} 不能大于 {spec.max:g}")
+
+
+def _validate_value(spec: ConfigSpec, value: Any) -> Any:
+    if spec.type == "bool":
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, int) and value in (0, 1):
+            return bool(value)
+        text = "" if value is None else str(value).strip().lower()
+        if text in ("true", "1"):
+            return True
+        if text in ("false", "0"):
+            return False
+        raise BusinessException(f"配置项 {spec.label} 需为布尔值")
+
+    if spec.type == "int":
+        if value is None or isinstance(value, bool):
+            raise BusinessException(f"配置项 {spec.label} 需为整数")
+        try:
+            if isinstance(value, int):
+                number = value
+            elif isinstance(value, float):
+                if not value.is_integer():
+                    raise ValueError
+                number = int(value)
+            else:
+                number = int(str(value).strip())
+        except (TypeError, ValueError):
+            raise BusinessException(f"配置项 {spec.label} 需为整数") from None
+        _check_range(spec, number)
+        return number
+
+    if spec.type == "float":
+        if value is None or isinstance(value, bool):
+            raise BusinessException(f"配置项 {spec.label} 需为数字")
+        try:
+            number = float(value) if isinstance(value, (int, float)) else float(str(value).strip())
+        except (TypeError, ValueError):
+            raise BusinessException(f"配置项 {spec.label} 需为数字") from None
+        if not math.isfinite(number):
+            raise BusinessException(f"配置项 {spec.label} 需为数字")
+        _check_range(spec, number)
+        return number
+
+    if spec.type == "list":
+        if isinstance(value, list):
+            items = [str(item).strip() for item in value if item is not None and str(item).strip()]
+        elif value is None or value == "":
+            items = []
+        else:
+            items = [part.strip() for part in str(value).split(",") if part.strip()]
+        if (spec.required or not spec.allow_empty) and not items:
+            raise BusinessException(f"配置项 {spec.label} 不能为空")
+        return items
+
+    if spec.type == "select":
+        if value is None:
+            if spec.required or not spec.allow_empty:
+                raise BusinessException(f"配置项 {spec.label} 不能为空")
+            return None
+        text = str(value).strip()
+        if not text:
+            if spec.required or not spec.allow_empty:
+                raise BusinessException(f"配置项 {spec.label} 不能为空")
+            return ""
+        if spec.options:
+            allowed = {str(option.get("value")) for option in spec.options}
+            if text not in allowed:
+                raise BusinessException(f"配置项 {spec.label} 的取值不在可选范围内")
+        return text
+
+    if value is None:
+        if spec.required or not spec.allow_empty:
+            raise BusinessException(f"配置项 {spec.label} 不能为空")
+        return None
+    text = str(value).strip()
+    if not text and (spec.required or not spec.allow_empty):
+        raise BusinessException(f"配置项 {spec.label} 不能为空")
+    return text
+
+
 class ConfigService:
     def __init__(self, db, settings=None):
         self.db = db
@@ -404,7 +491,7 @@ class ConfigService:
         return values
 
     def _serialize(self, spec: ConfigSpec, value: Any) -> str:
-        coerced = _coerce(spec, value)
+        coerced = _validate_value(spec, value)
         return json.dumps(coerced, ensure_ascii=False)
 
     def update(self, values: list[tuple[str, Any]] | dict[str, Any]) -> list[str]:

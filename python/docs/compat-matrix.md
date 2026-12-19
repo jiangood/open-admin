@@ -44,7 +44,7 @@
 | 菜单 | `/api/sys-menu/menu-tree` | ✅ | TreeOption 结构 |
 | 字典 | `/api/dict/*` | ✅ | 类型树/CRUD/选项、字典项分页/CRUD；内置枚举字典幂等同步 |
 | 系统参数 | `/api/sys-config/*` | ✅ | items / system / update / reset / value；声明式配置定义；运行参数页正确显示本地/S3 存储方式与日志目录 |
-| 文件 | `/api/sys-file/*`、`/api/file/{objectName}`、`/api/tinymce/*`、`/api/avatars/*` | ✅ | 上传、图片+缩略图、预览、下载、删除/批量删除、目录树；首次/CLI 清理临时文件；本地存储；静态资源目录即 URL（`static/api/**` → `/api/**`）；`public/` 文件匿名预览，本地预览支持 HTTP Range |
+| 文件 | `/api/sys-file/*`、`/api/file/{objectName}`、`/api/tinymce/*`、`/api/avatars/*` | ✅ | 上传、图片+缩略图、预览、下载、删除/批量删除、目录树；首次/CLI 清理临时文件；本地存储；静态资源目录即 URL（`static/api/**` → `/api/**`）；`public/` 文件匿名预览，本地与 S3 预览支持 HTTP Range 分段读取 |
 | 文章 | `/api/article/*` | ✅ | 分页/CRUD/get-by-code/list-by-position；文件确认/丢弃事务 |
 | 操作日志 | `/api/sys-log/page` | ✅ | 条件查询、时间范围、分页 |
 | 在线用户 | `/api/sys-online-user/*` | ✅ | DB 会话视图、最近操作关联、强制下线 |
@@ -58,7 +58,7 @@
 | 运行日志 | `/api/sys/log/**` | ✅ | 按 key 前缀鉴权（`job`→`job:read`，`task/{logId}` 按任务 permission 动态鉴权）；支持 raw 纯文本、分片段 JSON `{content,nextOffset,eof}`、单次上限 4MB、UTF-8 边界切分 |
 | 邮件发送 | 系统参数「邮件发送」分组 + `core.mail.MailService` | ✅ | QQ/企业邮/163/126/Outlook/Gmail/阿里企业邮；支持 HTML、附件、内联图片、HTTP/SOCKS5 代理；授权码为 secret 字段（留空不覆盖） |
 | 临时文件清理 | `CleanTempFileJob` | ✅ | 自动注册默认定时任务（每日 03:00），标记过期临时文件/孤儿文件并删除待删记录；文件管理页清理逻辑与 CLI 保留 |
-| 对象存储 / 直传 | `/api/sys-file/direct-upload/**`、`core/files.py` | ✅ | `LOCAL`（默认）与 `S3`（boto3，endpoint/region/path-style）；S3 支持预签名 PUT、分片上传 part-url/complete/abort、服务端代理上传与 S3 预览/下载/删除；fake client 单测 + moto S3 HTTP 服务端到端验证通过 |
+| 对象存储 / 直传 | `/api/sys-file/direct-upload/**`、`core/files.py` | ✅ | `LOCAL`（默认）与 `S3`（boto3，endpoint/region/path-style）；S3 支持预签名 PUT、分片上传 part-url/complete/abort、服务端代理上传与 S3 流式预览/Range/下载/删除；fake client 单测 + moto S3 HTTP 服务端端到端验证通过 |
 
 ## 尚未包含 / 后续阶段
 
@@ -73,7 +73,6 @@
 - 会话数据存储在数据库表 `sys_session`（Java 为 Tomcat 内存 Session），因此多实例共享在线会话；会话过期由每次请求访问时惰性校验，无独立后台 Session 清理线程。
 - 登录失败只保留锁定与 IP 限流（10 次/60 秒），未实现 Java 失败次数下的指数退避等待（1/2/4/8 秒）。
 - 上传文件按后缀白名单与禁止后缀校验，未做 Java `FileTypeUtil` 文件头魔数检测（例如伪装后缀的可执行文件、WebP 后缀自动纠正）。
-- S3 预览/下载当前由服务端读取整个对象后返回，未透传 HTTP Range 分段流（本地存储已由 FileResponse 支持 Range/206）。
 - 默认按同源代理部署（Vite/Nginx 将 `/api` 转发到后端）；跨源客户端需配置 `sys.allowed-origins` / `SYS_ALLOWED_ORIGINS` 与跨站 Cookie（`server.session.cookie.same-site: none` / `SERVER_SESSION_COOKIE_SAME_SITE=none` 时自动 Secure）。
 - 操作日志仅记录显式埋点的业务写操作及认证流程；业务操作失败（抛异常/校验失败）和 `@Log` 级别的方法级失败记录未自动落库，耗时通过请求中间件统一补齐。
 - 登录失败计数保存在当前进程内存，多 worker/多实例部署时锁定计数不共享。

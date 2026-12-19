@@ -140,6 +140,8 @@ async def update(
         if pid == org.id:
             raise BusinessException("父节点不能和本节点一致，请重新选择父节点")
         if pid:
+            if db.get(SysOrg, pid) is None:
+                raise BusinessException("父机构不存在")
             child_ids = _descendant_ids(db, org.id)
             if pid in child_ids:
                 raise BusinessException("父节点不能为本节点的子节点，请重新选择父节点")

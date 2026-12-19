@@ -4,11 +4,13 @@ import io
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from open_admin.app import create_app
 from open_admin.config import Settings
 from open_admin.core import files as files_module
 from open_admin.core.utils import encode_web_password
+from open_admin.models import SysFile
 
 
 class FakeS3Client:
@@ -30,10 +32,29 @@ class FakeS3Client:
             raise RuntimeError("NotFound")
         return {"ContentLength": len(self.objects[Key]), "ContentType": "image/jpeg"}
 
-    def get_object(self, Bucket, Key):
+    def get_object(self, Bucket, Key, **kwargs):
         if Key not in self.objects:
             raise RuntimeError("NoSuchKey")
-        return {"Body": io.BytesIO(self.objects[Key])}
+        data = self.objects[Key]
+        range_header = kwargs.get("Range")
+        if range_header:
+            spec = str(range_header)[6:]
+            start_text, end_text = spec.split("-", 1)
+            if start_text == "":
+                suffix = int(end_text)
+                start = max(0, len(data) - suffix)
+                end = len(data) - 1
+            else:
+                start = int(start_text)
+                end = int(end_text) if end_text else len(data) - 1
+            end = min(end, len(data) - 1)
+            chunk = data[start : end + 1]
+            return {
+                "Body": io.BytesIO(chunk),
+                "ContentLength": len(chunk),
+                "ContentRange": f"bytes {start}-{end}/{len(data)}",
+            }
+        return {"Body": io.BytesIO(data), "ContentLength": len(data)}
 
     def generate_presigned_url(self, ClientMethod, Params, ExpiresIn):
         self.calls.append(("presign", ClientMethod, Params))
@@ -97,6 +118,15 @@ def test_s3_storage_proxy_and_direct_upload(tmp_path: Path, monkeypatch):
     obj = r.json()["data"]["objectName"]
     assert obj in fake.objects and fake.objects[obj] == payload
     assert client.get(f"/api/file/{obj}").content == payload
+    r = client.get(f"/api/file/{obj}", headers={"Range": "bytes=2-5"})
+    assert r.status_code == 206 and r.content == payload[2:6]
+    assert r.headers["content-range"] == f"bytes 2-5/{len(payload)}"
+    assert r.headers["content-length"] == "4"
+    assert r.headers["accept-ranges"] == "bytes"
+    r = client.get(f"/api/file/{obj}", headers={"Range": "bytes=-4"})
+    assert r.status_code == 206 and r.content == payload[-4:]
+    r = client.get(f"/api/file/{obj}", headers={"Range": "bytes=999-"})
+    assert r.status_code == 200 and r.content == payload
     r = client.get(f"/api/sys-file/download/{obj}")
     assert r.status_code == 200 and r.content == payload
     assert "attachment" in r.headers.get("content-disposition", "")
@@ -125,6 +155,44 @@ def test_s3_storage_proxy_and_direct_upload(tmp_path: Path, monkeypatch):
     detail = client.get("/api/sys-file/detail", params={"objectName": info["objectName"]}).json()["data"]
     assert detail["size"] == len(b"direct-put-bytes")
     assert client.get(f"/api/file/{info['objectName']}").content == b"direct-put-bytes"
+
+    # direct upload ignores forged client contentType and serializes suffix-derived MIME
+    r = client.post(
+        "/api/sys-file/direct-upload/prepare",
+        json={
+            "originName": "evil.jpg",
+            "size": 13,
+            "isPublic": True,
+            "contentType": "text/html",
+        },
+    )
+    forged = r.json()["data"]
+    assert forged["supported"] is True and forged["mode"] == "put"
+    assert forged["headers"] == {"Content-Type": "image/jpeg"}
+    fake.objects[forged["objectName"]] = b"<script>x</script>"
+    r = client.post(
+        "/api/sys-file/direct-upload/complete",
+        json={"objectName": forged["objectName"]},
+    )
+    assert r.json()["success"] is True
+    detail = client.get(
+        "/api/sys-file/detail", params={"objectName": forged["objectName"]}
+    ).json()["data"]
+    assert detail["mimeType"] == "image/jpeg"
+    resp = client.get(f"/api/file/{forged['objectName']}")
+    assert resp.headers["content-type"].startswith("image/jpeg")
+    assert resp.headers["x-content-type-options"] == "nosniff"
+
+    # legacy rows with forged stored mime still preview safely using suffix-derived MIME
+    with app.state.session_factory() as db:
+        row = db.execute(
+            select(SysFile).where(SysFile.object_name == forged["objectName"])
+        ).scalar_one()
+        row.mime_type = "text/html"
+        db.commit()
+    resp = client.get(f"/api/file/{forged['objectName']}")
+    assert resp.headers["content-type"].startswith("image/jpeg")
+    assert resp.headers["x-content-type-options"] == "nosniff"
 
     # multipart direct upload
     r = client.post(
@@ -172,3 +240,100 @@ def test_s3_storage_proxy_and_direct_upload(tmp_path: Path, monkeypatch):
     assert r.json()["success"] is True
     assert any(c[0] == "abort_multipart_upload" and c[2] == aborted for c in fake.calls)
     assert client.get("/api/sys-file/detail", params={"objectName": aborted}).json()["data"] is None
+
+    # 声明的 size 超限在 prepare 阶段直接拒绝
+    r = client.post(
+        "/api/sys-file/direct-upload/prepare",
+        json={"originName": "big.jpg", "size": 21 * 1024 * 1024, "isPublic": True},
+    )
+    assert r.json()["success"] is False and "上传文件过大" in r.json()["message"]
+
+    # 实际对象大小超限在 complete 阶段拒绝并清理对象
+    original_mb = settings.max_upload_mb
+    settings.max_upload_mb = 1
+    try:
+        r = client.post(
+            "/api/sys-file/direct-upload/prepare",
+            json={"originName": "actual.jpg", "size": 10, "isPublic": True},
+        )
+        actual_info = r.json()["data"]
+        fake.objects[actual_info["objectName"]] = b"x" * (1024 * 1024 + 1)
+        r = client.post(
+            "/api/sys-file/direct-upload/complete",
+            json={"objectName": actual_info["objectName"]},
+        )
+        assert r.json()["success"] is False and "上传文件过大" in r.json()["message"]
+        assert actual_info["objectName"] not in fake.objects
+    finally:
+        settings.max_upload_mb = original_mb
+
+    # 非上传者不能 complete / part-url / multipart complete / abort
+    r = client.post(
+        "/api/sys-user/create",
+        json={"account": "uploader2", "name": "上传者2", "enabled": True},
+    )
+    other_pwd = r.json()["data"]["password"]
+    other = TestClient(app)
+    assert other.post(
+        "/api/auth/login",
+        json={"username": "uploader2", "password": encode_web_password(other_pwd)},
+    ).json()["success"] is True
+    assert other.post(
+        "/api/user-center/update-pwd", json={"newPassword": "Uploader2@1234"}
+    ).json()["success"] is True
+    other = TestClient(app)
+    assert other.post(
+        "/api/auth/login",
+        json={"username": "uploader2", "password": encode_web_password("Uploader2@1234")},
+    ).json()["success"] is True
+
+    owned = client.post(
+        "/api/sys-file/direct-upload/prepare",
+        json={"originName": "owned.jpg", "size": 4, "isPublic": True},
+    ).json()["data"]
+    fake.objects[owned["objectName"]] = b"data"
+    r = other.post(
+        "/api/sys-file/direct-upload/complete",
+        json={"objectName": owned["objectName"]},
+    )
+    assert r.json()["success"] is False and "无权操作该文件" in r.json()["message"]
+    assert owned["objectName"] in fake.objects
+    assert client.post(
+        "/api/sys-file/direct-upload/complete",
+        json={"objectName": owned["objectName"]},
+    ).json()["success"] is True
+
+    owned_mp = client.post(
+        "/api/sys-file/direct-upload/prepare",
+        json={"originName": "owned.mp4", "size": 10 * 1024 * 1024, "isPublic": True},
+    ).json()["data"]
+    r = other.post(
+        "/api/sys-file/direct-upload/multipart/part-url",
+        json={
+            "objectName": owned_mp["objectName"],
+            "uploadId": owned_mp["uploadId"],
+            "partNumber": 1,
+        },
+    )
+    assert r.json()["success"] is False and "无权操作该文件" in r.json()["message"]
+    r = other.post(
+        "/api/sys-file/direct-upload/multipart/complete",
+        json={
+            "objectName": owned_mp["objectName"],
+            "uploadId": owned_mp["uploadId"],
+            "parts": [{"partNumber": 1, "etag": "e1"}],
+        },
+    )
+    assert r.json()["success"] is False and "无权操作该文件" in r.json()["message"]
+    r = other.post(
+        "/api/sys-file/direct-upload/multipart/abort",
+        json={"objectName": owned_mp["objectName"], "uploadId": owned_mp["uploadId"]},
+    )
+    assert r.json()["success"] is False and "无权操作该文件" in r.json()["message"]
+    assert client.get(
+        "/api/sys-file/detail", params={"objectName": owned_mp["objectName"]}
+    ).json()["data"] is not None
+    assert client.post(
+        "/api/sys-file/direct-upload/multipart/abort",
+        json={"objectName": owned_mp["objectName"], "uploadId": owned_mp["uploadId"]},
+    ).json()["success"] is True

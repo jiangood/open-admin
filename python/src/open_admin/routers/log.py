@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from ..core.audit import request_actor, write_log
 from ..core.response import BusinessException, ok
@@ -75,15 +77,36 @@ def online_page(
     current_session_id = request.state.session_record.id if request.state.session_record else None
     sessions = active_sessions(db)
     user_ids = {s.user_id for s in sessions if s.user_id}
-    latest_by_user_ip: dict[tuple[str, str | None], SysLog] = {}
+    latest_by_user_ip: dict[tuple[str, str | None], SimpleNamespace] = {}
     if user_ids:
+        row_number = func.row_number().over(
+            partition_by=(SysLog.user_id, SysLog.ip),
+            order_by=(SysLog.operation_time.desc(), SysLog.id.desc()),
+        ).label("rn")
+        latest_subquery = (
+            select(
+                SysLog.user_id.label("user_id"),
+                SysLog.ip.label("ip"),
+                SysLog.operation.label("operation"),
+                SysLog.operation_time.label("operation_time"),
+                row_number,
+            )
+            .where(SysLog.user_id.in_(user_ids))
+            .subquery()
+        )
         logs = db.execute(
-            select(SysLog).where(SysLog.user_id.in_(user_ids)).order_by(SysLog.operation_time.desc())
-        ).scalars().all()
+            select(
+                latest_subquery.c.user_id,
+                latest_subquery.c.ip,
+                latest_subquery.c.operation,
+                latest_subquery.c.operation_time,
+            ).where(latest_subquery.c.rn == 1)
+        ).all()
         for row in logs:
-            key = (row.user_id, row.ip)
-            if key not in latest_by_user_ip:
-                latest_by_user_ip[key] = row
+            latest_by_user_ip[(row.user_id, row.ip)] = SimpleNamespace(
+                operation=row.operation,
+                operation_time=row.operation_time,
+            )
     rows = []
     for sess in sessions:
         if keyword:

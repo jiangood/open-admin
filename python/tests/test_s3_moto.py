@@ -89,6 +89,9 @@ def test_real_s3_with_moto_server(tmp_path: Path):
         obj = r.json()["data"]["objectName"]
         assert s3.get_object(Bucket="test-bucket", Key=obj)["Body"].read() == payload
         assert client.get(f"/api/file/{obj}").content == payload
+        r = client.get(f"/api/file/{obj}", headers={"Range": "bytes=1-4"})
+        assert r.status_code == 206 and r.content == payload[1:5]
+        assert r.headers["content-range"] == f"bytes 1-4/{len(payload)}"
         assert client.get(f"/api/sys-file/download/{obj}").content == payload
 
         # single presigned PUT

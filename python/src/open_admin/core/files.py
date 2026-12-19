@@ -4,6 +4,7 @@ import mimetypes
 import os
 import re
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Iterable
 
@@ -53,6 +54,10 @@ def _mime_of(original: str | None, suffix: str) -> str:
     return mime or "application/octet-stream"
 
 
+def mime_of(original: str | None, suffix: str) -> str:
+    return _mime_of(original, suffix)
+
+
 def _gen_object_name(suffix: str, is_public: bool, image: bool = False) -> str:
     prefix = "public" if is_public else "private"
     yyyymm = now().strftime("%Y%m")
@@ -84,7 +89,13 @@ def _s3_bucket(settings) -> str:
     return bucket
 
 
-def _s3_client(settings):
+def _create_s3_client(
+    endpoint: str | None,
+    region: str,
+    access_key: str | None,
+    secret_key: str | None,
+    path_style: bool,
+):
     try:
         import boto3
         from botocore.config import Config
@@ -92,15 +103,36 @@ def _s3_client(settings):
         raise BusinessException("S3 文件存储需要安装 boto3") from exc
     kwargs = {
         "service_name": "s3",
-        "endpoint_url": getattr(settings, "s3_endpoint", None) or None,
-        "region_name": getattr(settings, "s3_region", "us-east-1") or "us-east-1",
-        "aws_access_key_id": getattr(settings, "s3_access_key", None) or None,
-        "aws_secret_access_key": getattr(settings, "s3_secret_key", None) or None,
+        "endpoint_url": endpoint or None,
+        "region_name": region or "us-east-1",
+        "aws_access_key_id": access_key or None,
+        "aws_secret_access_key": secret_key or None,
         "config": Config(
-            s3={"addressing_style": "path" if getattr(settings, "s3_path_style", True) else "virtual"}
+            s3={"addressing_style": "path" if path_style else "virtual"}
         ),
     }
     return boto3.client(**kwargs)
+
+
+@lru_cache(maxsize=8)
+def _cached_s3_client(
+    endpoint: str | None,
+    region: str,
+    access_key: str | None,
+    secret_key: str | None,
+    path_style: bool,
+):
+    return _create_s3_client(endpoint, region, access_key, secret_key, path_style)
+
+
+def _s3_client(settings):
+    return _cached_s3_client(
+        getattr(settings, "s3_endpoint", None) or None,
+        getattr(settings, "s3_region", "us-east-1") or "us-east-1",
+        getattr(settings, "s3_access_key", None) or None,
+        getattr(settings, "s3_secret_key", None) or None,
+        bool(getattr(settings, "s3_path_style", True)),
+    )
 
 
 def save_physical(settings, object_name: str, data: bytes) -> None:
@@ -145,6 +177,21 @@ def read_physical(settings, object_name: str) -> bytes:
     if not path.exists():
         raise BusinessException("文件不存在:" + object_name)
     return path.read_bytes()
+
+
+def open_s3_stream(settings, object_name: str, byte_range: str | None = None) -> dict:
+    kwargs = {"Bucket": _s3_bucket(settings), "Key": object_name}
+    if byte_range:
+        kwargs["Range"] = byte_range
+    response = _s3_client(settings).get_object(**kwargs)
+    body = response.get("Body")
+    if body is None:
+        raise BusinessException("文件不存在:" + object_name)
+    return {
+        "body": body,
+        "content_length": response.get("ContentLength"),
+        "content_range": response.get("ContentRange"),
+    }
 
 
 def _store(
@@ -220,6 +267,8 @@ def upload_image(
 ) -> SysFile:
     suffix = _validate_suffix(original_filename, settings)
     _validate_suffix(thumb_filename or original_filename, settings)
+    if len(thumb_data) > settings.max_upload_mb * 1024 * 1024:
+        raise BusinessException("上传文件过大，请压缩后再试")
     return _store(
         db,
         settings,
@@ -487,18 +536,34 @@ def _require_s3(settings) -> None:
         raise BusinessException("当前文件存储不支持直传")
 
 
-def _require_direct_file(db: Session, settings, object_name: str | None, upload_id: str | None = None) -> SysFile:
+def _ensure_direct_owner(row: SysFile, user_id: str | None) -> None:
+    if user_id and row.create_user and row.create_user != user_id:
+        raise BusinessException("无权操作该文件")
+
+
+def _require_direct_file(
+    db: Session,
+    settings,
+    object_name: str | None,
+    upload_id: str | None = None,
+    user_id: str | None = None,
+) -> SysFile:
     if not object_name:
         raise BusinessException("objectName不能为空")
     row = find_by_object_name(db, object_name)
     if row is None:
         raise BusinessException("直传文件记录不存在")
+    _ensure_direct_owner(row, user_id)
     if upload_id is not None:
         if not upload_id:
             raise BusinessException("uploadId不能为空")
         if row.extra1 and upload_id != row.extra1:
             raise BusinessException("uploadId不匹配")
     return row
+
+
+def _max_upload_bytes(settings) -> int:
+    return settings.max_upload_mb * 1024 * 1024
 
 
 def direct_upload_prepare(
@@ -512,6 +577,10 @@ def direct_upload_prepare(
 ) -> dict:
     if not _is_s3(settings):
         return {"supported": False}
+    if size is not None and int(size) < 0:
+        raise BusinessException("文件大小不合法")
+    if size is not None and int(size) > _max_upload_bytes(settings):
+        raise BusinessException("上传文件过大，请压缩后再试")
     if not origin_name or not str(origin_name).strip():
         raise BusinessException("文件名不能为空")
     suffix = _validate_suffix(origin_name, settings)
@@ -519,7 +588,7 @@ def direct_upload_prepare(
     bucket = _s3_bucket(settings)
     client = _s3_client(settings)
     object_name = _gen_object_name(suffix, pub)
-    resolved_content_type = content_type or _mime_of(origin_name, suffix)
+    resolved_content_type = _mime_of(origin_name, suffix)
     current = now()
     row = SysFile(
         id=uuid7(),
@@ -578,16 +647,20 @@ def direct_upload_prepare(
     return result
 
 
-def direct_upload_complete(db: Session, settings, object_name: str | None) -> dict:
+def direct_upload_complete(db: Session, settings, object_name: str | None, user_id: str | None = None) -> dict:
     _require_s3(settings)
-    row = _require_direct_file(db, settings, object_name)
+    row = _require_direct_file(db, settings, object_name, user_id=user_id)
     meta = _s3_client(settings).head_object(
         Bucket=_s3_bucket(settings), Key=row.object_name
     )
-    if not meta or int(meta.get("ContentLength") or 0) <= 0 and meta.get("ContentLength") is None:
+    if not meta or meta.get("ContentLength") is None:
         raise BusinessException("直传文件校验失败：对象不存在")
-    if meta.get("ContentLength") is not None and int(meta["ContentLength"]) > 0:
-        row.size = int(meta["ContentLength"])
+    content_length = int(meta.get("ContentLength") or 0)
+    if content_length > _max_upload_bytes(settings):
+        delete_physical(settings, row.object_name)
+        raise BusinessException("上传文件过大，请压缩后再试")
+    if content_length > 0:
+        row.size = content_length
     if meta.get("ContentType") and not row.mime_type:
         row.mime_type = meta["ContentType"]
     row.extra1 = None
@@ -607,11 +680,12 @@ def direct_upload_part_url(
     object_name: str | None,
     upload_id: str | None,
     part_number: int,
+    user_id: str | None = None,
 ) -> dict:
     _require_s3(settings)
     if part_number <= 0:
         raise BusinessException("partNumber必须大于0")
-    row = _require_direct_file(db, settings, object_name, upload_id)
+    row = _require_direct_file(db, settings, object_name, upload_id, user_id)
     upload_url = _s3_client(settings).generate_presigned_url(
         "upload_part",
         Params={
@@ -637,11 +711,12 @@ def direct_upload_multipart_complete(
     object_name: str | None,
     upload_id: str | None,
     parts: list | None,
+    user_id: str | None = None,
 ) -> dict:
     _require_s3(settings)
     if not parts:
         raise BusinessException("分片信息不能为空")
-    row = _require_direct_file(db, settings, object_name, upload_id)
+    row = _require_direct_file(db, settings, object_name, upload_id, user_id)
     normalized = []
     for part in parts:
         if not isinstance(part, dict):
@@ -664,8 +739,12 @@ def direct_upload_multipart_complete(
     meta = client.head_object(Bucket=_s3_bucket(settings), Key=row.object_name)
     if not meta:
         raise BusinessException("直传文件校验失败：对象不存在")
-    if meta.get("ContentLength") is not None and int(meta["ContentLength"]) > 0:
-        row.size = int(meta["ContentLength"])
+    content_length = int(meta.get("ContentLength") or 0)
+    if content_length > _max_upload_bytes(settings):
+        delete_physical(settings, row.object_name)
+        raise BusinessException("上传文件过大，请压缩后再试")
+    if content_length > 0:
+        row.size = content_length
     if meta.get("ContentType") and not row.mime_type:
         row.mime_type = meta["ContentType"]
     row.extra1 = None
@@ -684,11 +763,13 @@ def direct_upload_multipart_abort(
     settings,
     object_name: str | None,
     upload_id: str | None,
+    user_id: str | None = None,
 ) -> None:
     _require_s3(settings)
     row = find_by_object_name(db, object_name or "")
     if row is None:
         return
+    _ensure_direct_owner(row, user_id)
     if upload_id and row.extra1 and upload_id != row.extra1:
         raise BusinessException("uploadId不匹配")
     uid = upload_id or row.extra1

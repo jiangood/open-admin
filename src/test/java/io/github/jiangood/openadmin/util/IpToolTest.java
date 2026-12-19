@@ -52,6 +52,22 @@ class IpToolTest {
     }
 
     @Test
+    void testGetIpPrefersRealIpAndUsesLastForwarded() {
+        when(mockRequest.getHeader("X-Real-IP")).thenReturn("9.9.9.9");
+        when(mockRequest.getHeader("X-Forwarded-For")).thenReturn("1.2.3.4, 5.6.7.8");
+
+        assertEquals("9.9.9.9", IpTool.getIp(mockRequest));
+    }
+
+    @Test
+    void testGetIpUsesLastForwardedIp() {
+        when(mockRequest.getHeader("X-Real-IP")).thenReturn(null);
+        when(mockRequest.getHeader("X-Forwarded-For")).thenReturn("1.2.3.4, 5.6.7.8");
+
+        assertEquals("5.6.7.8", IpTool.getIp(mockRequest));
+    }
+
+    @Test
     void testGetAddress() {
         when(mockRequest.getHeader("X-Forwarded-For")).thenReturn(null);
         when(mockRequest.getHeader("Proxy-Client-IP")).thenReturn(null);

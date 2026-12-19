@@ -37,7 +37,11 @@ def test_default_same_origin_cookie_and_no_cors(tmp_path: Path):
     )
     assert "access-control-allow-origin" not in preflight.headers
 
-    resp = _login(client, app, headers={"Origin": ALLOWED_ORIGIN})
+    denied = _login(client, app, headers={"Origin": ALLOWED_ORIGIN})
+    assert denied.json()["success"] is False and denied.json()["code"] == 403
+    assert "access-control-allow-origin" not in denied.headers
+
+    resp = _login(client, app)
     assert resp.json()["success"] is True
     assert "access-control-allow-origin" not in resp.headers
     cookie = resp.headers.get("set-cookie", "").lower()
@@ -98,6 +102,62 @@ def test_cross_origin_cors_and_cookie(tmp_path: Path):
     cleared = logout.headers.get("set-cookie", "").lower()
     assert "samesite=none" in cleared
     assert "; secure" in cleared
+
+
+def test_csrf_rejects_cross_origin_writes_and_allows_same_origin_or_whitelist(tmp_path: Path):
+    app = create_app(make_settings(tmp_path, "csrf.db"))
+    client = TestClient(app)
+    password = app.state.initial_admin_password
+    payload = {"username": "admin", "password": encode_web_password(password)}
+
+    r = client.post(
+        "/api/auth/login",
+        json=payload,
+        headers={"Origin": "https://evil.example"},
+    )
+    assert r.status_code == 200
+    assert r.json()["success"] is False and r.json()["code"] == 403
+
+    r = client.post(
+        "/api/auth/login",
+        json=payload,
+        headers={"Origin": "http://testserver"},
+    )
+    assert r.json()["success"] is True
+
+    r = client.post(
+        "/api/auth/login",
+        json=payload,
+        headers={"Sec-Fetch-Site": "cross-site"},
+    )
+    assert r.json()["success"] is False and r.json()["code"] == 403
+
+    r = client.post(
+        "/api/auth/login",
+        json=payload,
+        headers={"Referer": "https://evil.example/attack.html"},
+    )
+    assert r.json()["success"] is False and r.json()["code"] == 403
+
+    # 非写方法不受影响
+    r = client.get(
+        "/api/public/site-info",
+        headers={"Origin": "https://evil.example"},
+    )
+    assert r.json()["success"] is True
+
+    # 配置的跨源白名单继续放行
+    app2 = create_app(
+        make_settings(tmp_path, "csrf-allow.db", allowed_origins="https://tauri.localhost")
+    )
+    client2 = TestClient(app2)
+    payload2 = {"username": "admin", "password": encode_web_password(app2.state.initial_admin_password)}
+    r = client2.post(
+        "/api/auth/login",
+        json=payload2,
+        headers={"Origin": "https://tauri.localhost", "Sec-Fetch-Site": "cross-site"},
+    )
+    assert r.json()["success"] is True
 
 
 def test_invalid_cross_origin_settings(tmp_path: Path):

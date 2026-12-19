@@ -24,6 +24,7 @@ from ..core.seed import dict_label
 from ..core.serializers import (
     fmt_dt,
     get_roles_for_user,
+    get_roles_map_for_users,
     log_dict,
     org_names_map,
     org_type_icon,
@@ -131,7 +132,8 @@ def page(
     page_no, size = page_params(request)
     rows, total = paginate(db, stmt, page_no, size)
     org_names = org_names_map(db)
-    content = [user_vo(db, u, org_names) for u in rows]
+    roles_map = get_roles_map_for_users(db, [u.id for u in rows])
+    content = [user_vo(db, u, org_names, roles_map.get(u.id, [])) for u in rows]
     return ok(page_payload(content, total, page_no, size))
 
 
@@ -148,7 +150,8 @@ def by_ids(
         return ok([])
     rows = db.execute(select(SysUser).where(SysUser.id.in_(ids))).scalars().all()
     org_names = org_names_map(db)
-    return ok([user_vo(db, u, org_names) for u in rows])
+    roles_map = get_roles_map_for_users(db, [u.id for u in rows])
+    return ok([user_vo(db, u, org_names, roles_map.get(u.id, [])) for u in rows])
 
 
 @router.post("/create")
@@ -311,8 +314,9 @@ def options(request: Request, db: DbSession):
     if search_text:
         stmt = stmt.where(SysUser.name.like(f"%{search_text}%"))
     org_perms = get_org_permissions(db, user)
-    if org_perms:
-        stmt = stmt.where(or_(SysUser.unit_id.in_(org_perms), SysUser.org_id.in_(org_perms)))
+    if not org_perms:
+        return ok([])
+    stmt = stmt.where(or_(SysUser.unit_id.in_(org_perms), SysUser.org_id.in_(org_perms)))
     rows = db.execute(stmt.limit(200)).scalars().all()
     org_names = org_names_map(db)
     result = []
@@ -712,18 +716,17 @@ async def update_info(request: Request, db: DbSession):
             raise BusinessException("手机号格式不正确")
         if len(phone) > 11:
             raise BusinessException("手机号长度不能超过11位")
+        user.phone = phone or None
     if email is not None:
         email = str(email).strip()
         if email and (len(email) > 30 or not EMAIL_RE.match(email)):
             raise BusinessException("邮箱格式不正确")
+        user.email = email or None
     if avatar is None or not str(avatar).strip():
         raise BusinessException("头像不能为空")
     avatar = str(avatar).strip()
     if len(avatar) > 255:
         raise BusinessException("头像地址过长")
-    if "phone" in payload:
-        user.phone = phone or None
-    user.email = email or None
     user.avatar = avatar
     actor_id, _ = request_actor(request)
     user.update_time = now()

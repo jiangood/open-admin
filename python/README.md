@@ -303,7 +303,7 @@ python/
 - 菜单：兼容 `menus:` YAML 结构（`pid`/`seq`/`type: divider`/`perms`/`path`/`icon`），同一菜单 id 重复定义启动报错。
 - 固定 `/api` 前缀：后端路由全部挂在 `/api` 下；前端 `ApiConfig.ts` 写死默认值 `/api`；`web/.env*` 不再配置 `VITE_SERVER_SERVLET_CONTEXT_PATH`；生产反向代理只需转发 `/api`。
 - 静态资源按目录结构直接映射：`python/src/open_admin/static/api/**` 对应 URL `/api/**`（`api/avatars/avatar-*.svg`、`api/tinymce/tinymce.min.js` 分别提供 `/api/avatars/...`、`/api/tinymce/...`），新增资源只需放进 `static/api/` 对应子目录，无需维护路由映射。
-- 文件直传：本地存储对 `POST /api/sys-file/direct-upload/prepare` 返回 `supported=false`，前端自动回退到 `/api/sys-file/upload`；`S3` 模式返回预签名 PUT / 分片上传参数，前端按契约直传对象存储；`/api/file/{objectName}` 支持缩略图参数 `?thumb=1` 与图片/PDF/视频预览；`public/` 前缀文件可匿名预览（登录页文章图片等），`private/` 前缀仍需登录；本地存储支持 HTTP Range 分段播放。
+- 文件直传：本地存储对 `POST /api/sys-file/direct-upload/prepare` 返回 `supported=false`，前端自动回退到 `/api/sys-file/upload`；`S3` 模式返回预签名 PUT / 分片上传参数，前端按契约直传对象存储；`/api/file/{objectName}` 支持缩略图参数 `?thumb=1` 与图片/PDF/视频预览；`public/` 前缀文件可匿名预览（登录页文章图片等），`private/` 前缀仍需登录；本地与 S3 存储的预览均支持 HTTP Range 分段读取（S3 流式转发，不整对象读入内存）。
 - 操作日志：登录/失败/登出与各业务写操作记录操作者账号、耗时、敏感参数脱敏；登录接口按 IP 限制 10 次/60 秒。
 - 后端生成并返回给浏览器的地址也带 `/api`（上传返回 `location` 为 `/api/file/{objectName}`，头像预设 `url` 为 `/api/avatars/avatar-N.svg`），可直接被浏览器加载。
 
@@ -327,7 +327,7 @@ python -m twine check dist/*
 cd python
 pytest -q
 # 如提供 MySQL 测试库，可运行同一套集成测试（见 tests/test_mysql.py）
-MYSQL_TEST_URL='mysql+pymysql://root:password@127.0.0.1:3306/open_admin_test?charset=utf8mb4' pytest -q
+TEST_DATABASE_URL='mysql+pymysql://root:password@127.0.0.1:3306/open_admin_test?charset=utf8mb4' pytest -q
 # 静态检查（包含业务项目示例）
 ruff check src tests examples
 ```

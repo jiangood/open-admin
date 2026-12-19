@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from open_admin.app import create_app
 from open_admin.core.utils import encode_web_password
+from open_admin.models import SysRole
 from helpers import make_settings
 
 
@@ -574,6 +575,24 @@ def test_system_crud_and_permissions(client, app):
     )
     assert r.json()["success"] is False
 
+    r = client.post(
+        "/api/user-center/update-info",
+        json={"avatar": "preset:avatar-4"},
+    )
+    assert r.json()["success"] is True
+    info = client.get("/api/user-center/info").json()["data"]
+    assert info["phone"] == "13800138000"
+    assert info["email"] == "admin@example.com"
+    assert info["avatar"] == "preset:avatar-4"
+
+    r = client.post(
+        "/api/user-center/update-info",
+        json={"phone": "", "email": "", "avatar": "preset:avatar-4"},
+    )
+    assert r.json()["success"] is True
+    info = client.get("/api/user-center/info").json()["data"]
+    assert info["phone"] is None and info["email"] is None
+
     # user reset password / update / delete
     r = client.post(
         "/api/sys-user/reset-pwd",
@@ -601,6 +620,222 @@ def test_system_crud_and_permissions(client, app):
     assert r.json()["success"] is True
     assert client.post("/api/sys-user/delete", json={"id": reader["id"]}).json()["success"] is True
     assert client.post("/api/sys-role/delete", json={"id": role_id}).json()["success"] is True
+
+
+def test_role_save_perms_rejects_wildcard_and_unknown(client, app):
+    setup_admin(client, app)
+    role_id = client.post(
+        "/api/sys-role/create",
+        json={"name": "受限角色", "code": "limited", "enabled": True},
+    ).json()["data"]["id"]
+
+    r = client.post(
+        "/api/sys-role/save-perms",
+        json={"id": role_id, "perms": ["*"], "menus": ["article"]},
+    )
+    assert r.json()["success"] is False and "*" in r.json()["message"]
+
+    r = client.post(
+        "/api/sys-role/save-perms",
+        json={"id": role_id, "perms": ["article:unknown"], "menus": ["article"]},
+    )
+    assert r.json()["success"] is False and "无效权限码" in r.json()["message"]
+
+    r = client.post(
+        "/api/sys-role/save-perms",
+        json={"id": role_id, "perms": ["article:read"], "menus": ["article"]},
+    )
+    assert r.json()["success"] is True
+    role = client.get("/api/sys-role/get", params={"id": role_id}).json()["data"]
+    assert role["perms"] == ["article:read"]
+
+    r = client.post(
+        "/api/sys-role/save-perms",
+        json={"id": "1", "perms": ["*"], "menus": ["article"]},
+    )
+    assert r.json()["success"] is True
+    admin = client.get("/api/sys-role/get", params={"id": "1"}).json()["data"]
+    assert admin["perms"] == ["*"]
+
+
+def test_builtin_admin_role_protected_and_seed_repairs_code(tmp_path):
+    settings = make_settings(tmp_path, "admin-role.db")
+    app = create_app(settings)
+    client = TestClient(app)
+    setup_admin(client, app)
+
+    r = client.post("/api/sys-role/delete", json={"id": "1"})
+    assert r.json()["success"] is False and "内置管理员角色" in r.json()["message"]
+
+    r = client.post(
+        "/api/sys-role/update",
+        json={"id": "1", "name": "管理员", "code": "mgr", "enabled": True},
+    )
+    assert r.json()["success"] is False and "内置管理员角色" in r.json()["message"]
+    assert client.get("/api/sys-role/get", params={"id": "1"}).json()["data"]["code"] == "admin"
+
+    r = client.post(
+        "/api/sys-role/update",
+        json={"id": "1", "name": "管理员", "code": "admin", "enabled": True},
+    )
+    assert r.json()["success"] is True
+
+    # 模拟历史脏数据：角色 1 的 code 被改过，重启时 seed 应修复而不是唯一键冲突
+    with app.state.session_factory() as db:
+        role = db.get(SysRole, "1")
+        role.code = "mgr"
+        db.commit()
+
+    app2 = create_app(settings)
+    with app2.state.session_factory() as db:
+        fixed = db.get(SysRole, "1")
+        assert fixed is not None and fixed.code == "admin"
+
+
+def test_user_options_empty_org_scope_returns_empty(client, app):
+    setup_admin(client, app)
+    r = client.post(
+        "/api/sys-user/create",
+        json={"account": "noorg", "name": "无机构用户", "enabled": True},
+    )
+    password = r.json()["data"]["password"]
+    other = TestClient(app)
+    assert login(other, password, username="noorg").json()["success"] is True
+    assert other.post(
+        "/api/user-center/update-pwd", json={"newPassword": "NoOrg@1234"}
+    ).json()["success"] is True
+    assert login(other, "NoOrg@1234", username="noorg").json()["success"] is True
+    assert other.get("/api/sys-user/options").json()["data"] == []
+
+
+
+
+
+def test_dict_integrity_checks(client, app):
+    setup_admin(client, app)
+    type_id = client.post(
+        "/api/dict/type-create",
+        json={"typeCode": "orderState", "typeLabel": "订单状态", "enabled": True},
+    ).json()["data"]
+    item_a = client.post(
+        "/api/dict/create",
+        json={"typeCode": "orderState", "code": "A", "label": "甲"},
+    ).json()["data"]
+    item_b = client.post(
+        "/api/dict/create",
+        json={"typeCode": "orderState", "code": "B", "label": "乙"},
+    ).json()["data"]
+    assert item_a and item_b
+
+    r = client.post(
+        "/api/dict/update",
+        json={"id": item_b, "typeCode": "orderState", "code": "A", "label": "乙"},
+    )
+    assert r.json()["success"] is False and "字典项已存在" in r.json()["message"]
+
+    r = client.post(
+        "/api/dict/create",
+        json={"typeCode": "missingType", "code": "X", "label": "未知"},
+    )
+    assert r.json()["success"] is False and "字典类型不存在" in r.json()["message"]
+
+    r = client.post(
+        "/api/dict/create",
+        json={"typeCode": "orderState", "code": "C", "label": "  "},
+    )
+    assert r.json()["success"] is False and "文本不能为空" in r.json()["message"]
+
+    r = client.post(
+        "/api/dict/type-update",
+        json={"id": type_id, "typeCode": "orderState2", "typeLabel": "订单状态2", "enabled": True},
+    )
+    assert r.json()["success"] is True
+    moved = client.get(
+        "/api/dict/page", params={"typeCode": "orderState2"}
+    ).json()["data"]
+    assert {item["code"] for item in moved["content"]} == {"A", "B"}
+    assert client.get(
+        "/api/dict/page", params={"typeCode": "orderState"}
+    ).json()["data"]["content"] == []
+
+    r = client.post(
+        "/api/dict/type-update",
+        json={"id": type_id, "typeCode": "", "typeLabel": "订单状态2", "enabled": True},
+    )
+    assert r.json()["success"] is False and "存在字典项" in r.json()["message"]
+
+
+def test_org_parent_must_exist(client, app):
+    setup_admin(client, app)
+
+    r = client.post(
+        "/api/sys-org/create",
+        json={"pid": "missing-parent", "name": "孤儿机构", "type": 2},
+    )
+    assert r.json()["success"] is False and "父机构不存在" in r.json()["message"]
+
+    r = client.post(
+        "/api/sys-org/update",
+        json={"id": "2", "pid": "missing-parent"},
+    )
+    assert r.json()["success"] is False and "父机构不存在" in r.json()["message"]
+    detail = client.get("/api/sys-org/detail", params={"id": "2"}).json()["data"]
+    assert detail["pid"] == "1"
+
+
+def test_user_pages_batch_roles_and_login_info_article_creator(client, app):
+    setup_admin(client, app)
+    role_id = client.post(
+        "/api/sys-role/create",
+        json={"name": "批量角色", "code": "batch_role", "enabled": True},
+    ).json()["data"]["id"]
+    user_ids = []
+    for index in range(3):
+        r = client.post(
+            "/api/sys-user/create",
+            json={"account": f"batch{index}", "name": f"批量{index}", "enabled": True},
+        )
+        assert r.json()["success"] is True
+        uid = client.get(
+            "/api/sys-user/page", params={"account": f"batch{index}"}
+        ).json()["data"]["content"][0]["id"]
+        user_ids.append(uid)
+        assert client.post(
+            "/api/sys-user/grant-perm",
+            json={"id": uid, "roleIds": [role_id], "dataPermType": "CHILDREN"},
+        ).json()["success"] is True
+
+    page = client.get("/api/sys-user/page", params={"account": "batch"}).json()["data"]
+    assert page["totalElements"] == 3
+    for row in page["content"]:
+        assert "批量角色" in row["roleNames"]
+
+    by_ids = client.get(
+        "/api/sys-user/by-ids", params={"ids": ",".join(user_ids)}
+    ).json()["data"]
+    assert len(by_ids) == 3
+    assert all("批量角色" in row["roleNames"] for row in by_ids)
+
+    role_page = client.get(
+        "/api/sys-role/user-page", params={"account": "batch"}
+    ).json()["data"]
+    assert role_page["totalElements"] == 3
+    assert all("批量角色" in row["roleNames"] for row in role_page["content"])
+
+    role_by_ids = client.get(
+        "/api/sys-role/user-by-ids", params={"ids": ",".join(user_ids)}
+    ).json()["data"]
+    assert len(role_by_ids) == 3
+    assert all("批量角色" in row["roleNames"] for row in role_by_ids)
+
+    info = client.get("/api/public/login-info").json()["data"]
+    articles = [
+        article
+        for group in info["siteArticles"].values()
+        for article in group
+    ]
+    assert articles
+    assert all(article["createUserLabel"] == "管理员" for article in articles)
 
 
 def test_root_path_and_static_assets(tmp_path: Path):
