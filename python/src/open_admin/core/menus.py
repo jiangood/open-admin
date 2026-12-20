@@ -54,6 +54,8 @@ class MenuDef:
             "messageCountUrl": self.message_count_url,
             "type": self.type,
             "divider": self.is_divider,
+            "permCodes": self.perm_codes,
+            "permNames": self.perm_names,
         }
 
 
@@ -159,12 +161,12 @@ def menu_info_payload(menus: list[MenuDef]) -> dict[str, Any]:
         menu_map[menu.id] = menu.to_dict()
         item: dict[str, Any] = {
             "key": menu.id,
-            "label": menu.name,
+            "path": menu.path or "",
         }
+        if menu.name is not None:
+            item["label"] = menu.name
         if menu.icon is not None:
             item["icon"] = menu.icon
-        if menu.path is not None:
-            item["path"] = menu.path
         if menu.pid is not None:
             item["parentKey"] = menu.pid
         if menu.is_divider:
@@ -174,6 +176,8 @@ def menu_info_payload(menus: list[MenuDef]) -> dict[str, Any]:
                 path_map[menu.path] = menu.to_dict()
         tree_items.append(item)
     tree = build_tree(tree_items, key="key", parent="parentKey")
+    for node in _walk(tree):
+        node.pop("parentKey", None)
     for node in _walk(tree):
         if node.get("type") == "divider":
             continue

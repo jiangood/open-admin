@@ -39,7 +39,7 @@ class ConfigGroupDef:
 
 
 def _option(value: Any, label: str) -> dict[str, Any]:
-    return {"value": value, "label": label}
+    return {"value": value, "label": label, "data": None}
 
 
 CORE_GROUPS: list[ConfigGroupDef] = [

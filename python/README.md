@@ -272,9 +272,10 @@ python/
 │   │   ├── menus.py            # menu*.yml 加载与菜单权限
 │   │   ├── config_specs.py     # 系统参数声明、配置服务与业务分组注册
 │   │   ├── files.py            # 本地文件存储、临时文件确认/丢弃/清理
-│   │   ├── serializers.py      # 实体 → 前端 VO（camelCase + 时间格式）
 │   │   ├── seed.py             # 种子数据与内置字典
 │   │   └── utils.py            # 分页、树、时间、密码工具
+│   ├── schemas/                # Pydantic API 模型（入参校验/出参 camelCase，按业务域拆分）
+│   ├── services/               # 业务服务层（article/dict/org/role/user/file/job/log/config 等，供 router 调用）
 │   ├── routers/                # auth/public/user/role/org/dict/config/file/article/log
 │   ├── resources/menu.yml      # 框架默认菜单（与 Java 框架 menu.yml 结构一致）
 │   └── static/api/             # 静态资源目录即 URL 前缀（avatars/、tinymce/、public/）
@@ -283,10 +284,10 @@ python/
 
 ## 业务模块开发
 
-以 `routers/article.py` + `models.SysArticle` 或 [`examples/business-project/`](examples/business-project/) 为示例，新增业务模块通常包含：
+以 `routers/dict.py` + `services/dict.py` + `schemas/dict.py` + `models.SysDictType` 或 `routers/article.py` + `services/article.py` + `schemas/article.py` + `models.SysArticle` 或 [`examples/business-project/`](examples/business-project/) 为示例，新增业务模块通常包含：
 
 1. 在业务项目中继承 `Base` / `AuditMixin` 定义表模型（并在 `create_app()` 前导入）；
-2. 新建 `APIRouter`：分页/详情/创建/更新/删除，返回 `ok(...)` / `err(...)`，通过 `app.include_router(router, prefix="/api")` 挂载；
+2. 新建 `APIRouter`：分页/详情/创建/更新/删除，返回 `ok(...)` / `err(...)`，通过 `app.include_router(router, prefix="/api")` 挂载；入参/出参用 Pydantic 模型（`alias_generator=to_camel`）保持 JSON camelCase 协议，路由用同步 `def` 时数据库会话自动在线程池执行，不在事件循环里阻塞；业务逻辑放 service，路由保持薄；
 3. 用 `Depends(require_perm("resource:action"))` 做后端权限校验，并在项目根目录 `resources/menu-*.yml` 声明菜单与权限码（`OPEN_ADMIN_RESOURCES_DIR` 可指定其他资源目录）；
 4. 含文件字段时调用 `confirm_temp_files` / `discard_temp_files`（与保存放在同一事务内，并注意更新时先丢弃旧引用再确认新引用）；
 5. 写日志使用 `write_log(...)`；

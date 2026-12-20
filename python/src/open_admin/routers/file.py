@@ -4,22 +4,11 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
-from sqlalchemy import select
-
 from ..config import API_PREFIX
-from ..core.audit import request_actor, write_log
 from ..core.files import (
     PREVIEW_SUFFIXES,
-    delete_by_ids,
-    delete_by_object_name,
-    direct_upload_complete as complete_direct_upload,
-    direct_upload_multipart_abort as abort_direct_multipart,
-    direct_upload_multipart_complete as complete_direct_multipart,
-    direct_upload_part_url as presign_direct_part,
-    direct_upload_prepare as prepare_direct_upload,
     exists_physical,
     find_by_object_name,
-    folder_tree,
     mime_of,
     open_s3_stream,
     physical_path,
@@ -30,20 +19,19 @@ from ..core.files import (
 )
 from ..core.response import BusinessException, ok
 from ..core.security import get_current_user, require_perm
-from ..core.serializers import file_dict, user_names_map
-from ..core.utils import as_bool, parse_range
-from ..core.web import (
-    apply_sort,
-    page_params,
-    page_payload,
-    paginate,
-    q_not_blank,
-    qbool,
-    read_json,
-    read_json_list,
-)
+from ..core.utils import as_bool
+from ..core.web import page_params, q_not_blank, qbool, qs
 from ..database import DbSession
-from ..models import SysFile
+from ..schemas.file import (
+    DirectUploadCompleteIn,
+    DirectUploadMultipartAbortIn,
+    DirectUploadMultipartCompleteIn,
+    DirectUploadPartUrlIn,
+    DirectUploadPrepareIn,
+    FileDeleteIn,
+    FileIdsIn,
+)
+from ..services import file as file_service
 
 router = APIRouter(prefix="/sys-file", dependencies=[Depends(get_current_user)])
 
@@ -134,45 +122,20 @@ def page(
     db: DbSession,
     _user=Depends(require_perm("sys-file:read")),
 ):
-    stmt = select(SysFile)
-    date_range = q_not_blank(request, "dateRange")
-    if date_range:
-        start, end = parse_range(date_range)
-        if start is not None:
-            stmt = stmt.where(SysFile.create_time >= start)
-        if end is not None:
-            stmt = stmt.where(SysFile.create_time <= end)
-    origin_name = q_not_blank(request, "originName")
-    if origin_name:
-        stmt = stmt.where(SysFile.origin_name.like(f"%{origin_name}%"))
-    object_name = q_not_blank(request, "objectName")
-    if object_name:
-        stmt = stmt.where(SysFile.object_name.like(f"%{object_name}%"))
-    folder = q_not_blank(request, "folder")
-    if folder:
-        stmt = stmt.where(SysFile.object_name.like(f"{folder.rstrip('/')}/%"))
-    status = q_not_blank(request, "status")
-    if status:
-        stmt = stmt.where(SysFile.status == status)
-    file_type = q_not_blank(request, "type")
-    if file_type:
-        stmt = stmt.where(SysFile.type == file_type)
-    stmt = apply_sort(
-        stmt,
-        request,
-        {
-            "updateTime": SysFile.update_time,
-            "createTime": SysFile.create_time,
-            "size": SysFile.size,
-            "originName": SysFile.origin_name,
-        },
-        ("updateTime", "desc"),
-    )
     page_no, size = page_params(request)
-    rows, total = paginate(db, stmt, page_no, size)
-    names = user_names_map(db)
-    content = [file_dict(db, row, names) for row in rows]
-    return ok(page_payload(content, total, page_no, size))
+    result = file_service.page_files(
+        db,
+        date_range=q_not_blank(request, "dateRange"),
+        origin_name=q_not_blank(request, "originName"),
+        object_name=q_not_blank(request, "objectName"),
+        folder=q_not_blank(request, "folder"),
+        status=q_not_blank(request, "status"),
+        file_type=q_not_blank(request, "type"),
+        page=page_no,
+        size=size,
+        sort=qs(request, "sort"),
+    )
+    return ok(result)
 
 
 @router.get("/folder-tree")
@@ -181,7 +144,7 @@ def folder_tree_view(
     db: DbSession,
     _user=Depends(require_perm("sys-file:read")),
 ):
-    return ok(folder_tree(db))
+    return ok(file_service.folder_tree_view(db))
 
 
 @router.post("/upload")
@@ -288,67 +251,50 @@ def download(
 
 @router.get("/detail")
 def detail(request: Request, db: DbSession):
-    row = find_by_object_name(db, request.query_params.get("objectName") or "")
-    return ok(file_dict(db, row, user_names_map(db)) if row else None)
+    row = file_service.get_detail(db, request.query_params.get("objectName"))
+    return ok(row)
 
 
 @router.post("/delete")
-async def delete_file(
+def delete_file(
     request: Request,
     db: DbSession,
+    payload: FileDeleteIn,
     _user=Depends(require_perm("sys-file:delete")),
 ):
-    payload = await read_json(request)
-    object_name = payload.get("value")
-    if object_name:
-        delete_by_object_name(db, request.app.state.settings, str(object_name))
-    actor_id, _ = request_actor(request)
-    write_log(db, "文件-删除", f"删除文件「{object_name}」", user_id=actor_id, request=request)
+    file_service.delete_file(db, request, payload)
     return ok(msg="删除成功")
 
 
 @router.post("/delete-batch")
-async def delete_batch(
+def delete_batch(
     request: Request,
     db: DbSession,
+    payload: FileIdsIn,
     _user=Depends(require_perm("sys-file:delete")),
 ):
-    ids = await read_json_list(request)
-    count = delete_by_ids(db, request.app.state.settings, [str(i) for i in ids])
-    actor_id, _ = request_actor(request)
-    write_log(db, "文件-批量删除", f"批量删除文件 {count} 个", user_id=actor_id, request=request)
-    return ok(count)
+    return ok(file_service.delete_files_batch(db, request, payload.root))
 
 
 @router.post("/direct-upload/prepare")
-async def direct_upload_prepare_endpoint(
+def direct_upload_prepare_endpoint(
     request: Request,
     db: DbSession,
+    payload: DirectUploadPrepareIn,
 ):
-    payload = await read_json(request)
-    info = prepare_direct_upload(
-        db,
-        request.app.state.settings,
-        payload.get("originName"),
-        int(payload["size"]) if payload.get("size") is not None else None,
-        payload.get("isPublic"),
-        payload.get("contentType"),
-        request.state.user.id,
-    )
+    info = file_service.prepare_direct_upload(db, request, payload)
     if info.get("location"):
         return ok(info, location=info["location"])
     return ok(info)
 
 
 @router.post("/direct-upload/complete")
-async def direct_upload_complete_endpoint(
+def direct_upload_complete_endpoint(
     request: Request,
     db: DbSession,
+    payload: DirectUploadCompleteIn,
 ):
-    payload = await read_json(request)
-    info = complete_direct_upload(
-        db, request.app.state.settings, payload.get("objectName"), request.state.user.id
-    )
+    info = file_service.complete_direct_upload(db, request, payload)
     return ok(
         {"objectName": info["objectName"], "name": info["name"]},
         location=info["location"],
@@ -356,37 +302,21 @@ async def direct_upload_complete_endpoint(
 
 
 @router.post("/direct-upload/multipart/part-url")
-async def direct_upload_part_endpoint(
+def direct_upload_part_endpoint(
     request: Request,
     db: DbSession,
+    payload: DirectUploadPartUrlIn,
 ):
-    payload = await read_json(request)
-    part_number = int(payload.get("partNumber") or 0)
-    info = presign_direct_part(
-        db,
-        request.app.state.settings,
-        payload.get("objectName"),
-        payload.get("uploadId"),
-        part_number,
-        request.state.user.id,
-    )
-    return ok(info)
+    return ok(file_service.direct_upload_part(db, request, payload))
 
 
 @router.post("/direct-upload/multipart/complete")
-async def direct_upload_multipart_complete_endpoint(
+def direct_upload_multipart_complete_endpoint(
     request: Request,
     db: DbSession,
+    payload: DirectUploadMultipartCompleteIn,
 ):
-    payload = await read_json(request)
-    info = complete_direct_multipart(
-        db,
-        request.app.state.settings,
-        payload.get("objectName"),
-        payload.get("uploadId"),
-        payload.get("parts"),
-        request.state.user.id,
-    )
+    info = file_service.complete_direct_multipart(db, request, payload)
     return ok(
         {"objectName": info["objectName"], "name": info["name"]},
         location=info["location"],
@@ -394,18 +324,12 @@ async def direct_upload_multipart_complete_endpoint(
 
 
 @router.post("/direct-upload/multipart/abort")
-async def direct_upload_multipart_abort_endpoint(
+def direct_upload_multipart_abort_endpoint(
     request: Request,
     db: DbSession,
+    payload: DirectUploadMultipartAbortIn,
 ):
-    payload = await read_json(request)
-    abort_direct_multipart(
-        db,
-        request.app.state.settings,
-        payload.get("objectName"),
-        payload.get("uploadId"),
-        request.state.user.id,
-    )
+    file_service.abort_direct_multipart(db, request, payload)
     return ok()
 
 

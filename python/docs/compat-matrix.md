@@ -78,7 +78,7 @@
 - 登录失败计数保存在当前进程内存，多 worker/多实例部署时锁定计数不共享。
 - 定时任务调度使用 APScheduler（进程内调度），不是 Quartz 集群；多实例部署下各实例都会触发同一启用的任务（后续可接入分布式锁/单实例调度）。
 - 密码哈希统一使用 bcrypt（Python `bcrypt` 库）；未做与 Java 数据库用户的直接互操作迁移。
-- 菜单 `menu-info` 的 `menuTree` 节点额外保留了 `parentKey`（Java 端为 `@JsonIgnore`，前端不受影响）。
+- 菜单 `menu-info` 的 `menuTree` 节点与 Java 保持一致：不再输出 `parentKey`，`path` 始终为字符串，`menuMap`/`pathMap` 包含 `permCodes`/`permNames`。
 - 系统参数页提供 `site` / `ui` / `mail` 三个分组。
 - 不实现 servlet context，也不使用 `VITE_SERVER_SERVLET_CONTEXT_PATH` 配置：后端固定挂在 `/api` 下（原 `/admin` 前缀被 `/api` 替代，接口为 `/api/auth/**`、`/api/sys-user/**`、`/api/file/**` 等）；前端 `ApiConfig.ts` 默认返回 `/api`，原页面/组件里的 `admin/...` 调用已改为直接写资源路径；`web/vite.config.js` 只代理 `/api`；生产反向代理也只需转发 `/api`。
 

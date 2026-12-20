@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 import traceback
 import uuid
@@ -24,9 +25,7 @@ from .core.jobs import (
 )
 from .core.menus import load_menus
 from .core.response import (
-    BusinessException,
-    ForbiddenException,
-    UnauthorizedException,
+    ApiError,
     err,
     reset_trace_id,
     set_trace_id,
@@ -189,7 +188,7 @@ class OpenAdminApp(FastAPI):
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     allowed_origins = settings.allowed_origin_list
-    settings.cookie_same_site
+    _ = settings.cookie_same_site
     settings.ensure_dirs()
 
     engine = make_engine(settings.db_url)
@@ -242,6 +241,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.menus = menus
     app.state.login_attempts = {}
     app.state.login_rate = {}
+    app.state.login_state_lock = threading.RLock()
     app.state.login_state_cleanup_at = 0.0
     app.state.started_at = now()
     app.state.initial_admin_password = initial_password
@@ -277,20 +277,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             max_age=3600,
         )
 
-    @app.exception_handler(BusinessException)
-    async def business_exception_handler(request: Request, exc: BusinessException):
-        return JSONResponse(status_code=200, content=err(exc.message, exc.code))
-
-    @app.exception_handler(UnauthorizedException)
-    async def unauthorized_handler(request: Request, exc: UnauthorizedException):
+    @app.exception_handler(ApiError)
+    async def api_error_handler(request: Request, exc: ApiError):
         return JSONResponse(
-            status_code=401, content=err("登录已过期，请重新登录", 401)
-        )
-
-    @app.exception_handler(ForbiddenException)
-    async def forbidden_handler(request: Request, exc: ForbiddenException):
-        return JSONResponse(
-            status_code=200, content=err("抱歉，您没有访问权限", 403)
+            status_code=exc.http_status, content=err(exc.message, exc.code)
         )
 
     @app.exception_handler(RequestValidationError)

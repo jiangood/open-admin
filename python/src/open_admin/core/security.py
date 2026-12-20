@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import secrets
 import time
+from contextlib import contextmanager
 from datetime import timedelta
 
 import bcrypt
@@ -190,31 +191,44 @@ def require_perm(code: str):
     return dependency
 
 
+@contextmanager
+def _login_state_guard(app_state):
+    lock = getattr(app_state, "login_state_lock", None)
+    if lock is None:
+        yield
+    else:
+        with lock:
+            yield
+
+
 def check_login_locked(app_state, username: str, settings) -> int | None:
-    record = app_state.login_attempts.get(username)
-    if not record:
+    with _login_state_guard(app_state):
+        record = app_state.login_attempts.get(username)
+        if not record:
+            return None
+        locked_until = record.get("locked_until")
+        current = now()
+        if locked_until is not None:
+            if locked_until > current:
+                return max(1, math.ceil((locked_until - current).total_seconds() / 60))
+            app_state.login_attempts.pop(username, None)
         return None
-    locked_until = record.get("locked_until")
-    current = now()
-    if locked_until is not None:
-        if locked_until > current:
-            return max(1, math.ceil((locked_until - current).total_seconds() / 60))
-        app_state.login_attempts.pop(username, None)
-    return None
 
 
 def record_login_failure(app_state, username: str, settings) -> None:
-    record = app_state.login_attempts.setdefault(
-        username, {"failures": 0, "locked_until": None, "last_attempt": None}
-    )
-    record["failures"] += 1
-    record["last_attempt"] = now()
-    if record["failures"] >= settings.login_lock_max_attempts:
-        record["locked_until"] = now() + timedelta(minutes=settings.login_lock_minutes)
+    with _login_state_guard(app_state):
+        record = app_state.login_attempts.setdefault(
+            username, {"failures": 0, "locked_until": None, "last_attempt": None}
+        )
+        record["failures"] += 1
+        record["last_attempt"] = now()
+        if record["failures"] >= settings.login_lock_max_attempts:
+            record["locked_until"] = now() + timedelta(minutes=settings.login_lock_minutes)
 
 
 def clear_login_failures(app_state, username: str) -> None:
-    app_state.login_attempts.pop(username, None)
+    with _login_state_guard(app_state):
+        app_state.login_attempts.pop(username, None)
 
 
 LOGIN_RATE_LIMIT_COUNT = 10
@@ -236,44 +250,48 @@ def prune_login_state(
     current=None,
     current_mono: float | None = None,
 ) -> None:
-    current = current or now()
-    retain_minutes = max(1, int(getattr(settings, "login_lock_minutes", 5) or 5) * 2)
-    deadline = current - timedelta(minutes=retain_minutes)
-    attempts = app_state.login_attempts
-    stale_users = []
-    for username, record in attempts.items():
-        locked_until = record.get("locked_until")
-        if locked_until is not None and locked_until > current:
-            continue
-        last_attempt = record.get("last_attempt")
-        if last_attempt is None or last_attempt < deadline:
-            stale_users.append(username)
-    for username in stale_users:
-        attempts.pop(username, None)
-    _trim_oldest(attempts, LOGIN_ATTEMPT_CACHE_MAX)
+    with _login_state_guard(app_state):
+        current = current or now()
+        retain_minutes = max(1, int(getattr(settings, "login_lock_minutes", 5) or 5) * 2)
+        deadline = current - timedelta(minutes=retain_minutes)
+        attempts = app_state.login_attempts
+        stale_users = []
+        for username, record in attempts.items():
+            locked_until = record.get("locked_until")
+            if locked_until is not None and locked_until > current:
+                continue
+            last_attempt = record.get("last_attempt")
+            if last_attempt is None or last_attempt < deadline:
+                stale_users.append(username)
+        for username in stale_users:
+            attempts.pop(username, None)
+        _trim_oldest(attempts, LOGIN_ATTEMPT_CACHE_MAX)
 
-    rate = app_state.login_rate
-    cutoff = (
-        current_mono if current_mono is not None else time.monotonic()
-    ) - LOGIN_RATE_LIMIT_SECONDS
-    stale_keys = []
-    for key, hits in rate.items():
-        while hits and hits[0] < cutoff:
-            hits.pop(0)
-        if not hits:
-            stale_keys.append(key)
-    for key in stale_keys:
-        rate.pop(key, None)
-    _trim_oldest(rate, LOGIN_RATE_CACHE_MAX)
+        rate = app_state.login_rate
+        cutoff = (
+            current_mono if current_mono is not None else time.monotonic()
+        ) - LOGIN_RATE_LIMIT_SECONDS
+        stale_keys = []
+        for key, hits in rate.items():
+            while hits and hits[0] < cutoff:
+                hits.pop(0)
+            if not hits:
+                stale_keys.append(key)
+        for key in stale_keys:
+            rate.pop(key, None)
+        _trim_oldest(rate, LOGIN_RATE_CACHE_MAX)
+
+
 
 
 def maybe_cleanup_login_state(app_state, settings) -> None:
-    current_mono = time.monotonic()
-    last = getattr(app_state, "login_state_cleanup_at", 0.0)
-    if current_mono - last < LOGIN_STATE_CLEANUP_INTERVAL_SECONDS:
-        return
-    app_state.login_state_cleanup_at = current_mono
-    prune_login_state(app_state, settings, current_mono=current_mono)
+    with _login_state_guard(app_state):
+        current_mono = time.monotonic()
+        last = getattr(app_state, "login_state_cleanup_at", 0.0)
+        if current_mono - last < LOGIN_STATE_CLEANUP_INTERVAL_SECONDS:
+            return
+        app_state.login_state_cleanup_at = current_mono
+        prune_login_state(app_state, settings, current_mono=current_mono)
 
 
 def active_sessions(db: Session, user_id: str | None = None) -> list[SysSession]:
@@ -365,12 +383,13 @@ def cleanup_old_sessions(db: Session) -> None:
 
 def check_login_rate_limit(app_state, ip: str | None) -> bool:
     key = ip or "unknown"
-    current = time.monotonic()
-    hits: list[float] = app_state.login_rate.setdefault(key, [])
-    cutoff = current - LOGIN_RATE_LIMIT_SECONDS
-    while hits and hits[0] < cutoff:
-        hits.pop(0)
-    if len(hits) >= LOGIN_RATE_LIMIT_COUNT:
-        return False
-    hits.append(current)
-    return True
+    with _login_state_guard(app_state):
+        current = time.monotonic()
+        hits: list[float] = app_state.login_rate.setdefault(key, [])
+        cutoff = current - LOGIN_RATE_LIMIT_SECONDS
+        while hits and hits[0] < cutoff:
+            hits.pop(0)
+        if len(hits) >= LOGIN_RATE_LIMIT_COUNT:
+            return False
+        hits.append(current)
+        return True

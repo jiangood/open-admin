@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import time
 from typing import Any
 
 from fastapi import Request
@@ -57,8 +59,6 @@ def write_log(
         if duration is None:
             started = getattr(request.state, "request_started", None)
             if started is not None:
-                import time
-
                 duration = int(max(0.0, time.perf_counter() - started) * 1000)
         user = getattr(request.state, "user", None)
         if user is not None:
@@ -80,6 +80,7 @@ def write_log(
         ip=ip,
         operation_time=now(),
         create_time=now(),
+        update_time=now(),
         create_user=user_id,
     )
     db.add(row)
@@ -92,5 +93,3 @@ def request_actor(request: Request) -> tuple[str | None, str | None]:
         return None, None
     return user.id, user.account
 
-
-import json  # noqa: E402

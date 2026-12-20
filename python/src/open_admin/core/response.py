@@ -48,16 +48,38 @@ def ok_response(data: Any = _UNSET, msg: str | None = None, **extras: Any) -> JS
     return JSONResponse(ok(data, msg, **extras))
 
 
-class BusinessException(Exception):
-    def __init__(self, message: str, code: int = 500):
-        super().__init__(message)
-        self.message = message
-        self.code = code
+class ApiError(Exception):
+    """业务异常基类：统一携带接口错误码与 HTTP 状态码。"""
+
+    default_message = "请求失败"
+    default_code = 500
+    default_http_status = 200
+
+    def __init__(
+        self,
+        message: str | None = None,
+        code: int | None = None,
+        http_status: int | None = None,
+    ):
+        self.message = self.default_message if message is None else message
+        self.code = self.default_code if code is None else code
+        self.http_status = (
+            self.default_http_status if http_status is None else http_status
+        )
+        super().__init__(self.message)
 
 
-class UnauthorizedException(Exception):
+class BusinessException(ApiError):
     pass
 
 
-class ForbiddenException(Exception):
-    pass
+class UnauthorizedException(ApiError):
+    default_message = "登录已过期，请重新登录"
+    default_code = 401
+    default_http_status = 401
+
+
+class ForbiddenException(ApiError):
+    default_message = "抱歉，您没有访问权限"
+    default_code = 403
+    default_http_status = 200

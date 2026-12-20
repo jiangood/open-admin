@@ -11,7 +11,7 @@ from .core.config_specs import (
 )
 from .core.files import confirm_temp_files, discard_temp_files
 from .core.jobs import JobContext, JobResult, register_job
-from .core.response import BusinessException, err, ok
+from .core.response import ApiError, BusinessException, err, ok
 from .core.security import get_current_user, require_perm
 from .core.web import apply_sort, page_params, page_payload, paginate
 from .database import Base, DbSession, get_db, upgrade_database
@@ -20,6 +20,7 @@ from .models import AuditMixin
 __all__ = [
     "__version__",
     "API_PREFIX",
+    "ApiError",
     "AuditMixin",
     "apply_sort",
     "Base",

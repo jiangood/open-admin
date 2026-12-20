@@ -30,26 +30,6 @@ async def read_json(request: Request) -> dict[str, Any]:
     return data
 
 
-async def read_json_list(request: Request) -> list[Any]:
-    try:
-        raw = await request.body()
-    except Exception as exc:
-        raise BusinessException("请求内容不可读") from exc
-    if not raw or not raw.strip():
-        return []
-    import json
-
-    try:
-        data = json.loads(raw.decode("utf-8"))
-    except Exception as exc:
-        raise BusinessException("请求内容不可读") from exc
-    if data is None:
-        return []
-    if not isinstance(data, list):
-        raise BusinessException("请求内容不可读")
-    return data
-
-
 def qs(request: Request, name: str, default: str | None = None) -> str | None:
     value = request.query_params.get(name)
     if value is None:
@@ -88,8 +68,12 @@ def page_params(request: Request) -> tuple[int, int]:
     return page, size
 
 
-def apply_sort(stmt, request: Request, allowed: dict[str, Any], default: tuple[str, str]):
-    sort = qs(request, "sort")
+def apply_sort_value(
+    stmt,
+    sort: str | None,
+    allowed: dict[str, Any],
+    default: tuple[str, str],
+):
     field: str | None = None
     direction: str | None = None
     if sort:
@@ -105,6 +89,10 @@ def apply_sort(stmt, request: Request, allowed: dict[str, Any], default: tuple[s
     if direction not in ("asc", "desc"):
         direction = "asc"
     return stmt.order_by(column.desc() if direction == "desc" else column.asc())
+
+
+def apply_sort(stmt, request: Request, allowed: dict[str, Any], default: tuple[str, str]):
+    return apply_sort_value(stmt, qs(request, "sort"), allowed, default)
 
 
 def paginate(db: Session, stmt, page: int, size: int) -> tuple[list[Any], int]:
