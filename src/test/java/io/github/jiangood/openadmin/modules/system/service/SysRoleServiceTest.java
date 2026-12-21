@@ -268,14 +268,14 @@ class SysRoleServiceTest {
         role.setId("2");
         role.setCode("normal");
         MenuDefinition menu = new MenuDefinition();
-        menu.setId("sys-dict");
+        menu.setId("sys-log");
         menu.setPerms(Arrays.asList(perm("read")));
 
         when(sysMenuRepository.findAll()).thenReturn(Arrays.asList(menu));
         when(roleRepository.findById("2")).thenReturn(Optional.of(role));
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
-                sysRoleService.savePerms("2", Arrays.asList("*"), Arrays.asList("sys-dict")));
+                sysRoleService.savePerms("2", Arrays.asList("*"), Arrays.asList("sys-log")));
         assertTrue(ex.getMessage().contains("*"));
         verify(roleRepository, never()).save(any(SysRole.class));
     }
@@ -286,14 +286,14 @@ class SysRoleServiceTest {
         role.setId("2");
         role.setCode("normal");
         MenuDefinition menu = new MenuDefinition();
-        menu.setId("sys-dict");
+        menu.setId("sys-log");
         menu.setPerms(Arrays.asList(perm("read")));
 
         when(sysMenuRepository.findAll()).thenReturn(Arrays.asList(menu));
         when(roleRepository.findById("2")).thenReturn(Optional.of(role));
 
         BusinessException ex = assertThrows(BusinessException.class, () ->
-                sysRoleService.savePerms("2", Arrays.asList("sys-dict:delete"), Arrays.asList("sys-dict")));
+                sysRoleService.savePerms("2", Arrays.asList("sys-log:delete"), Arrays.asList("sys-log")));
         assertTrue(ex.getMessage().contains("无效权限码"));
         verify(roleRepository, never()).save(any(SysRole.class));
     }

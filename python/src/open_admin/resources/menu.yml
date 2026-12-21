@@ -67,16 +67,6 @@ menus:
     perms:
       - {name: 读取, code: view}
       - {name: 取消, code: cancel}
-  sys-dict:
-    pid: sys
-    name: 字典管理
-    path: /system/dict
-    icon: FileSearchOutlined
-    perms:
-      - {name: 读取, code: read}
-      - {name: 创建, code: create}
-      - {name: 更新, code: update}
-      - {name: 删除, code: delete}
   sys-file:
     pid: sys
     name: 文件管理

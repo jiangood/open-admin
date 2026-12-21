@@ -4,7 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import io.github.jiangood.openadmin.util.PasswordTool;
 import io.github.jiangood.openadmin.framework.common.AvatarPresets;
-import io.github.jiangood.openadmin.framework.dict.DictSeedSync;
+import io.github.jiangood.openadmin.framework.dict.DictRegistry;
 import io.github.jiangood.openadmin.util.dto.TreeOption;
 import io.github.jiangood.openadmin.util.tree.TreeTool;
 import io.github.jiangood.openadmin.modules.system.dto.response.UserCenterPermVO;
@@ -289,7 +289,7 @@ public class SysUserService extends BaseService<SysUser> {
         if (user == null) {
             return vo;
         }
-        vo.setDataPermLabel(user.getDataPermType() == null ? null : DictSeedSync.getLabel(user.getDataPermType()));
+        vo.setDataPermLabel(user.getDataPermType() == null ? null : DictRegistry.getLabel(user.getDataPermType()));
 
         Set<String> orgPermIds = new HashSet<>(getOrgPermissions(userId));
 

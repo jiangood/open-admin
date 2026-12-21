@@ -4,6 +4,7 @@ import cn.hutool.core.lang.Dict;
 import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import io.github.jiangood.openadmin.framework.config.security.LoginUser;
 import io.github.jiangood.openadmin.framework.config.MenuDefinition;
+import io.github.jiangood.openadmin.framework.dict.DictRegistry;
 import io.github.jiangood.openadmin.util.dto.AjaxResult;
 import io.github.jiangood.openadmin.framework.auth.LoginTool;
 import io.github.jiangood.openadmin.framework.auth.dto.LoginDataVO;
@@ -12,7 +13,6 @@ import io.github.jiangood.openadmin.modules.config.CoreConfigKeys;
 import io.github.jiangood.openadmin.modules.config.service.SysConfigService;
 import io.github.jiangood.openadmin.modules.system.entity.SysRole;
 import io.github.jiangood.openadmin.modules.system.entity.SysUser;
-import io.github.jiangood.openadmin.modules.system.service.SysDictService;
 import io.github.jiangood.openadmin.modules.system.service.SysMenuService;
 import io.github.jiangood.openadmin.modules.system.service.SysOrgService;
 import io.github.jiangood.openadmin.modules.system.service.SysRoleService;
@@ -39,7 +39,7 @@ public class SysCommonController {
     private SysConfigService sysConfigService;
     private SysUserService sysUserService;
     private SysOrgService sysOrgService;
-    private SysDictService sysDictService;
+    private DictRegistry dictRegistry;
     private SysMenuService sysMenuService;
 
     @GetMapping("public/site-info")
@@ -84,7 +84,7 @@ public class SysCommonController {
         // 头像为空时随机分配一个内置头像并保存，避免所有用户共用同一张默认图
         sysUserService.ensureAvatar(sysUser);
         r.setNeedUpdatePwd(sysUser != null && sysUser.getLastPasswordChangeTime() == null);
-        r.setDictInfo(sysDictService.getAllItems());
+        r.setDictInfo(dictRegistry.getAllItems());
 
         List<String> permissions = LoginTool.getPermissions();
         List<String> roles = LoginTool.getRoles();

@@ -41,7 +41,7 @@
 | 角色 | `/api/sys-role/*` | ✅ | page / CRUD / biz-tree / own-perms / perm-tree-table / save-perms / user-list / user-page / user-by-ids / get / grant-users / options |
 | 组织机构 | `/api/sys-org/*` | ✅ | tree / CRUD / detail / type-options / sort / all-tree / unit-tree / dept-tree |
 | 菜单 | `/api/sys-menu/menu-tree` | ✅ | TreeOption 结构 |
-| 字典 | `/api/dict/*` | ✅ | 类型树/CRUD/选项、字典项分页/CRUD；内置枚举字典幂等同步 |
+| 字典 | `/api/public/login-info`（`dictInfo`） | ✅ | 内置枚举字典懒加载到内存（只扫描一次），不落库；无字典管理接口 |
 | 系统参数 | `/api/sys-config/*` | ✅ | items / system / update / reset / value；声明式配置定义；运行参数页正确显示本地/S3 存储方式与日志目录 |
 | 文件 | `/api/sys-file/*`、`/api/file/{objectName}`、`/api/tinymce/*`、`/api/avatars/*` | ✅ | 上传、图片+缩略图、预览、下载、删除/批量删除、目录树；首次/CLI 清理临时文件；本地存储；静态资源目录即 URL（`static/api/**` → `/api/**`）；`public/` 文件匿名预览，本地与 S3 预览支持 HTTP Range 分段读取 |
 | 操作日志 | `/api/sys-log/page` | ✅ | 条件查询、时间范围、分页 |

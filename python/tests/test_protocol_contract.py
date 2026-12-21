@@ -69,7 +69,6 @@ def test_option_payloads_include_data_field(tmp_path: Path):
         "/api/sys-user/options",
         "/api/sys-role/options",
         "/api/sys-org/type-options",
-        "/api/dict/type-options",
         "/api/job/job-class-options",
     ):
         items = client.get(path).json()["data"]
@@ -80,11 +79,3 @@ def test_option_payloads_include_data_field(tmp_path: Path):
         for item in group["items"]:
             for option in item.get("options") or []:
                 assert "data" in option
-
-
-def test_dict_type_tree_includes_audit_columns(tmp_path: Path):
-    client = _client(tmp_path)
-    rows = client.get("/api/dict/type-tree").json()["data"]
-    nodes = list(_walk(rows))
-    assert nodes
-    assert all("createUser" in node and "updateUser" in node for node in nodes)

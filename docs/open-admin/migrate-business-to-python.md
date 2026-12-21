@@ -247,7 +247,7 @@ Python 后端与 Java 后端表结构不完全一致，必须通过脚本迁移�
 1. **导出旧库**：H2 可用 `SCRIPT TO` / JDBC 导出，MySQL 可用 `mysqldump`，导出为可编程格式（SQL/CSV/JSON）
 2. **确定目标库**：个人/低并发项目推荐 SQLite；需要多连接、运维备份生态或较大数据量选 MySQL
 3. **逐表映射**：
-   - 框架表（`sys_user`、`sys_role`、`sys_role_menu`/`sys_user_role`、`sys_org`、`sys_dict_*`、`sys_config`、`sys_file`、`sys_log`、`sys_job` 等）对照 [migration-from-java.md](../../python/docs/migration-from-java.md) 的字段差异
+   - 框架表（`sys_user`、`sys_role`、`sys_role_menu`/`sys_user_role`、`sys_org`、`sys_config`、`sys_file`、`sys_log`、`sys_job` 等）对照 [migration-from-java.md](../../python/docs/migration-from-java.md) 的字段差异
    - 业务表按 Python 模型建表后导入；注意字段名（Java 驼峰列名默认转下划线）、类型（布尔 `0/1`、时间、JSON 文本）、主键与唯一约束
    - 跳过或无意义的表：旧会话、进程内存登录计数；任务执行记录按字段映射迁移或只保留近期
 4. **账号与密码**：Java Spring Security `BCryptPasswordEncoder` 的 `$2a$` 哈希通常可被 Python `bcrypt` 校验；迁移前用少量账号验证登录与改密

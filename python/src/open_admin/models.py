@@ -12,7 +12,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
 )
 
 from .database import Base
@@ -94,31 +93,6 @@ class SysOrg(AuditMixin, Base):
     extra1 = Column(String(255), nullable=True)
     extra2 = Column(String(255), nullable=True)
     extra3 = Column(String(255), nullable=True)
-
-
-class SysDictType(AuditMixin, Base):
-    __tablename__ = "sys_dict_type"
-
-    pid = Column(String(36), nullable=True)
-    type_code = Column(String(50), unique=True, nullable=True)
-    type_label = Column(String(100), nullable=True)
-    enabled = Column(Boolean, nullable=False, default=True)
-    seq = Column(Integer, nullable=True, default=0)
-    is_enum = Column(Boolean, nullable=True, default=False)
-
-
-class SysDictItem(AuditMixin, Base):
-    __tablename__ = "sys_dict_item"
-    __table_args__ = (
-        UniqueConstraint("type_code", "code", name="uk_sys_dict_item"),
-    )
-
-    type_code = Column(String(50), nullable=False)
-    code = Column(String(50), nullable=False)
-    label = Column(String(100), nullable=False)
-    enabled = Column(Boolean, nullable=False, default=True)
-    color = Column(String(20), nullable=True)
-    seq = Column(Integer, nullable=True, default=0)
 
 
 class SysFile(AuditMixin, Base):

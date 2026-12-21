@@ -252,44 +252,14 @@ def test_system_crud_and_permissions(client, app):
     site = client.get("/api/public/site-info").json()["data"]
     assert site["waterMark"] is False
 
-    # dict types & items
-    r = client.get("/api/dict/type-tree")
-    type_tree = r.json()["data"]
-    assert type_tree[0]["typeLabel"] == "内置枚举"
-    r = client.get("/api/dict/page", params={"typeCode": "sex"})
-    assert len(r.json()["data"]["content"]) == 4
-
-    r = client.post(
-        "/api/dict/type-create",
-        json={"typeCode": "orderStatus", "typeLabel": "订单状态", "enabled": True, "seq": 10},
-    )
-    assert r.json()["success"] is True
-    type_id = r.json()["data"]
-    r = client.post(
-        "/api/dict/type-create",
-        json={"typeCode": "orderStatus", "typeLabel": "重复"},
-    )
-    assert r.json()["success"] is False
-    r = client.post(
-        "/api/dict/create",
-        json={"typeCode": "orderStatus", "code": "DRAFT", "label": "草稿", "seq": 1},
-    )
-    assert r.json()["success"] is True
-    item_id = r.json()["data"]
-    r = client.post(
-        "/api/dict/update",
-        json={"id": item_id, "typeCode": "orderStatus", "code": "DRAFT", "label": "草稿箱", "seq": 2},
-    )
-    assert r.json()["success"] is True
-    page = client.get("/api/dict/page", params={"typeCode": "orderStatus"}).json()["data"]
-    assert page["content"][0]["label"] == "草稿箱"
+    # dictionary is enum-driven and no longer exposed as CRUD APIs
+    for path in ("/api/dict/type-tree", "/api/dict/page", "/api/dict/type-options"):
+        assert client.get(path).status_code == 404
+    assert client.post("/api/dict/type-create", json={}).status_code != 200
     r = client.get("/api/public/login-info")
-    assert any(d["label"] == "草稿箱" for d in r.json()["data"]["dictInfo"])
-    r = client.post("/api/dict/delete", json={"id": item_id})
-    assert r.json()["success"] is True
-    r = client.post("/api/dict/type-delete", json={"id": type_id})
-    assert r.json()["success"] is True
-    assert client.get("/api/dict/page", params={"typeCode": "orderStatus"}).json()["data"]["content"] == []
+    dict_info = r.json()["data"]["dictInfo"]
+    assert any(d["typeCode"] == "sex" and d["code"] == "MALE" and d["label"] == "男" for d in dict_info)
+    assert any(d["typeCode"] == "approveStatus" and d["code"] == "APPROVED" for d in dict_info)
 
     # org tree / CRUD / sort
     r = client.get("/api/sys-org/tree", params={"onlyShowEnabled": "true"})
@@ -346,25 +316,25 @@ def test_system_crud_and_permissions(client, app):
     r = client.get("/api/sys-role/get", params={"id": "1"})
     assert r.json()["data"]["admin"] is True
     r = client.get("/api/sys-role/own-perms", params={"id": "1"})
-    assert r.json()["data"]["sys-dict"] == ["sys-dict:read", "sys-dict:create", "sys-dict:update", "sys-dict:delete"]
+    assert r.json()["data"]["sys-log"] == ["sys-log:read"]
 
     r = client.post(
         "/api/sys-role/create",
-        json={"name": "只读字典", "code": "dict_reader", "seq": 10, "enabled": True},
+        json={"name": "只读日志", "code": "log_reader", "seq": 10, "enabled": True},
     )
     assert r.json()["success"] is True
     role_id = r.json()["data"]["id"]
     assert r.json()["data"]["admin"] is False
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": role_id, "perms": ["sys-dict:read"], "menus": ["sys-dict"]},
+        json={"id": role_id, "perms": ["sys-log:read"], "menus": ["sys-log"]},
     )
     assert r.json()["success"] is True
     role = client.get("/api/sys-role/get", params={"id": role_id}).json()["data"]
-    assert role["perms"] == ["sys-dict:read"]
-    assert "sys-dict" in role["menus"] and "sys" in role["menus"]
+    assert role["perms"] == ["sys-log:read"]
+    assert "sys-log" in role["menus"] and "sys" in role["menus"]
     own = client.get("/api/sys-role/own-perms", params={"id": role_id}).json()["data"]
-    assert own.get("sys-dict") == ["sys-dict:read"]
+    assert own.get("sys-log") == ["sys-log:read"]
 
     r = client.post(
         "/api/sys-user/create",
@@ -407,7 +377,7 @@ def test_system_crud_and_permissions(client, app):
     assert r.json()["success"] is True
     r = client2.get("/api/public/login-info")
     assert r.json()["data"]["needUpdatePwd"] is True
-    assert r.json()["data"]["loginInfo"]["permissions"] == ["sys-dict:read"]
+    assert r.json()["data"]["loginInfo"]["permissions"] == ["sys-log:read"]
     assert client2.post(
         "/api/user-center/update-pwd", json={"newPassword": "Reader@1234"}
     ).json()["success"] is True
@@ -415,13 +385,12 @@ def test_system_crud_and_permissions(client, app):
     menu = client2.get("/api/menu-info").json()["data"]
     tree = menu["menuTree"]
     assert len(tree) == 1 and tree[0]["key"] == "sys"
-    assert [c["key"] for c in tree[0]["children"]] == ["sys-dict"]
-    assert client2.get("/api/dict/page").json()["success"] is True
+    assert [c["key"] for c in tree[0]["children"]] == ["sys-log"]
+    assert client2.get("/api/sys-log/page").json()["success"] is True
     r = client2.get("/api/sys-config/items")
     assert r.status_code == 200
     assert r.json()["success"] is False and r.json()["code"] == 403
-    r = client2.post("/api/dict/type-create", json={"typeCode": "x", "typeLabel": "x"})
-    assert r.json()["success"] is False and r.json()["code"] == 403
+    assert client2.get("/api/dict/page").status_code == 404
     # data scope: reader only sees org 2 subtree
     org_tree = client2.get("/api/sys-org/tree", params={"onlyShowEnabled": "true"}).json()["data"]
     assert [n["key"] for n in org_tree] == ["2"]
@@ -434,11 +403,11 @@ def test_system_crud_and_permissions(client, app):
             flat.append(node)
             walk(node.get("children") or [])
     walk(opts)
-    assert any(n["key"] == "sys-dict" and n.get("isLeaf") for n in flat)
-    r = client2.post("/api/user-center/shortcuts", json={"menuIds": ["sys-dict"]})
+    assert any(n["key"] == "sys-log" and n.get("isLeaf") for n in flat)
+    r = client2.post("/api/user-center/shortcuts", json={"menuIds": ["sys-log"]})
     assert r.json()["success"] is True
-    assert r.json()["data"][0]["id"] == "sys-dict"
-    assert client2.get("/api/user-center/shortcuts").json()["data"][0]["id"] == "sys-dict"
+    assert r.json()["data"][0]["id"] == "sys-log"
+    assert client2.get("/api/user-center/shortcuts").json()["data"][0]["id"] == "sys-log"
     r = client2.post("/api/user-center/shortcuts", json={"menuIds": ["sys-config"]})
     assert r.json()["success"] is False
     r = client2.get("/api/user-center/perms")
@@ -532,27 +501,27 @@ def test_role_save_perms_rejects_wildcard_and_unknown(client, app):
 
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": role_id, "perms": ["*"], "menus": ["sys-dict"]},
+        json={"id": role_id, "perms": ["*"], "menus": ["sys-log"]},
     )
     assert r.json()["success"] is False and "*" in r.json()["message"]
 
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": role_id, "perms": ["sys-dict:unknown"], "menus": ["sys-dict"]},
+        json={"id": role_id, "perms": ["sys-log:unknown"], "menus": ["sys-log"]},
     )
     assert r.json()["success"] is False and "无效权限码" in r.json()["message"]
 
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": role_id, "perms": ["sys-dict:read"], "menus": ["sys-dict"]},
+        json={"id": role_id, "perms": ["sys-log:read"], "menus": ["sys-log"]},
     )
     assert r.json()["success"] is True
     role = client.get("/api/sys-role/get", params={"id": role_id}).json()["data"]
-    assert role["perms"] == ["sys-dict:read"]
+    assert role["perms"] == ["sys-log:read"]
 
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": "1", "perms": ["*"], "menus": ["sys-dict"]},
+        json={"id": "1", "perms": ["*"], "menus": ["sys-log"]},
     )
     assert r.json()["success"] is True
     admin = client.get("/api/sys-role/get", params={"id": "1"}).json()["data"]
@@ -610,60 +579,6 @@ def test_user_options_empty_org_scope_returns_empty(client, app):
 
 
 
-
-
-def test_dict_integrity_checks(client, app):
-    setup_admin(client, app)
-    type_id = client.post(
-        "/api/dict/type-create",
-        json={"typeCode": "orderState", "typeLabel": "订单状态", "enabled": True},
-    ).json()["data"]
-    item_a = client.post(
-        "/api/dict/create",
-        json={"typeCode": "orderState", "code": "A", "label": "甲"},
-    ).json()["data"]
-    item_b = client.post(
-        "/api/dict/create",
-        json={"typeCode": "orderState", "code": "B", "label": "乙"},
-    ).json()["data"]
-    assert item_a and item_b
-
-    r = client.post(
-        "/api/dict/update",
-        json={"id": item_b, "typeCode": "orderState", "code": "A", "label": "乙"},
-    )
-    assert r.json()["success"] is False and "字典项已存在" in r.json()["message"]
-
-    r = client.post(
-        "/api/dict/create",
-        json={"typeCode": "missingType", "code": "X", "label": "未知"},
-    )
-    assert r.json()["success"] is False and "字典类型不存在" in r.json()["message"]
-
-    r = client.post(
-        "/api/dict/create",
-        json={"typeCode": "orderState", "code": "C", "label": "  "},
-    )
-    assert r.json()["success"] is False and "文本不能为空" in r.json()["message"]
-
-    r = client.post(
-        "/api/dict/type-update",
-        json={"id": type_id, "typeCode": "orderState2", "typeLabel": "订单状态2", "enabled": True},
-    )
-    assert r.json()["success"] is True
-    moved = client.get(
-        "/api/dict/page", params={"typeCode": "orderState2"}
-    ).json()["data"]
-    assert {item["code"] for item in moved["content"]} == {"A", "B"}
-    assert client.get(
-        "/api/dict/page", params={"typeCode": "orderState"}
-    ).json()["data"]["content"] == []
-
-    r = client.post(
-        "/api/dict/type-update",
-        json={"id": type_id, "typeCode": "", "typeLabel": "订单状态2", "enabled": True},
-    )
-    assert r.json()["success"] is False and "存在字典项" in r.json()["message"]
 
 
 def test_org_parent_must_exist(client, app):

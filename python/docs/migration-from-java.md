@@ -4,7 +4,7 @@
 
 ## 1. 表结构
 
-大部分业务表名/字段名遵循 Java 实体（`sys_user` / `sys_role` / `sys_org` / `sys_dict_type` / `sys_dict_item` / `sys_file` / `sys_log` / `sys_config`）并且由 Alembic 建表。对照差异：
+大部分业务表名/字段名遵循 Java 实体（`sys_user` / `sys_role` / `sys_org` / `sys_file` / `sys_log` / `sys_config`）并且由 Alembic 建表。对照差异：
 
 | 表 | 说明 |
 |----|------|
@@ -20,7 +20,7 @@
 
 1. 先在独立 MySQL 测试库执行 `open-admin db upgrade`（或仓库内 `alembic upgrade head`）建表；
 2. 用数据导出/同步脚本只迁移业务表数据（跳过 `sys_session`、`sys_job_log` 外键列需映射、旧 `sys_log` 可保留）；
-3. 对照 Java 与 Python 内置字典（`dict_seed`）核对 `sys_dict_item`；
+3. 对照 Java 枚举与 Python 内置字典（`core/dict.py`）核对字典项；
 4. 文件对象：本地存储需同步 `sys.data-dir/upload` 下 `public/`、`private/` 目录结构；使用 S3 时配置相同 bucket/路径即可沿用 `object_name`。
 
 ## 2. 账号与密码

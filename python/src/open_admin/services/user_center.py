@@ -17,7 +17,7 @@ from ..core.security import (
     hash_password,
     verify_password,
 )
-from ..core.seed import dict_label
+from ..core.dict import dict_label
 from ..core.utils import (
     build_tree,
     fmt_dt,

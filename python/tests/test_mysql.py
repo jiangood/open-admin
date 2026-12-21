@@ -69,11 +69,12 @@ def test_mysql_core_flow(tmp_path: Path):
     obj = r.json()["data"]["objectName"]
     assert client.get("/api/sys-file/detail", params={"objectName": obj}).json()["data"]["status"] == "TEMP"
 
-    # list/config/dict/log endpoints
+    # list/config/log endpoints
     assert client.post(
         "/api/sys-config/update", json={"values": [{"key": "sys.title", "value": "MySQL 标题"}]}
     ).json()["success"] is True
     assert client.get("/api/public/site-info").json()["data"]["title"] == "MySQL 标题"
-    assert client.get("/api/dict/page", params={"typeCode": "sex"}).json()["data"]["totalElements"] == 4
+    dict_info = client.get("/api/public/login-info").json()["data"]["dictInfo"]
+    assert any(d["typeCode"] == "sex" and d["code"] == "MALE" for d in dict_info)
     assert client.get("/api/sys-log/page").json()["data"]["totalElements"] >= 1
     client.post("/api/auth/logout")

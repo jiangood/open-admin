@@ -3,11 +3,9 @@ package io.github.jiangood.openadmin.framework.config;
 import io.github.jiangood.openadmin.modules.job.entity.SysJob;
 import io.github.jiangood.openadmin.modules.job.repository.SysJobRepository;
 import io.github.jiangood.openadmin.modules.system.entity.DataPermType;
-import io.github.jiangood.openadmin.modules.system.entity.SysDictType;
 import io.github.jiangood.openadmin.modules.system.entity.SysOrg;
 import io.github.jiangood.openadmin.modules.system.entity.SysRole;
 import io.github.jiangood.openadmin.modules.system.entity.SysUser;
-import io.github.jiangood.openadmin.modules.system.repository.SysDictTypeRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysOrgRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysRoleRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysUserRepository;
@@ -29,7 +27,6 @@ public class SeedDataInitializer {
     private static final String SEED_UNIT_ID = "1";
     private static final String SEED_DEPT_ID = "2";
 
-    private final SysDictTypeRepository dictTypeRepository;
     private final SysOrgRepository orgRepository;
     private final SysRoleRepository roleRepository;
     private final SysUserRepository userRepository;
@@ -39,23 +36,10 @@ public class SeedDataInitializer {
 
     public void initialize() {
         adminCreatedThisRun = false;
-        seedDictType();
         seedOrg();
         seedAdmin();
         seedJobs();
         log.info("框架种子数据初始化完成");
-    }
-
-    private void seedDictType() {
-        if (dictTypeRepository.findById("1").isPresent()) {
-            return;
-        }
-        SysDictType type = new SysDictType();
-        type.setId("1");
-        type.setTypeLabel("内置枚举");
-        type.setEnabled(true);
-        type.setSeq(0);
-        dictTypeRepository.save(type);
     }
 
     private void seedOrg() {

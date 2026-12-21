@@ -1,22 +1,18 @@
 from __future__ import annotations
 
 
-def test_dict_input_aliases_and_defaults():
-    from open_admin.schemas.dict import DictItemVO, DictTypeCreateIn
+def test_builtin_dict_registry():
+    from open_admin.core.dict import all_dict_items, dict_label
 
-    payload = DictTypeCreateIn.model_validate(
-        {"typeCode": " orderState ", "seq": "bad", "enabled": None}
+    items = all_dict_items()
+    assert any(
+        item["typeCode"] == "sex" and item["code"] == "MALE" and item["label"] == "男"
+        for item in items
     )
-    assert payload.type_code == " orderState "
-    assert payload.seq == 0
-    assert payload.enabled is False
-    assert payload.model_fields_set == {"type_code", "seq", "enabled"}
-
-    absent = DictTypeCreateIn.model_validate({})
-    assert absent.enabled is None and absent.seq is None
-
-    item = DictItemVO(id="1", code="A", label="甲", type_code="orderState", uid="orderState-A")
-    assert item.model_dump(by_alias=True)["typeCode"] == "orderState"
+    assert 4 == len([item for item in items if item["typeCode"] == "sex"])
+    assert dict_label("approveStatus", "APPROVED") == "审核通过"
+    assert dict_label("missing", "X") == "X"
+    assert dict_label("sex", None) is None
 
 
 def test_api_error_defaults():
@@ -77,10 +73,10 @@ def test_role_input_aliases_and_grant_users():
     assert grant.user_id_list == ["u1", "u2"]
 
     perms = RoleSavePermsIn.model_validate(
-        {"id": 2, "perms": ["sys-dict:read"], "menus": ["sys-dict"]}
+        {"id": 2, "perms": ["sys-log:read"], "menus": ["sys-log"]}
     )
     assert perms.id == "2"
-    assert perms.perms == ["sys-dict:read"]
+    assert perms.perms == ["sys-log:read"]
 
 
 def test_user_input_aliases_and_center_models():

@@ -270,11 +270,12 @@ python/
 │   │   ├── menus.py            # menu*.yml 加载与菜单权限
 │   │   ├── config_specs.py     # 系统参数声明、配置服务与业务分组注册
 │   │   ├── files.py            # 本地文件存储、临时文件确认/丢弃/清理
-│   │   ├── seed.py             # 种子数据与内置字典
+│   │   ├── dict.py             # 内置字典懒加载内存注册（不落库）
+│   │   ├── seed.py             # 种子数据
 │   │   └── utils.py            # 分页、树、时间、密码工具
 │   ├── schemas/                # Pydantic API 模型（入参校验/出参 camelCase，按业务域拆分）
-│   ├── services/               # 业务服务层（dict/org/role/user/file/job/log/config 等，供 router 调用）
-│   ├── routers/                # auth/public/user/role/org/dict/config/file/log
+│   ├── services/               # 业务服务层（org/role/user/file/job/log/config 等，供 router 调用）
+│   ├── routers/                # auth/public/user/role/org/config/file/log
 │   ├── resources/menu.yml      # 框架默认菜单（与 Java 框架 menu.yml 结构一致）
 │   └── static/api/             # 静态资源目录即 URL 前缀（avatars/、tinymce/、public/）
 └── tests/                      # pytest 契约/流程/扩展/打包测试
@@ -282,7 +283,7 @@ python/
 
 ## 业务模块开发
 
-以 `routers/dict.py` + `services/dict.py` + `schemas/dict.py` + `models.SysDictType` 或 [`examples/business-project/`](examples/business-project/) 为示例，新增业务模块通常包含：
+以 `routers/user.py` + `services/user.py` + `schemas/user.py` + `models.SysUser` 或 [`examples/business-project/`](examples/business-project/) 为示例，新增业务模块通常包含：
 
 1. 在业务项目中继承 `Base` / `AuditMixin` 定义表模型（并在 `create_app()` 前导入）；
 2. 新建 `APIRouter`：分页/详情/创建/更新/删除，返回 `ok(...)` / `err(...)`，通过 `app.include_router(router, prefix="/api")` 挂载；入参/出参用 Pydantic 模型（`alias_generator=to_camel`）保持 JSON camelCase 协议，路由用同步 `def` 时数据库会话自动在线程池执行，不在事件循环里阻塞；业务逻辑放 service，路由保持薄；

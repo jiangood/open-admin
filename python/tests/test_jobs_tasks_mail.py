@@ -245,7 +245,7 @@ def test_task_log_flow_and_mail(tmp_path: Path):
     assert r.json()["success"] is False and "已结束" in r.json()["message"]
 
     with app.state.session_factory() as db:
-        start_task(db, "task_test_2", "deploy", "部署任务", permission="sys-dict:read", trigger_user="admin")
+        start_task(db, "task_test_2", "deploy", "部署任务", permission="sys-log:read", trigger_user="admin")
         db.commit()
         count = mark_interrupted(db)
         db.commit()

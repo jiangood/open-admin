@@ -20,17 +20,6 @@ from .job import (
 )
 from .log import LogVO, OnlineKickIn, OnlineSessionVO
 from .task import TaskVO
-from .dict import (
-    DictItemCreateIn,
-    DictItemDeleteIn,
-    DictItemUpdateIn,
-    DictItemVO,
-    DictTypeCreateIn,
-    DictTypeDeleteIn,
-    DictTypeOption,
-    DictTypeUpdateIn,
-    DictTypeVO,
-)
 from .shell import SwitchOrgIn
 from .org import (
     OrgCreateIn,
@@ -91,15 +80,6 @@ __all__ = [
     "OnlineKickIn",
     "OnlineSessionVO",
     "TaskVO",
-    "DictItemCreateIn",
-    "DictItemDeleteIn",
-    "DictItemUpdateIn",
-    "DictItemVO",
-    "DictTypeCreateIn",
-    "DictTypeDeleteIn",
-    "DictTypeOption",
-    "DictTypeUpdateIn",
-    "DictTypeVO",
     "OrgCreateIn",
     "OrgDeleteIn",
     "OrgFields",

@@ -37,7 +37,6 @@ from .core.utils import now
 from .database import Base, make_engine, make_session_factory
 from .routers import (
     config,
-    dict as dict_router,
     file as file_router,
     job as job_router,
     log as log_router,
@@ -312,7 +311,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user.center_router,
         role.router,
         org.router,
-        dict_router.router,
         config.router,
         file_router.router,
         file_router.preview_router,

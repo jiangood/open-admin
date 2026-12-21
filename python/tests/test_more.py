@@ -71,7 +71,7 @@ def test_remaining_system_endpoints(tmp_path: Path):
     assert dept_tree[0]["key"] == "1" and dept_tree[0]["children"][0]["key"] == "2"
     assert client.get("/api/sys-org/all-tree").json()["data"][0]["key"] == "1"
 
-    # org & dict & config update endpoints not covered elsewhere
+    # org & config update endpoints not covered elsewhere
     r = client.post(
         "/api/sys-org/create", json={"pid": "1", "name": "临时部门", "type": 2, "enabled": True}
     )
@@ -85,18 +85,6 @@ def test_remaining_system_endpoints(tmp_path: Path):
         json={"id": org_id, "pid": "1", "name": "临时部门2", "type": 2, "enabled": True, "seq": 9},
     ).json()["success"] is True
     assert client.post("/api/sys-org/delete", json={"id": org_id}).json()["success"] is True
-
-    type_id = client.post(
-        "/api/dict/type-create",
-        json={"typeCode": "customType", "typeLabel": "自定义类型", "enabled": True},
-    ).json()["data"]
-    assert client.post(
-        "/api/dict/type-update",
-        json={"id": type_id, "typeCode": "customType", "typeLabel": "自定义类型2", "enabled": True, "seq": 8},
-    ).json()["success"] is True
-    type_options = client.get("/api/dict/type-options", params={"searchText": "自定义"}).json()["data"]
-    assert type_options[0]["value"] == "customType"
-    assert client.post("/api/dict/type-delete", json={"id": type_id}).json()["success"] is True
 
     val = client.get("/api/sys-config/value", params={"key": "sys.ui.menu-mode"}).json()["data"]
     assert val["value"] == "top_side"

@@ -16,7 +16,7 @@ from ..core.security import (
     get_user_roles,
 )
 from ..models import SysOrg
-from .dict import all_dict_items
+from ..core.dict import all_dict_items
 
 ZODIAC_LABELS = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"]
 
@@ -72,7 +72,7 @@ def login_info(db: Session, request: Request) -> dict[str, Any]:
     return {
         "login": True,
         "needUpdatePwd": user.last_password_change_time is None,
-        "dictInfo": all_dict_items(db),
+        "dictInfo": all_dict_items(),
         "loginInfo": {
             "id": user.id,
             "name": user.name,

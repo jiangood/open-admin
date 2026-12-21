@@ -1,4 +1,4 @@
-package io.github.jiangood.openadmin.modules.system.dto;
+package io.github.jiangood.openadmin.framework.dict;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -9,17 +9,8 @@ public class DictItemVO {
     private String id;
     private String code;
     private String label;
-
     private String color;
     private Integer seq;
-
     private String typeCode;
-
     private String uid;
-
-    public DictItemVO(String code, String label, String color) {
-        this.code = code;
-        this.label = label;
-        this.color = color;
-    }
 }
