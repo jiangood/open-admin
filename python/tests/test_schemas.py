@@ -1,42 +1,5 @@
 from __future__ import annotations
 
-from open_admin.schemas.article import ArticleCreateIn, ArticleUpdateIn, ArticleVO
-
-
-def test_article_input_aliases_and_fields_set():
-    payload = ArticleUpdateIn.model_validate(
-        {"id": 7, "mainImage": "a.jpg", "seq": "bad", "enabled": None, "unknown": 1}
-    )
-    assert payload.id == "7"
-    assert payload.main_image == "a.jpg"
-    assert payload.seq == 0
-    assert payload.enabled is None
-    assert payload.model_fields_set == {"id", "main_image", "seq", "enabled"}
-    assert payload.model_dump(by_alias=True, exclude_unset=True) == {
-        "id": "7",
-        "mainImage": "a.jpg",
-        "seq": 0,
-        "enabled": None,
-    }
-
-    create = ArticleCreateIn.model_validate({})
-    assert create.code is None and create.seq is None and create.enabled is None
-
-
-def test_article_output_uses_camel_case():
-    vo = ArticleVO(
-        id="a1",
-        create_time="2026-01-01 00:00:00",
-        code="news",
-        title="标题",
-        position="NONE",
-        seq=1,
-        enabled=True,
-        create_user_label="管理员",
-    )
-    assert vo.model_dump(by_alias=True)["createTime"] == "2026-01-01 00:00:00"
-    assert vo.model_dump(by_alias=True)["createUserLabel"] == "管理员"
-
 
 def test_dict_input_aliases_and_defaults():
     from open_admin.schemas.dict import DictItemVO, DictTypeCreateIn
@@ -114,10 +77,10 @@ def test_role_input_aliases_and_grant_users():
     assert grant.user_id_list == ["u1", "u2"]
 
     perms = RoleSavePermsIn.model_validate(
-        {"id": 2, "perms": ["article:read"], "menus": ["article"]}
+        {"id": 2, "perms": ["sys-dict:read"], "menus": ["sys-dict"]}
     )
     assert perms.id == "2"
-    assert perms.perms == ["article:read"]
+    assert perms.perms == ["sys-dict:read"]
 
 
 def test_user_input_aliases_and_center_models():

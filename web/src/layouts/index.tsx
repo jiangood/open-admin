@@ -132,7 +132,6 @@ export class Layouts extends React.Component<LayoutsProps> {
         HttpClient.get('/public/login-info', null, {autoShowErrorMessage: false}).then(data => {
             GlobalData.setDictInfo(data.data.dictInfo);
             GlobalData.setLoginInfo(data.data.loginInfo);
-            GlobalData.setSiteArticles(data.data.siteArticles);
 
             if (data.data.needUpdatePwd) {
                 this.setState({loginChecked: true});

@@ -36,7 +36,6 @@ from .core.tasklog import TaskCancellationRegistry, mark_interrupted
 from .core.utils import now
 from .database import Base, make_engine, make_session_factory
 from .routers import (
-    article,
     config,
     dict as dict_router,
     file as file_router,
@@ -317,7 +316,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config.router,
         file_router.router,
         file_router.preview_router,
-        article.router,
         log_router.router,
         log_router.online_router,
         job_router.router,

@@ -117,27 +117,27 @@ private String content;        // 富文本 HTML，自动提取其中引用的�
 调用 `SysFileService.confirmTempFiles(entity)` / `discardTempFiles(entity)`，joinTable 自动取实体 `@Table(name)`，joinId 自动取 `entity.getId()`，单值/富文本由 `@FileField(html=true)` 自动区分，业务方无需指定表名与字段：
 
 ```java
-// 新增 —— 确认临时文件与保存放同一事务（@Transactional 方法内），冲突时文章一并回滚
+// 新增 —— 确认临时文件与保存放同一事务（@Transactional 方法内），冲突时业务记录一并回滚
 @Transactional
-public Article save(Article input) {
-    Article result = articleRepository.save(input);
+public Notice save(Notice input) {
+    Notice result = noticeRepository.save(input);
     sysFileService.confirmTempFiles(result);
     return result;
 }
 
 // 更新 —— 先丢弃旧引用，再显式赋值并确认新引用（整个流程在同一 @Transactional 方法内）
 @Transactional
-public Article update(Article input) {
-    Article old = articleRepository.findById(input.getId()).orElse(null);
-    Assert.notNull(old, "文章不存在");
+public Notice update(Notice input) {
+    Notice old = noticeRepository.findById(input.getId()).orElse(null);
+    Assert.notNull(old, "记录不存在");
 
     sysFileService.discardTempFiles(old);
     old.setTitle(input.getTitle());
     old.setContent(input.getContent());
     // 其余可编辑字段逐项显式赋值
-    articleRepository.flush();
+    noticeRepository.flush();
     sysFileService.confirmTempFiles(old);
-    return articleRepository.findById(input.getId()).orElse(null);
+    return noticeRepository.findById(input.getId()).orElse(null);
 }
 ```
 
@@ -145,7 +145,7 @@ public Article update(Article input) {
 
 **注意**：`discardTempFiles` 必须放在修改 `old` 字段**之前**。因为 `old` 是 JPA 托管实体，显式 setter 或 `save` 会直接改写它，保存后再取 `old` 的字段得到的已是新值，导致丢弃/确认落空（文件停留在"临时"）。更新流程统一采用"先丢弃旧值 → 显式赋值并 flush → 确认新值"的顺序；内容中未变更的文件会先 discardTempFiles 再 confirmTempFiles，最终仍为使用中。
 
-确认/丢弃临时文件方法均为 `@Transactional`（`REQUIRED`，加入调用方事务）。完整示例见框架 `ArticleService`（save/update/deleteById 三个方法）。旧方法名 `claim` / `unclaim` 已标记 `@Deprecated`，仍可用但建议迁移到新名。
+确认/丢弃临时文件方法均为 `@Transactional`（`REQUIRED`，加入调用方事务）。旧方法名 `claim` / `unclaim` 已标记 `@Deprecated`，仍可用但建议迁移到新名。
 
 **单记录独占规则**：一个文件只能被一条业务记录确认使用。`confirmTempFiles` 时若目标文件已被其他业务记录引用（`joinTable/joinId` 指向不同记录），会抛出 `BusinessException`（"文件已被其他业务记录引用，不允许多个业务共享同一文件"），操作整体回滚；`discardTempFiles` 仅丢弃未被确认或归本记录所有的文件，不会触碰其他记录的文件。因此同一图片/文件不应复制到多条业务记录（含富文本 HTML 引用），需在各自记录中重新上传。
 
@@ -157,11 +157,11 @@ public Article update(Article input) {
 // 删除 —— 先丢弃，再删除，整个流程在同一个 @Transactional 方法内
 @Transactional
 public void deleteById(String id) {
-    Article article = articleRepository.findById(id).orElse(null);
-    if (article == null) {
+    Notice notice = noticeRepository.findById(id).orElse(null);
+    if (notice == null) {
         return;
     }
-    sysFileService.discardTempFiles(article);
+    sysFileService.discardTempFiles(notice);
     super.deleteById(id);
 }
 ```
@@ -198,7 +198,7 @@ public void deleteById(String id) {
 |------|---------|-------------|---------------------|
 | `pages/` | `/` | ✅ 是 | ✅ 是 |
 
-目录只提供默认值，页面可通过 `pageMeta` 显式覆盖。免登录无后台布局的页面（如公开文章页）应声明 `requiresAuth: false` 且 `layout: 'blank'`；需登录但不使用后台布局的页面（如强制改密页）应声明 `requiresAuth: true` 且 `layout: 'blank'`：
+目录只提供默认值，页面可通过 `pageMeta` 显式覆盖。免登录无后台布局的页面（如自定义公开页）应声明 `requiresAuth: false` 且 `layout: 'blank'`；需登录但不使用后台布局的页面（如强制改密页）应声明 `requiresAuth: true` 且 `layout: 'blank'`：
 
 ```jsx
 export const pageMeta = {

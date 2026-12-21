@@ -1,4 +1,3 @@
-from .article import ArticleCreateIn, ArticleDeleteIn, ArticleFields, ArticleUpdateIn, ArticleVO
 from .base import ApiModel
 from .config import ConfigResetIn, ConfigUpdateIn
 from .file import (
@@ -92,11 +91,6 @@ __all__ = [
     "OnlineKickIn",
     "OnlineSessionVO",
     "TaskVO",
-    "ArticleCreateIn",
-    "ArticleDeleteIn",
-    "ArticleFields",
-    "ArticleUpdateIn",
-    "ArticleVO",
     "DictItemCreateIn",
     "DictItemDeleteIn",
     "DictItemUpdateIn",

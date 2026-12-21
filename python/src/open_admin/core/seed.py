@@ -5,7 +5,6 @@ import sys
 from sqlalchemy import select
 
 from ..models import (
-    SysArticle,
     SysDictItem,
     SysDictType,
     SysOrg,
@@ -28,16 +27,6 @@ BUILTIN_DICTS: list[tuple[str, str, list[tuple[str, str, str | None]]]] = [
             ("LEVEL", "本级", None),
             ("CHILDREN", "本级和子级", None),
             ("CUSTOM", "自定义", None),
-        ],
-    ),
-    (
-        "articlePosition",
-        "文章显示位置",
-        [
-            ("HEADER_AVATAR_DROPDOWN", "顶部导航-头像-下拉菜单", None),
-            ("HEADER_LEFT", "顶部导航-左侧", None),
-            ("HEADER_RIGHT", "顶部导航-右侧", None),
-            ("NONE", "不显示", None),
         ],
     ),
     (
@@ -260,26 +249,6 @@ def seed_database(db, settings) -> str | None:
                 flush=True,
             )
 
-    for article_id, code, title, content, seq in [
-        ("article_about", "about", "关于系统", "<p>欢迎使用本系统。</p>", 10),
-        ("article_help", "help", "系统帮助", "<p>系统使用帮助。</p>", 20),
-    ]:
-        if db.get(SysArticle, article_id) is None:
-            db.add(
-                SysArticle(
-                    id=article_id,
-                    code=code,
-                    title=title,
-                    content=content,
-                    position="HEADER_AVATAR_DROPDOWN",
-                    seq=seq,
-                    enabled=True,
-                    create_time=current,
-                    update_time=current,
-                    create_user="1",
-                    update_user="1",
-                )
-            )
     db.flush()
     return initial_password
 

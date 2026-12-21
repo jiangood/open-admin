@@ -35,8 +35,8 @@ class SysFileRepositoryTest {
     void findByStatus_shouldFilterByStatus() {
         SysFile temp = saveFile("public/202608/a.jpg");
         SysFile inUse = saveFile("public/202608/b.jpg");
-        inUse.setJoinTable("sys_article");
-        inUse.setJoinId("article-1");
+        inUse.setJoinTable("biz_demo");
+        inUse.setJoinId("demo-1");
         inUse.setStatus(FileStatus.IN_USE);
         sysFileRepository.save(inUse);
 
@@ -88,43 +88,43 @@ class SysFileRepositoryTest {
     void updateJoinRefByObjectNames_shouldSetInUseStatus() {
         saveFile("public/202608/claim.jpg");
 
-        sysFileRepository.updateJoinRefByObjectNames("sys_article", "article-1", List.of("public/202608/claim.jpg"));
+        sysFileRepository.updateJoinRefByObjectNames("biz_demo", "demo-1", List.of("public/202608/claim.jpg"));
         sysFileRepository.flush();
 
         SysFile reloaded = sysFileRepository.findByObjectName("public/202608/claim.jpg");
         assertEquals(FileStatus.IN_USE, reloaded.getStatus());
-        assertEquals("sys_article", reloaded.getJoinTable());
-        assertEquals("article-1", reloaded.getJoinId());
+        assertEquals("biz_demo", reloaded.getJoinTable());
+        assertEquals("demo-1", reloaded.getJoinId());
     }
 
     @Test
     void updateJoinRefByObjectNames_shouldNotStealFileOwnedByAnotherRecord() {
         SysFile claimed = saveFile("public/202608/shared.jpg");
-        claimed.setJoinTable("sys_article");
-        claimed.setJoinId("article-1");
+        claimed.setJoinTable("biz_demo");
+        claimed.setJoinId("demo-1");
         claimed.setStatus(FileStatus.IN_USE);
         sysFileRepository.save(claimed);
         sysFileRepository.flush();
 
-        int updated = sysFileRepository.updateJoinRefByObjectNames("sys_article", "article-2", List.of("public/202608/shared.jpg"));
+        int updated = sysFileRepository.updateJoinRefByObjectNames("biz_demo", "demo-2", List.of("public/202608/shared.jpg"));
         sysFileRepository.flush();
 
         assertEquals(0, updated);
         SysFile reloaded = sysFileRepository.findByObjectName("public/202608/shared.jpg");
-        assertEquals("article-1", reloaded.getJoinId());
+        assertEquals("demo-1", reloaded.getJoinId());
         assertEquals(FileStatus.IN_USE, reloaded.getStatus());
     }
 
     @Test
     void updateJoinRefByObjectNames_shouldAllowReclaimBySameRecord() {
         SysFile claimed = saveFile("public/202608/reclaim.jpg");
-        claimed.setJoinTable("sys_article");
-        claimed.setJoinId("article-1");
+        claimed.setJoinTable("biz_demo");
+        claimed.setJoinId("demo-1");
         claimed.setStatus(FileStatus.IN_USE);
         sysFileRepository.save(claimed);
         sysFileRepository.flush();
 
-        int updated = sysFileRepository.updateJoinRefByObjectNames("sys_article", "article-1", List.of("public/202608/reclaim.jpg"));
+        int updated = sysFileRepository.updateJoinRefByObjectNames("biz_demo", "demo-1", List.of("public/202608/reclaim.jpg"));
         sysFileRepository.flush();
 
         assertEquals(1, updated);

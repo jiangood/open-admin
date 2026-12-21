@@ -4,7 +4,6 @@ import random
 from typing import Any
 
 from fastapi import Request
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import API_PREFIX
@@ -16,11 +15,8 @@ from ..core.security import (
     get_public_permissions,
     get_user_roles,
 )
-from ..models import SysArticle, SysOrg
-from ..schemas.article import ArticleVO
-from .article import article_to_vo
+from ..models import SysOrg
 from .dict import all_dict_items
-from .user import user_names_map
 
 ZODIAC_LABELS = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"]
 
@@ -73,17 +69,6 @@ def login_info(db: Session, request: Request) -> dict[str, Any]:
         org = db.get(SysOrg, user.org_id)
         org_name = org.name if org else None
 
-    articles = db.execute(
-        select(SysArticle)
-        .where(SysArticle.enabled.is_(True))
-        .order_by(SysArticle.seq.asc())
-    ).scalars().all()
-    user_names = user_names_map(db)
-    site_articles: dict[str, list[ArticleVO]] = {}
-    for article in articles:
-        item = article_to_vo(db, article, user_names)
-        site_articles.setdefault(article.position or "NONE", []).append(item)
-
     return {
         "login": True,
         "needUpdatePwd": user.last_password_change_time is None,
@@ -97,5 +82,4 @@ def login_info(db: Session, request: Request) -> dict[str, Any]:
             "avatar": user.avatar,
             "roleNames": role_names,
         },
-        "siteArticles": site_articles,
     }

@@ -4,7 +4,7 @@
 
 ## 1. 表结构
 
-大部分业务表名/字段名遵循 Java 实体（`sys_user` / `sys_role` / `sys_org` / `sys_dict_type` / `sys_dict_item` / `sys_file` / `sys_log` / `sys_config` / `sys_article`）并且由 Alembic 建表。对照差异：
+大部分业务表名/字段名遵循 Java 实体（`sys_user` / `sys_role` / `sys_org` / `sys_dict_type` / `sys_dict_item` / `sys_file` / `sys_log` / `sys_config`）并且由 Alembic 建表。对照差异：
 
 | 表 | 说明 |
 |----|------|
@@ -40,4 +40,4 @@
 
 - 前端共用：接口固定 `/api/**`，无需 context path；Vite 只代理 `/api`。
 - 未包含在 Java 框架但需业务侧自行确认的自定义 Controller：业务项目可按 [README](../README.md) 的扩展方式用 `app.include_router(..., prefix="/api")`、自定义 `Base` 模型、`resources/menu-*.yml` 菜单、`register_config_group(...)` 配置分组与 `@register_job` 定时任务接入。
-- 验证顺序：登录/强制改密 → 用户/角色/组织 → 字典/配置 → 文件上传/预览/删除 → 文章 CRUD/文件引用 → 定时任务/后台任务/日志查看 → 邮件配置/发送。
+- 验证顺序：登录/强制改密 → 用户/角色/组织 → 字典/配置 → 文件上传/预览/删除 → 定时任务/后台任务/日志查看 → 邮件配置/发送。

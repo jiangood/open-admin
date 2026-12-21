@@ -6,6 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from open_admin.app import create_app
+from open_admin.core.files import confirm_temp_files, discard_temp_files
+from open_admin.core.response import BusinessException
 from open_admin.core.utils import encode_web_password
 from open_admin.models import SysRole
 from helpers import make_settings
@@ -85,13 +87,13 @@ def test_public_and_login_flow(client, app):
     assert info["needUpdatePwd"] is True
     assert info["loginInfo"]["account"] == "admin"
     assert info["loginInfo"]["permissions"] == ["*"] or "*" in info["loginInfo"]["permissions"]
-    assert any(d["typeCode"] == "articlePosition" for d in info["dictInfo"])
-    assert "HEADER_AVATAR_DROPDOWN" in info["siteArticles"]
+    assert any(d["typeCode"] == "fileStatus" for d in info["dictInfo"])
+    assert "siteArticles" not in info
 
     r = client.get("/api/menu-info")
     menu = r.json()["data"]
     assert any(item["key"] == "sys" for item in menu["menuTree"])
-    assert menu["pathMenuMap"]["/system/article"]["id"] == "article"
+    assert menu["pathMenuMap"]["/system/config"]["id"] == "sys-config"
 
     r = client.get("/api/user-center/info")
     assert r.json()["data"]["account"] == "admin"
@@ -134,7 +136,7 @@ def test_public_and_login_flow(client, app):
     assert client.get("/api/menu-info").status_code == 401
 
 
-def test_article_and_file_flow(client, app):
+def test_file_flow(client, app):
     setup_admin(client, app)
 
     img_bytes = b"\xff\xd8\xff\xe0fake-jpeg"
@@ -184,124 +186,24 @@ def test_article_and_file_flow(client, app):
     r = client.get("/api/sys-file/page", params={"originName": "main.jpg"})
     assert r.json()["data"]["content"][0]["status"] == "TEMP"
 
-    # create article attaching image + html content referencing text file
-    content = f'<p>hello</p><img src="/api/file/{txt_obj}">'
-    r = client.post(
-        "/api/article/create",
-        json={
-            "code": "news-1",
-            "title": "第一篇",
-            "mainImage": obj,
-            "content": content,
-            "position": "HEADER_RIGHT",
-            "seq": 1,
-            "enabled": True,
-        },
-    )
-    assert r.json()["success"] is True
-    article_id = r.json()["data"]
-    assert r.json()["message"] == "创建成功"
+    # confirm/discard temp files through the business helper
+    with app.state.session_factory() as db:
+        confirm_temp_files(db, "biz_demo", "demo-1", [obj, txt_obj])
+        db.commit()
+    row = client.get("/api/sys-file/detail", params={"objectName": obj}).json()["data"]
+    assert row["status"] == "IN_USE"
+    assert row["joinTable"] == "biz_demo"
+    assert row["joinId"] == "demo-1"
+    assert client.get("/api/sys-file/detail", params={"objectName": txt_obj}).json()["data"]["status"] == "IN_USE"
 
-    # duplicate code
-    r = client.post(
-        "/api/article/create",
-        json={"code": "news-1", "title": "重复", "position": "NONE"},
-    )
-    assert r.json()["success"] is False
-    assert r.json()["message"] == "文章编码已存在"
-
-    r = client.get("/api/article/page", params={"code": "news"})
-    page = r.json()["data"]
-    assert page["totalElements"] == 1
-    row = page["content"][0]
-    assert row["code"] == "news-1" and row["createUserLabel"] == "管理员"
-    assert row["mainImage"] == obj
-    assert row["position"] == "HEADER_RIGHT"
-
-    r = client.get("/api/sys-file/detail", params={"objectName": obj})
-    assert r.json()["data"]["status"] == "IN_USE"
-    assert r.json()["data"]["joinTable"] == "sys_article"
-    assert r.json()["data"]["joinId"] == article_id
-    r = client.get("/api/sys-file/detail", params={"objectName": txt_obj})
-    assert r.json()["data"]["status"] == "IN_USE"
-
-    # second article cannot share the same file (atomic conflict, rollback)
-    r = client.post(
-        "/api/article/create",
-        json={
-            "code": "news-2",
-            "title": "第二篇",
-            "mainImage": obj,
-            "position": "NONE",
-        },
-    )
-    assert r.json()["success"] is False
-    assert "文件已被其他业务记录引用" in r.json()["message"]
-    r = client.get("/api/article/page", params={"code": "news-2"})
-    assert r.json()["data"]["totalElements"] == 0
-
-    # get-by-code (only enabled)
-    r = client.get("/api/article/get-by-code", params={"code": "news-1"})
-    assert r.json()["success"] is True
-    assert r.json()["data"]["title"] == "第一篇"
-    r = client.get("/api/article/list-by-position", params={"position": "HEADER_RIGHT"})
-    assert len(r.json()["data"]) == 1
-
-    # update article: replace main image; old image becomes PENDING_DELETE, new one IN_USE
-    r = client.post(
-        "/api/sys-file/upload-image",
-        files={
-            "file": ("new.png", b"new-image", "image/png"),
-            "thumb": ("new-thumb.png", b"new-thumb", "image/png"),
-        },
-        data={"isPublic": "true"},
-    )
-    new_obj = r.json()["data"]["objectName"]
-    r = client.post(
-        "/api/article/update",
-        json={
-            "id": article_id,
-            "code": "news-1",
-            "title": "第一篇（改）",
-            "mainImage": new_obj,
-            "content": "<p>updated</p>",
-            "position": "NONE",
-            "seq": 2,
-            "enabled": True,
-        },
-    )
-    assert r.json()["success"] is True
-    assert r.json()["message"] == "更新成功"
-    r = client.get("/api/sys-file/detail", params={"objectName": obj})
-    assert r.json()["data"]["status"] == "PENDING_DELETE"
-    r = client.get("/api/sys-file/detail", params={"objectName": txt_obj})
-    assert r.json()["data"]["status"] == "PENDING_DELETE"
-    r = client.get("/api/sys-file/detail", params={"objectName": new_obj})
-    assert r.json()["data"]["status"] == "IN_USE"
-
-    # disable then get-by-code fails
-    r = client.post(
-        "/api/article/update",
-        json={
-            "id": article_id,
-            "code": "news-1",
-            "title": "第一篇（改）",
-            "mainImage": new_obj,
-            "content": "<p>updated</p>",
-            "position": "NONE",
-            "seq": 2,
-            "enabled": False,
-        },
-    )
-    assert r.json()["success"] is True
-    r = client.get("/api/article/get-by-code", params={"code": "news-1"})
-    assert r.json()["success"] is False and r.json()["message"] == "文章不存在"
-
-    # delete article releases file
-    r = client.post("/api/article/delete", json={"id": article_id})
-    assert r.json()["success"] is True
-    r = client.get("/api/sys-file/detail", params={"objectName": new_obj})
-    assert r.json()["data"]["status"] == "PENDING_DELETE"
+    # another business record cannot share the same file
+    with app.state.session_factory() as db:
+        with pytest.raises(BusinessException, match="文件已被其他业务记录引用"):
+            confirm_temp_files(db, "biz_demo", "demo-2", [obj])
+        discard_temp_files(db, "biz_demo", "demo-1", [obj, txt_obj])
+        db.commit()
+    assert client.get("/api/sys-file/detail", params={"objectName": obj}).json()["data"]["status"] == "PENDING_DELETE"
+    assert client.get("/api/sys-file/detail", params={"objectName": txt_obj}).json()["data"]["status"] == "PENDING_DELETE"
 
     # folder tree
     r = client.get("/api/sys-file/folder-tree")
@@ -320,7 +222,6 @@ def test_article_and_file_flow(client, app):
     r = client.post("/api/sys-file/delete-batch", json=ids)
     assert r.json()["data"] == len(ids)
     assert client.get("/api/sys-file/page").json()["data"]["totalElements"] == 0
-
 
 def test_system_crud_and_permissions(client, app):
     setup_admin(client, app)
@@ -355,7 +256,7 @@ def test_system_crud_and_permissions(client, app):
     r = client.get("/api/dict/type-tree")
     type_tree = r.json()["data"]
     assert type_tree[0]["typeLabel"] == "内置枚举"
-    r = client.get("/api/dict/page", params={"typeCode": "articlePosition"})
+    r = client.get("/api/dict/page", params={"typeCode": "sex"})
     assert len(r.json()["data"]["content"]) == 4
 
     r = client.post(
@@ -445,25 +346,25 @@ def test_system_crud_and_permissions(client, app):
     r = client.get("/api/sys-role/get", params={"id": "1"})
     assert r.json()["data"]["admin"] is True
     r = client.get("/api/sys-role/own-perms", params={"id": "1"})
-    assert r.json()["data"]["article"] == ["article:read", "article:create", "article:update", "article:delete"]
+    assert r.json()["data"]["sys-dict"] == ["sys-dict:read", "sys-dict:create", "sys-dict:update", "sys-dict:delete"]
 
     r = client.post(
         "/api/sys-role/create",
-        json={"name": "只读文章", "code": "article_reader", "seq": 10, "enabled": True},
+        json={"name": "只读字典", "code": "dict_reader", "seq": 10, "enabled": True},
     )
     assert r.json()["success"] is True
     role_id = r.json()["data"]["id"]
     assert r.json()["data"]["admin"] is False
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": role_id, "perms": ["article:read"], "menus": ["article"]},
+        json={"id": role_id, "perms": ["sys-dict:read"], "menus": ["sys-dict"]},
     )
     assert r.json()["success"] is True
     role = client.get("/api/sys-role/get", params={"id": role_id}).json()["data"]
-    assert role["perms"] == ["article:read"]
-    assert "article" in role["menus"] and "sys" in role["menus"]
+    assert role["perms"] == ["sys-dict:read"]
+    assert "sys-dict" in role["menus"] and "sys" in role["menus"]
     own = client.get("/api/sys-role/own-perms", params={"id": role_id}).json()["data"]
-    assert own.get("article") == ["article:read"]
+    assert own.get("sys-dict") == ["sys-dict:read"]
 
     r = client.post(
         "/api/sys-user/create",
@@ -506,7 +407,7 @@ def test_system_crud_and_permissions(client, app):
     assert r.json()["success"] is True
     r = client2.get("/api/public/login-info")
     assert r.json()["data"]["needUpdatePwd"] is True
-    assert r.json()["data"]["loginInfo"]["permissions"] == ["article:read"]
+    assert r.json()["data"]["loginInfo"]["permissions"] == ["sys-dict:read"]
     assert client2.post(
         "/api/user-center/update-pwd", json={"newPassword": "Reader@1234"}
     ).json()["success"] is True
@@ -514,12 +415,12 @@ def test_system_crud_and_permissions(client, app):
     menu = client2.get("/api/menu-info").json()["data"]
     tree = menu["menuTree"]
     assert len(tree) == 1 and tree[0]["key"] == "sys"
-    assert [c["key"] for c in tree[0]["children"]] == ["article"]
-    assert client2.get("/api/article/page").json()["success"] is True
+    assert [c["key"] for c in tree[0]["children"]] == ["sys-dict"]
+    assert client2.get("/api/dict/page").json()["success"] is True
     r = client2.get("/api/sys-config/items")
     assert r.status_code == 200
     assert r.json()["success"] is False and r.json()["code"] == 403
-    r = client2.post("/api/article/create", json={"code": "x", "title": "x"})
+    r = client2.post("/api/dict/type-create", json={"typeCode": "x", "typeLabel": "x"})
     assert r.json()["success"] is False and r.json()["code"] == 403
     # data scope: reader only sees org 2 subtree
     org_tree = client2.get("/api/sys-org/tree", params={"onlyShowEnabled": "true"}).json()["data"]
@@ -533,11 +434,11 @@ def test_system_crud_and_permissions(client, app):
             flat.append(node)
             walk(node.get("children") or [])
     walk(opts)
-    assert any(n["key"] == "article" and n.get("isLeaf") for n in flat)
-    r = client2.post("/api/user-center/shortcuts", json={"menuIds": ["article"]})
+    assert any(n["key"] == "sys-dict" and n.get("isLeaf") for n in flat)
+    r = client2.post("/api/user-center/shortcuts", json={"menuIds": ["sys-dict"]})
     assert r.json()["success"] is True
-    assert r.json()["data"][0]["id"] == "article"
-    assert client2.get("/api/user-center/shortcuts").json()["data"][0]["id"] == "article"
+    assert r.json()["data"][0]["id"] == "sys-dict"
+    assert client2.get("/api/user-center/shortcuts").json()["data"][0]["id"] == "sys-dict"
     r = client2.post("/api/user-center/shortcuts", json={"menuIds": ["sys-config"]})
     assert r.json()["success"] is False
     r = client2.get("/api/user-center/perms")
@@ -631,27 +532,27 @@ def test_role_save_perms_rejects_wildcard_and_unknown(client, app):
 
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": role_id, "perms": ["*"], "menus": ["article"]},
+        json={"id": role_id, "perms": ["*"], "menus": ["sys-dict"]},
     )
     assert r.json()["success"] is False and "*" in r.json()["message"]
 
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": role_id, "perms": ["article:unknown"], "menus": ["article"]},
+        json={"id": role_id, "perms": ["sys-dict:unknown"], "menus": ["sys-dict"]},
     )
     assert r.json()["success"] is False and "无效权限码" in r.json()["message"]
 
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": role_id, "perms": ["article:read"], "menus": ["article"]},
+        json={"id": role_id, "perms": ["sys-dict:read"], "menus": ["sys-dict"]},
     )
     assert r.json()["success"] is True
     role = client.get("/api/sys-role/get", params={"id": role_id}).json()["data"]
-    assert role["perms"] == ["article:read"]
+    assert role["perms"] == ["sys-dict:read"]
 
     r = client.post(
         "/api/sys-role/save-perms",
-        json={"id": "1", "perms": ["*"], "menus": ["article"]},
+        json={"id": "1", "perms": ["*"], "menus": ["sys-dict"]},
     )
     assert r.json()["success"] is True
     admin = client.get("/api/sys-role/get", params={"id": "1"}).json()["data"]
@@ -783,7 +684,7 @@ def test_org_parent_must_exist(client, app):
     assert detail["pid"] == "1"
 
 
-def test_user_pages_batch_roles_and_login_info_article_creator(client, app):
+def test_user_pages_batch_roles_and_login_info(client, app):
     setup_admin(client, app)
     role_id = client.post(
         "/api/sys-role/create",
@@ -829,13 +730,8 @@ def test_user_pages_batch_roles_and_login_info_article_creator(client, app):
     assert all("批量角色" in row["roleNames"] for row in role_by_ids)
 
     info = client.get("/api/public/login-info").json()["data"]
-    articles = [
-        article
-        for group in info["siteArticles"].values()
-        for article in group
-    ]
-    assert articles
-    assert all(article["createUserLabel"] == "管理员" for article in articles)
+    assert info["loginInfo"]["account"] == "admin"
+    assert "siteArticles" not in info
 
 
 def test_root_path_and_static_assets(tmp_path: Path):

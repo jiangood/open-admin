@@ -4,7 +4,7 @@ import CloseOutlined from '@ant-design/icons/CloseOutlined';
 import MenuOutlined from '@ant-design/icons/MenuOutlined';
 
 import "./index.less"
-import {HttpClient, NamedIcon, PageUtils, GlobalData, TreeUtils, history, Link, ARTICLE_HEADER_LEFT, OrgSwitcher, getSiderThemeConfig, getLayoutMode, getMenuMode, EventBus} from "../../framework";
+import {HttpClient, NamedIcon, PageUtils, GlobalData, TreeUtils, history, Link, OrgSwitcher, getSiderThemeConfig, getLayoutMode, getMenuMode, EventBus} from "../../framework";
 
 import { HeaderRight } from "./HeaderRight";
 import { TabLayout } from "./TabLayout";
@@ -34,8 +34,6 @@ export default class AdminLayout extends React.Component {
         activeTopMenuKey: null,
 
         siteInfo: {},
-
-        headerLeftArticles: [],
 
         layoutMode: getLayoutMode(),
 
@@ -85,9 +83,6 @@ export default class AdminLayout extends React.Component {
         this.unlistenRoute = history.listen(() => this.syncMenuSelection());
 
         this.unsubscribeShortcuts = EventBus.on('shortcutsChange', this.loadShortcuts)
-
-        const siteArticles = GlobalData.getSiteArticles();
-        this.setState({headerLeftArticles: siteArticles[ARTICLE_HEADER_LEFT] || []})
 
         this.unsubscribeLayout = EventBus.on('layoutChange', () => {
             this.setState({layoutMode: getLayoutMode()});
@@ -326,10 +321,6 @@ return <Layout className='main-layout'>
                         </div>
                     )}
                     {this.renderTopMenu()}
-                    {this.state.headerLeftArticles.map(a => (
-                        <button key={a.code} type="button" className='item'
-                                onClick={() => PageUtils.open('/article/' + a.code)}>{a.title}</button>
-                    ))}
                     {this.props.showOrgSwitcher?.({
                         activeTopMenu: this.getActiveTopMenu(),
                         loginInfo: this.props.loginInfo,

@@ -165,18 +165,6 @@ class SysConfig(AuditMixin, Base):
     config_value = Column(Text, nullable=True)
 
 
-class SysArticle(AuditMixin, Base):
-    __tablename__ = "sys_article"
-
-    code = Column(String(32), unique=True, nullable=False)
-    title = Column(String(200), nullable=False)
-    main_image = Column(String(255), nullable=True)
-    content = Column(Text, nullable=True)
-    position = Column(String(50), nullable=False, default="NONE")
-    seq = Column(Integer, nullable=True, default=0)
-    enabled = Column(Boolean, nullable=False, default=True)
-
-
 class SysSession(Base):
     __tablename__ = "sys_session"
 

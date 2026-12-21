@@ -35,7 +35,7 @@
 
 | 模块 | 接口 | 状态 | 备注 |
 |---|---|---|---|
-| 公共 | `/api/public/site-info`、`login-info`、`avatar-presets` | ✅ | 含配置公开值、全量字典、站点文章分组 |
+| 公共 | `/api/public/site-info`、`login-info`、`avatar-presets` | ✅ | 含配置公开值、全量字典 |
 | 框架壳 | `/api/menu-info`、`/api/user-center/*`、`/api/my-orgs`、`/api/switch-org` | ✅ | 快捷菜单、会话管理、最近操作、权限视图 |
 | 用户 | `/api/sys-user/*` | ✅ | page / by-ids / create / update / delete / pwd-strength / reset-pwd / options / get-perm-info / grant-perm / tree |
 | 角色 | `/api/sys-role/*` | ✅ | page / CRUD / biz-tree / own-perms / perm-tree-table / save-perms / user-list / user-page / user-by-ids / get / grant-users / options |
@@ -44,7 +44,6 @@
 | 字典 | `/api/dict/*` | ✅ | 类型树/CRUD/选项、字典项分页/CRUD；内置枚举字典幂等同步 |
 | 系统参数 | `/api/sys-config/*` | ✅ | items / system / update / reset / value；声明式配置定义；运行参数页正确显示本地/S3 存储方式与日志目录 |
 | 文件 | `/api/sys-file/*`、`/api/file/{objectName}`、`/api/tinymce/*`、`/api/avatars/*` | ✅ | 上传、图片+缩略图、预览、下载、删除/批量删除、目录树；首次/CLI 清理临时文件；本地存储；静态资源目录即 URL（`static/api/**` → `/api/**`）；`public/` 文件匿名预览，本地与 S3 预览支持 HTTP Range 分段读取 |
-| 文章 | `/api/article/*` | ✅ | 分页/CRUD/get-by-code/list-by-position；文件确认/丢弃事务 |
 | 操作日志 | `/api/sys-log/page` | ✅ | 条件查询、时间范围、分页 |
 | 在线用户 | `/api/sys-online-user/*` | ✅ | DB 会话视图、最近操作关联、强制下线 |
 
@@ -89,6 +88,6 @@
 - `pytest -q`（MySQL 8.4，独立测试库 `open_admin_py_test`，可通过 `TEST_DATABASE_URL` 本地执行或由 CI 临时启动 MySQL 服务运行）：全量通过。
 - `ruff check src tests`：All checks passed。
 - S3 真实 HTTP 路径（moto server + boto3）：代理上传/下载/预览、预签名 PUT、分片上传、abort、删除全部通过。
-- Vite 开发服务器（端口 7777）只代理 `/api`，通过 `/api/...` 访问登录、文件上传、文章、头像与 TinyMCE 静态资源正常；直连后端访问 `/admin`、`/file`、`/avatars` 返回 404。
+- Vite 开发服务器（端口 7777）只代理 `/api`，通过 `/api/...` 访问登录、文件上传、头像与 TinyMCE 静态资源正常；直连后端访问 `/admin`、`/file`、`/avatars` 返回 404。
 - Alembic `upgrade head` 在 SQLite 上创建全部 16 张表通过；MySQL 方言 DDL 编译检查通过（可选 MySQL 集成测试见 `tests/test_mysql.py`）。
 - 数据库支持范围：SQLite（默认）+ MySQL；不包含 PostgreSQL。

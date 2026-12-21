@@ -4,13 +4,11 @@ import MoonOutlined from '@ant-design/icons/MoonOutlined';
 import SunOutlined from '@ant-design/icons/SunOutlined';
 import UserOutlined from '@ant-design/icons/UserOutlined';
 import React from "react";
-import {HttpClient, PageUtils, GlobalData, history, EventBus, LOGIN_PATH, ThemeSettings, AvatarUtils, ARTICLE_HEADER_AVATAR_DROPDOWN, ARTICLE_HEADER_RIGHT, getThemeMode, toggleThemeMode} from "../../framework";
+import {HttpClient, PageUtils, GlobalData, history, EventBus, LOGIN_PATH, ThemeSettings, AvatarUtils, getThemeMode, toggleThemeMode} from "../../framework";
 
 export class HeaderRight extends React.Component {
 
     state = {
-        dropdownArticles: [],
-        headerArticles: [],
         alertVisible: false,
         confirmVisible: false,
         themeSettingsVisible: false,
@@ -20,7 +18,6 @@ export class HeaderRight extends React.Component {
     unsubscribeTheme = null;
 
     componentDidMount() {
-        this.loadArticles()
         // 个人中心修改头像/资料后刷新顶栏显示
         this.unsubscribeLoginInfo = EventBus.on('loginInfoChange', () => this.setState({}))
         // 明暗切换后刷新太阳/月亮图标（其它入口切换时也能同步）
@@ -36,14 +33,6 @@ export class HeaderRight extends React.Component {
         }
     }
 
-    loadArticles = () => {
-        const siteArticles = GlobalData.getSiteArticles();
-        this.setState({
-            dropdownArticles: siteArticles[ARTICLE_HEADER_AVATAR_DROPDOWN] || [],
-            headerArticles: siteArticles[ARTICLE_HEADER_RIGHT] || [],
-        })
-    }
-
     logout = () => {
         HttpClient.post('auth/logout', null, null, {autoShowErrorMessage: false}).then(() => {
             localStorage.clear()
@@ -56,10 +45,6 @@ export class HeaderRight extends React.Component {
 
     account = () => {
         PageUtils.open('/user-center')
-    }
-
-    openArticle = (code) => {
-        PageUtils.open('/article/' + code)
     }
 
     renderThemeModeToggle = () => {
@@ -92,27 +77,13 @@ export class HeaderRight extends React.Component {
     render() {
         const info = GlobalData.getLoginInfo()
         const avatarSrc = AvatarUtils.resolve(info.avatar)
-        const {dropdownArticles, headerArticles} = this.state
-
-        const articleItems = dropdownArticles.map(a => ({
-            key: 'article:' + a.code,
-            label: a.title,
-        }))
 
         const menuItems = [
             {key: 'user-center', label: '个人中心'},
-            ...articleItems,
             {key: 'logout', label: '退出登录'},
         ]
 
         return <div className='header-right'>
-            {headerArticles.map(a => (
-                <button key={a.code} type="button" className='item pc-only'
-                        onClick={() => this.openArticle(a.code)}>
-                    {a.title}
-                </button>
-            ))}
-
             {this.renderThemeModeToggle()}
 
             {this.renderThemeSettings()}
@@ -123,8 +94,6 @@ export class HeaderRight extends React.Component {
                         this.account()
                     } else if (key === 'logout') {
                         this.logout();
-                    } else if (key.startsWith('article:')) {
-                        this.openArticle(key.substring(8))
                     }
                 },
                 items: menuItems,

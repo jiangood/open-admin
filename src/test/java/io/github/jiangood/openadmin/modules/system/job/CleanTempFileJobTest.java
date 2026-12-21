@@ -114,13 +114,13 @@ class CleanTempFileJobTest {
     void execute_shouldMarkOrphanWhenRecordMissing() throws Exception {
         SysFile claimed = new SysFile("id-c");
         claimed.setObjectName("public/202607/id-c.jpg");
-        claimed.setJoinTable("sys_article");
-        claimed.setJoinId("article-999");
+        claimed.setJoinTable("biz_demo");
+        claimed.setJoinId("demo-999");
 
         when(systemProperties.getFile()).thenReturn(new SystemProperties.FileStorage());
         when(sysFileRepository.updateStatusByStatusAndCreateTimeBefore(eq(FileStatus.TEMP), eq(FileStatus.PENDING_DELETE), any(LocalDateTime.class))).thenReturn(0);
         when(sysFileRepository.findByStatus(FileStatus.IN_USE)).thenReturn(List.of(claimed));
-        when(jdbcRunner.existsById("sys_article", "article-999")).thenReturn(false);
+        when(jdbcRunner.existsById("biz_demo", "demo-999")).thenReturn(false);
         when(sysFileRepository.findByStatus(eq(FileStatus.PENDING_DELETE), any(Pageable.class))).thenReturn(pageOf(claimed), emptyPage());
         when(sysFileService.deleteFileInternal(claimed)).thenReturn(true);
 
@@ -137,23 +137,23 @@ class CleanTempFileJobTest {
     void markOrphans_shouldMarkAllOrphansInLoadedList() throws Exception {
         SysFile orphan1 = new SysFile("id-c1");
         orphan1.setObjectName("public/202607/id-c1.jpg");
-        orphan1.setJoinTable("sys_article");
-        orphan1.setJoinId("article-1");
+        orphan1.setJoinTable("biz_demo");
+        orphan1.setJoinId("demo-1");
         SysFile inUse = new SysFile("id-c2");
         inUse.setObjectName("public/202607/id-c2.jpg");
-        inUse.setJoinTable("sys_article");
-        inUse.setJoinId("article-2");
+        inUse.setJoinTable("biz_demo");
+        inUse.setJoinId("demo-2");
         SysFile orphan2 = new SysFile("id-c3");
         orphan2.setObjectName("public/202607/id-c3.jpg");
-        orphan2.setJoinTable("sys_article");
-        orphan2.setJoinId("article-3");
+        orphan2.setJoinTable("biz_demo");
+        orphan2.setJoinId("demo-3");
 
         when(systemProperties.getFile()).thenReturn(new SystemProperties.FileStorage());
         when(sysFileRepository.updateStatusByStatusAndCreateTimeBefore(eq(FileStatus.TEMP), eq(FileStatus.PENDING_DELETE), any(LocalDateTime.class))).thenReturn(0);
         when(sysFileRepository.findByStatus(FileStatus.IN_USE)).thenReturn(List.of(orphan1, inUse, orphan2));
-        when(jdbcRunner.existsById("sys_article", "article-1")).thenReturn(false);
-        when(jdbcRunner.existsById("sys_article", "article-2")).thenReturn(true);
-        when(jdbcRunner.existsById("sys_article", "article-3")).thenReturn(false);
+        when(jdbcRunner.existsById("biz_demo", "demo-1")).thenReturn(false);
+        when(jdbcRunner.existsById("biz_demo", "demo-2")).thenReturn(true);
+        when(jdbcRunner.existsById("biz_demo", "demo-3")).thenReturn(false);
         when(sysFileRepository.findByStatus(eq(FileStatus.PENDING_DELETE), any(Pageable.class))).thenReturn(emptyPage());
 
         JobResult result = job.execute(new JobDataMap(), mock(Logger.class));
@@ -169,13 +169,13 @@ class CleanTempFileJobTest {
     void execute_shouldKeepInUseFileWhenRecordExists() throws Exception {
         SysFile claimed = new SysFile("id-c");
         claimed.setObjectName("public/202607/id-c.jpg");
-        claimed.setJoinTable("sys_article");
-        claimed.setJoinId("article-1");
+        claimed.setJoinTable("biz_demo");
+        claimed.setJoinId("demo-1");
 
         when(systemProperties.getFile()).thenReturn(new SystemProperties.FileStorage());
         when(sysFileRepository.updateStatusByStatusAndCreateTimeBefore(eq(FileStatus.TEMP), eq(FileStatus.PENDING_DELETE), any(LocalDateTime.class))).thenReturn(0);
         when(sysFileRepository.findByStatus(FileStatus.IN_USE)).thenReturn(List.of(claimed));
-        when(jdbcRunner.existsById("sys_article", "article-1")).thenReturn(true);
+        when(jdbcRunner.existsById("biz_demo", "demo-1")).thenReturn(true);
         when(sysFileRepository.findByStatus(eq(FileStatus.PENDING_DELETE), any(Pageable.class))).thenReturn(emptyPage());
 
         JobResult result = job.execute(new JobDataMap(), mock(Logger.class));
@@ -190,13 +190,13 @@ class CleanTempFileJobTest {
     void execute_shouldSkipWhenExistenceCheckFails() throws Exception {
         SysFile claimed = new SysFile("id-c");
         claimed.setObjectName("public/202607/id-c.jpg");
-        claimed.setJoinTable("sys_article");
-        claimed.setJoinId("article-999");
+        claimed.setJoinTable("biz_demo");
+        claimed.setJoinId("demo-999");
 
         when(systemProperties.getFile()).thenReturn(new SystemProperties.FileStorage());
         when(sysFileRepository.updateStatusByStatusAndCreateTimeBefore(eq(FileStatus.TEMP), eq(FileStatus.PENDING_DELETE), any(LocalDateTime.class))).thenReturn(0);
         when(sysFileRepository.findByStatus(FileStatus.IN_USE)).thenReturn(List.of(claimed));
-        when(jdbcRunner.existsById("sys_article", "article-999")).thenThrow(new RuntimeException("table not found"));
+        when(jdbcRunner.existsById("biz_demo", "demo-999")).thenThrow(new RuntimeException("table not found"));
         when(sysFileRepository.findByStatus(eq(FileStatus.PENDING_DELETE), any(Pageable.class))).thenReturn(emptyPage());
 
         JobResult result = job.execute(new JobDataMap(), mock(Logger.class));

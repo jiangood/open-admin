@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import mimetypes
 import os
-import re
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -20,7 +19,6 @@ BLOCKED_SUFFIXES = {
 }
 PREVIEW_SUFFIXES = {"jpg", "jpeg", "png", "gif", "webp", "pdf", "mp4", "avi", "mov"}
 IMAGE_SUFFIXES = {"jpg", "jpeg", "png", "gif", "webp", "bmp", "svg"}
-HTML_FILE_RE = re.compile(r"file/([A-Za-z0-9_.\-/]+)")
 
 
 def thumb_key_of(object_name: str) -> str:
@@ -311,27 +309,6 @@ def delete_by_ids(db: Session, settings, ids: Iterable[str]) -> int:
             delete_file_record(db, settings, row)
             count += 1
     return count
-
-
-def extract_object_names_from_html(html: str | None) -> list[str]:
-    if not html:
-        return []
-    seen: list[str] = []
-    for match in HTML_FILE_RE.finditer(html):
-        name = match.group(1).rstrip("./")
-        if name and name not in seen:
-            seen.append(name)
-    return seen
-
-
-def file_refs_of_article(article) -> list[str]:
-    refs: list[str] = []
-    if article.main_image and article.main_image not in refs:
-        refs.append(article.main_image)
-    for name in extract_object_names_from_html(article.content):
-        if name not in refs:
-            refs.append(name)
-    return refs
 
 
 def _owned_by_other(file: SysFile, join_table: str, join_id: str) -> bool:

@@ -56,7 +56,7 @@ def test_mysql_core_flow(tmp_path: Path):
     )
     assert r.json()["success"] is True
 
-    # article + file flow
+    # file flow
     r = client.post(
         "/api/sys-file/upload-image",
         files={
@@ -67,31 +67,13 @@ def test_mysql_core_flow(tmp_path: Path):
     )
     assert r.json()["success"] is True
     obj = r.json()["data"]["objectName"]
-    r = client.post(
-        "/api/article/create",
-        json={
-            "code": "mysql-1",
-            "title": "MySQL 验证",
-            "mainImage": obj,
-            "content": "<p>mysql</p>",
-            "position": "NONE",
-            "seq": 1,
-            "enabled": True,
-        },
-    )
-    assert r.json()["success"] is True
-    article_id = r.json()["data"]
-    r = client.get("/api/article/get-by-code", params={"code": "mysql-1"})
-    assert r.json()["data"]["title"] == "MySQL 验证"
-    assert client.get("/api/sys-file/detail", params={"objectName": obj}).json()["data"]["status"] == "IN_USE"
+    assert client.get("/api/sys-file/detail", params={"objectName": obj}).json()["data"]["status"] == "TEMP"
 
     # list/config/dict/log endpoints
-    assert client.get("/api/article/page", params={"code": "mysql-1"}).json()["data"]["totalElements"] == 1
     assert client.post(
         "/api/sys-config/update", json={"values": [{"key": "sys.title", "value": "MySQL 标题"}]}
     ).json()["success"] is True
     assert client.get("/api/public/site-info").json()["data"]["title"] == "MySQL 标题"
-    assert client.get("/api/dict/page", params={"typeCode": "articlePosition"}).json()["data"]["totalElements"] == 4
+    assert client.get("/api/dict/page", params={"typeCode": "sex"}).json()["data"]["totalElements"] == 4
     assert client.get("/api/sys-log/page").json()["data"]["totalElements"] >= 1
-    assert client.post("/api/article/delete", json={"id": article_id}).json()["success"] is True
     client.post("/api/auth/logout")

@@ -26,8 +26,7 @@ class DictSeedSyncIntegrationTest {
     @Test
     void frameworkEnumsAreSyncedAsDicts() {
         List<String> typeCodes = List.of(
-                "approveStatus", "sex", "yesNo", "dataPermType",
-                "articlePosition", "fileStatus");
+                "approveStatus", "sex", "yesNo", "dataPermType", "fileStatus");
         for (String typeCode : typeCodes) {
             SysDictType type = typeRepository.findByTypeCode(typeCode).orElse(null);
             assertTrue(type != null, "字典类型应存在: " + typeCode);

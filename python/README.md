@@ -2,7 +2,7 @@
 
 `open-admin` 是 open-admin 的纯 Python 后端实现（PyPI 包名 `open-admin-py`，导入名 `open_admin`，FastAPI + SQLAlchemy 2 + Pydantic v2，要求 Python 3.10 及以上），复用 `@jiangood/open-admin` 的登录页、布局、菜单/权限、ProTable、字段组件和系统管理页面。前后端统一使用**写死的 `/api` 前缀**，不引入 servlet context-path 配置。
 
-覆盖登录认证、用户/角色/组织机构、菜单权限、字典、系统参数、文件管理、操作日志、在线用户、个人中心、文章管理、定时任务、后台任务、运行日志查看与邮件配置，并支持 SQLite（默认）与 MySQL（MySQL 完整测试在 CI 中启动服务执行）。
+覆盖登录认证、用户/角色/组织机构、菜单权限、字典、系统参数、文件管理、操作日志、在线用户、个人中心、定时任务、后台任务、运行日志查看与邮件配置，并支持 SQLite（默认）与 MySQL（MySQL 完整测试在 CI 中启动服务执行）。
 
 ## 作为依赖接入业务项目（PyPI）
 
@@ -273,8 +273,8 @@ python/
 │   │   ├── seed.py             # 种子数据与内置字典
 │   │   └── utils.py            # 分页、树、时间、密码工具
 │   ├── schemas/                # Pydantic API 模型（入参校验/出参 camelCase，按业务域拆分）
-│   ├── services/               # 业务服务层（article/dict/org/role/user/file/job/log/config 等，供 router 调用）
-│   ├── routers/                # auth/public/user/role/org/dict/config/file/article/log
+│   ├── services/               # 业务服务层（dict/org/role/user/file/job/log/config 等，供 router 调用）
+│   ├── routers/                # auth/public/user/role/org/dict/config/file/log
 │   ├── resources/menu.yml      # 框架默认菜单（与 Java 框架 menu.yml 结构一致）
 │   └── static/api/             # 静态资源目录即 URL 前缀（avatars/、tinymce/、public/）
 └── tests/                      # pytest 契约/流程/扩展/打包测试
@@ -282,7 +282,7 @@ python/
 
 ## 业务模块开发
 
-以 `routers/dict.py` + `services/dict.py` + `schemas/dict.py` + `models.SysDictType` 或 `routers/article.py` + `services/article.py` + `schemas/article.py` + `models.SysArticle` 或 [`examples/business-project/`](examples/business-project/) 为示例，新增业务模块通常包含：
+以 `routers/dict.py` + `services/dict.py` + `schemas/dict.py` + `models.SysDictType` 或 [`examples/business-project/`](examples/business-project/) 为示例，新增业务模块通常包含：
 
 1. 在业务项目中继承 `Base` / `AuditMixin` 定义表模型（并在 `create_app()` 前导入）；
 2. 新建 `APIRouter`：分页/详情/创建/更新/删除，返回 `ok(...)` / `err(...)`，通过 `app.include_router(router, prefix="/api")` 挂载；入参/出参用 Pydantic 模型（`alias_generator=to_camel`）保持 JSON camelCase 协议，路由用同步 `def` 时数据库会话自动在线程池执行，不在事件循环里阻塞；业务逻辑放 service，路由保持薄；
@@ -302,7 +302,7 @@ python/
 - 菜单：兼容 `menus:` YAML 结构（`pid`/`seq`/`type: divider`/`perms`/`path`/`icon`），同一菜单 id 重复定义启动报错。
 - 固定 `/api` 前缀：后端路由全部挂在 `/api` 下；前端 `ApiConfig.ts` 写死默认值 `/api`；`web/.env*` 不再配置 `VITE_SERVER_SERVLET_CONTEXT_PATH`；生产反向代理只需转发 `/api`。
 - 静态资源按目录结构直接映射：`python/src/open_admin/static/api/**` 对应 URL `/api/**`（`api/avatars/avatar-*.svg`、`api/tinymce/tinymce.min.js` 分别提供 `/api/avatars/...`、`/api/tinymce/...`），新增资源只需放进 `static/api/` 对应子目录，无需维护路由映射。
-- 文件直传：本地存储对 `POST /api/sys-file/direct-upload/prepare` 返回 `supported=false`，前端自动回退到 `/api/sys-file/upload`；`S3` 模式返回预签名 PUT / 分片上传参数，前端按契约直传对象存储；`/api/file/{objectName}` 支持缩略图参数 `?thumb=1` 与图片/PDF/视频预览；`public/` 前缀文件可匿名预览（登录页文章图片等），`private/` 前缀仍需登录；本地与 S3 存储的预览均支持 HTTP Range 分段读取（S3 流式转发，不整对象读入内存）。
+- 文件直传：本地存储对 `POST /api/sys-file/direct-upload/prepare` 返回 `supported=false`，前端自动回退到 `/api/sys-file/upload`；`S3` 模式返回预签名 PUT / 分片上传参数，前端按契约直传对象存储；`/api/file/{objectName}` 支持缩略图参数 `?thumb=1` 与图片/PDF/视频预览；`public/` 前缀文件可匿名预览，`private/` 前缀仍需登录；本地与 S3 存储的预览均支持 HTTP Range 分段读取（S3 流式转发，不整对象读入内存）。
 - 操作日志：登录/失败/登出与各业务写操作记录操作者账号、耗时、敏感参数脱敏；登录接口按 IP 限制 10 次/60 秒。
 - 后端生成并返回给浏览器的地址也带 `/api`（上传返回 `location` 为 `/api/file/{objectName}`，头像预设 `url` 为 `/api/avatars/avatar-N.svg`），可直接被浏览器加载。
 

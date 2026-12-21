@@ -7,7 +7,6 @@ import io.github.jiangood.openadmin.framework.enums.YesNo;
 import io.github.jiangood.openadmin.modules.system.entity.DataPermType;
 import io.github.jiangood.openadmin.modules.system.entity.SysDictItem;
 import io.github.jiangood.openadmin.modules.system.entity.SysDictType;
-import io.github.jiangood.openadmin.modules.system.enums.ArticlePosition;
 import io.github.jiangood.openadmin.modules.system.repository.SysDictItemRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysDictTypeRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -189,7 +188,6 @@ class DictSeedSyncTest {
         assertTrue(result.contains(Sex.class));
         assertTrue(result.contains(YesNo.class));
         assertTrue(result.contains(DataPermType.class));
-        assertTrue(result.contains(ArticlePosition.class));
         assertTrue(result.contains(FileStatus.class));
         assertTrue(result.stream().allMatch(Class::isEnum));
     }

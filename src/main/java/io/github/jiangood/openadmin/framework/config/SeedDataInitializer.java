@@ -2,14 +2,11 @@ package io.github.jiangood.openadmin.framework.config;
 
 import io.github.jiangood.openadmin.modules.job.entity.SysJob;
 import io.github.jiangood.openadmin.modules.job.repository.SysJobRepository;
-import io.github.jiangood.openadmin.modules.system.entity.Article;
 import io.github.jiangood.openadmin.modules.system.entity.DataPermType;
 import io.github.jiangood.openadmin.modules.system.entity.SysDictType;
 import io.github.jiangood.openadmin.modules.system.entity.SysOrg;
 import io.github.jiangood.openadmin.modules.system.entity.SysRole;
 import io.github.jiangood.openadmin.modules.system.entity.SysUser;
-import io.github.jiangood.openadmin.modules.system.enums.ArticlePosition;
-import io.github.jiangood.openadmin.modules.system.repository.ArticleRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysDictTypeRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysOrgRepository;
 import io.github.jiangood.openadmin.modules.system.repository.SysRoleRepository;
@@ -36,7 +33,6 @@ public class SeedDataInitializer {
     private final SysOrgRepository orgRepository;
     private final SysRoleRepository roleRepository;
     private final SysUserRepository userRepository;
-    private final ArticleRepository articleRepository;
     private final SysJobRepository jobRepository;
 
     private boolean adminCreatedThisRun;
@@ -46,7 +42,6 @@ public class SeedDataInitializer {
         seedDictType();
         seedOrg();
         seedAdmin();
-        seedArticles();
         seedJobs();
         log.info("框架种子数据初始化完成");
     }
@@ -129,26 +124,6 @@ public class SeedDataInitializer {
         role.setEnabled(true);
         role.setRemark("系统生成");
         return roleRepository.save(role);
-    }
-
-    private void seedArticles() {
-        seedArticle("article_about", "about", "关于系统", "<p>欢迎使用本系统。</p>", 10);
-        seedArticle("article_help", "help", "系统帮助", "<p>系统使用帮助。</p>", 20);
-    }
-
-    private void seedArticle(String id, String code, String title, String content, int seq) {
-        if (articleRepository.existsById(id)) {
-            return;
-        }
-        Article article = new Article();
-        article.setId(id);
-        article.setCode(code);
-        article.setTitle(title);
-        article.setContent(content);
-        article.setPosition(ArticlePosition.HEADER_AVATAR_DROPDOWN);
-        article.setSeq(seq);
-        article.setEnabled(true);
-        articleRepository.save(article);
     }
 
     private void seedJobs() {
