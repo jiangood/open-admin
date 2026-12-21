@@ -23,7 +23,6 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
-import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
@@ -55,9 +54,6 @@ public class AuthController {
             checkAttempts(username);
 
             loginUser = authenticate(username, password, request, response);
-        } catch (SessionLimitBlockedException e) {
-            authOperationLogger.loginFailed(request, username, e.getMessage(), System.currentTimeMillis() - startTime);
-            return AuthErrorCode.SESSION_LIMIT_BLOCKED.result(e.getMessage());
         } catch (RuntimeException e) {
             authOperationLogger.loginFailed(request, username, e.getMessage(), System.currentTimeMillis() - startTime);
             throw e;
@@ -109,13 +105,6 @@ public class AuthController {
                 return loginUser;
             }
             return null;
-        } catch (SessionAuthenticationException e) {
-            // 账号密码正确，但会话数已达上限且开启了「阻止新登录」，不能误导成密码错误
-            if (systemProperties.isMaxSessionsPreventsLogin()) {
-                log.warn("登录被阻止，账号在线会话数已达上限: {}", username);
-                throw new SessionLimitBlockedException(systemProperties.getConcurrentLoginBlockedMessage());
-            }
-            throw AuthErrorCode.BAD_CREDENTIALS.exception();
         } catch (AuthenticationException e) {
             loginAttemptService.onFailed(username);
             log.error("登录失败", e);
@@ -163,11 +152,5 @@ public class AuthController {
 
         authOperationLogger.logout(request, loginUser, System.currentTimeMillis() - startTime);
         return AjaxResult.ok();
-    }
-
-    private static class SessionLimitBlockedException extends RuntimeException {
-        SessionLimitBlockedException(String message) {
-            super(message);
-        }
     }
 }

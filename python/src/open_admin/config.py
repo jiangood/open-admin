@@ -21,10 +21,7 @@ _YAML_CONFIG_KEYS: dict[str, str] = {
     "server.multipart.max-file-size": "max_upload_mb",
     "sys.file.upload-path": "upload_path",
     "sys.file.clean-temp-minutes": "clean_temp_minutes",
-    "sys.maximum-sessions": "max_sessions",
-    "sys.max-sessions-prevents-login": "max_sessions_prevents_login",
     "sys.concurrent-login-message": "concurrent_login_message",
-    "sys.concurrent-login-blocked-message": "concurrent_login_blocked_message",
     "sys.remember-me-days": "remember_me_days",
     "sys.session-idle-time": "session_idle_minutes",
     "sys.login-lock-max-attempts": "login_lock_max_attempts",
@@ -241,21 +238,9 @@ class Settings(BaseSettings):
         default=120,
         validation_alias=AliasChoices("SYS_FILE_CLEAN_TEMP_MINUTES"),
     )
-    max_sessions: int = Field(
-        default=5,
-        validation_alias=AliasChoices("SYS_MAXIMUM_SESSIONS"),
-    )
-    max_sessions_prevents_login: bool = Field(
-        default=True,
-        validation_alias=AliasChoices("SYS_MAX_SESSIONS_PREVENTS_LOGIN"),
-    )
     concurrent_login_message: str = Field(
         default="您的账号已在别处登录，请重新登录",
         validation_alias=AliasChoices("SYS_CONCURRENT_LOGIN_MESSAGE"),
-    )
-    concurrent_login_blocked_message: str = Field(
-        default="该账号已在别处登录，请先退出后再登录",
-        validation_alias=AliasChoices("SYS_CONCURRENT_LOGIN_BLOCKED_MESSAGE"),
     )
     remember_me_days: int = Field(
         default=7,

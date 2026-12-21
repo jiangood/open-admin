@@ -22,10 +22,7 @@ def test_config_env_names(monkeypatch):
         "SERVER_MULTIPART_MAX_FILE_SIZE": "100MB",
         "SYS_FILE_UPLOAD_PATH": "/data/files",
         "SYS_FILE_CLEAN_TEMP_MINUTES": "45",
-        "SYS_MAXIMUM_SESSIONS": "8",
-        "SYS_MAX_SESSIONS_PREVENTS_LOGIN": "false",
         "SYS_CONCURRENT_LOGIN_MESSAGE": "顶下线",
-        "SYS_CONCURRENT_LOGIN_BLOCKED_MESSAGE": "不能登录",
         "SYS_REMEMBER_ME_DAYS": "10",
         "SYS_SESSION_IDLE_TIME": "60",
         "SYS_LOGIN_LOCK_MAX_ATTEMPTS": "5",
@@ -57,9 +54,7 @@ def test_config_env_names(monkeypatch):
     assert settings.max_upload_mb == 100
     assert settings.upload_dir == Settings.model_fields["upload_path"].annotation.__args__[0]("/data/files")
     assert settings.clean_temp_minutes == 45
-    assert settings.max_sessions == 8 and settings.max_sessions_prevents_login is False
     assert settings.concurrent_login_message == "顶下线"
-    assert settings.concurrent_login_blocked_message == "不能登录"
     assert settings.remember_me_days == 10 and settings.session_idle_minutes == 60
     assert settings.login_lock_max_attempts == 5 and settings.login_lock_minutes == 3
     assert settings.copyright == "demo"

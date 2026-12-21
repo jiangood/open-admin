@@ -21,10 +21,7 @@ public class SystemProperties {
     private String baseUrl;
 
     private List<String> allowedOrigins;
-    private int maximumSessions = 5;
-    private boolean maxSessionsPreventsLogin = true;
     private String concurrentLoginMessage = "您的账号已在别处登录，请重新登录";
-    private String concurrentLoginBlockedMessage = "该账号已在别处登录，请先退出后再登录";
     @NotBlank(message = "请配置系统标题")
     private String title = "管理系统";
     private String shortTitle;

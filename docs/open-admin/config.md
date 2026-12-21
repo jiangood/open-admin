@@ -17,8 +17,6 @@
 | `sys.remember-me-days` | 「记住我」令牌有效期（天），只影响新签发的令牌 | 7 |
 | `sys.login-lock-minutes` | 登录锁定时长（分钟） | 5 |
 | `sys.login-lock-max-attempts` | 登录异常最大次数，超过则锁定 | 10 |
-| `sys.maximum-sessions` | 最大并发会话数（同一账号同时在线数），超出时按 `sys.max-sessions-prevents-login` 处理 | 5 |
-| `sys.max-sessions-prevents-login` | 并发会话数超限时是否阻止新登录：`true` 阻止新登录（旧会话继续有效），`false` 踢出旧会话 | true |
 | `server.servlet.session.timeout` | 会话空闲超时，默认引用 `sys.session-idle-time` | 180m |
 | `server.servlet.session.cookie.same-site` | 会话 cookie 与「记住我」cookie 的 SameSite 策略（`lax` / `strict` / `none`）；跨站客户端场景用 `none`（需同时 `secure: true` 且 HTTPS） | lax |
 | `server.servlet.session.cookie.secure` | 会话 cookie 是否仅通过 HTTPS 发送；`SameSite=None` 时必须为 `true`（线上经反向代理需正确传递 `X-Forwarded-Proto`） | false |
@@ -26,8 +24,7 @@
 | `server.servlet.session.cookie.name` | 会话 cookie 名；同一域名/IP 下部署多套应用时必须各不相同 | JSESSIONID |
 | `server.compression.enabled` | 响应 gzip 压缩（静态资源与 JSON 等）；前置代理已压缩时可关闭 | true |
 | `logging.file.path` | 文件日志目录，由 `sys.data-dir` 派生 | ${sys.data-dir}/logs |
-| `sys.concurrent-login-message` | 被并发登录顶下线或管理员强制下线时的提示文案 | 您的账号已在别处登录，请重新登录 |
-| `sys.concurrent-login-blocked-message` | 并发会话超限、新登录被阻止时的提示文案 | 该账号已在别处登录，请先退出后再登录 |
+| `sys.concurrent-login-message` | 被管理员强制下线或本人下线其他登录设备时的提示文案 | 您的账号已在别处登录，请重新登录 |
 | `sys.job-enable` | 定时任务开关 | true |
 | `sys.job-auto-register` | 启动时扫描 `BaseJob` 子类 / `@JobDescription` 并补建缺失的定时任务记录（只补建，不覆盖已有配置） | true |
 | `sys.job-log-retain-days` | 定时任务执行记录保留天数；任务执行后惰性清理（同一天最多一次，异步执行），`<=0` 表示不清理 | 30 |
@@ -59,7 +56,7 @@
 
 > 「在线用户」列表复用同一套会话注册表，记录保存在内存，**仅单实例部署准确**；应用重启后会话与在线记录都会清空，用户需重新登录。多实例部署请引入 Spring Session 等共享会话方案，否则各节点只能看到本节点登录的用户。
 
-> **同域多套应用必须区分 session cookie 名**：浏览器识别 cookie 只看 `name + domain + path`，**不看端口**。同一台主机（或同一域名）上部署多套 open-admin 应用、且接口都使用固定的 `/api` 根路径时，它们会共用同一个 `JSESSIONID`，互相覆盖对方 cookie 里的会话 id，表现为「用着用着就要求重新登录」；被覆盖的会话在服务端仍然存活，还会继续占用 `sys.maximum-sessions` 名额（见下方「并发登录策略」）。
+> **同域多套应用必须区分 session cookie 名**：浏览器识别 cookie 只看 `name + domain + path`，**不看端口**。同一台主机（或同一域名）上部署多套 open-admin 应用、且接口都使用固定的 `/api` 根路径时，它们会共用同一个 `JSESSIONID`，互相覆盖对方 cookie 里的会话 id，表现为「用着用着就要求重新登录」；被覆盖的会话会在服务端继续存活，直到会话空闲超时。
 >
 > 给每套应用配置不同的 cookie 名即可隔离：
 >
@@ -75,9 +72,7 @@
 >
 > 启动日志会打印实际生效的 `name / path / timeout`，出现「莫名掉线」时先对比两个应用的值。
 
-> **并发登录策略**：默认 `sys.maximum-sessions=5` 且 `sys.max-sessions-prevents-login=true`，同一账号最多 5 个会话同时在线，第 6 次登录会被拒绝并提示 `sys.concurrent-login-blocked-message`。可以在原设备退出、让管理员在「在线用户」强制下线，或等待会话空闲超时（`sys.session-idle-time`）后再登录。若希望新登录直接顶掉旧会话，把 `sys.max-sessions-prevents-login` 设为 `false`。若用户频繁「莫名掉线」且会话在服务端仍然存活，先排查上一条「同域多套应用必须区分 session cookie 名」。
-
-> 想收紧或放宽限制（例如恢复单点登录、或验证个人中心「登录设备」的多处登录提示），在业务项目 `application.yml` 的 `---` 之后覆盖 `sys.maximum-sessions` 即可。
+> 同一账号支持多处同时登录，不限制并发会话数；可在「在线用户」或个人中心「登录设备」下线其他会话。若用户频繁「莫名掉线」且会话在服务端仍然存活，先排查上一条「同域多套应用必须区分 session cookie 名」。
 
 ### 覆盖框架默认值
 
@@ -135,8 +130,6 @@ sys:
 | 连接池 | `spring.datasource.hikari` | Hikari 实时用量：活动 / 空闲 / 上限 / 等待线程；非 Hikari 数据源不展示 |
 | 系统版本 | `sys.app-version` | 业务项目（本系统）版本号 |
 | 框架版本 | `sys.framework-version` | open-admin 版本号 |
-| 最大并发会话数 | `sys.maximum-sessions` | 同一账号同时在线会话上限 |
-| 并发超限策略 | `sys.max-sessions-prevents-login` | `true` 阻止新登录，`false` 踢出旧会话 |
 | 会话空闲超时 | `sys.session-idle-time` | 单位分钟 |
 | 登录失败上限 | `sys.login-lock-max-attempts` | 单位次 |
 | 登录锁定时长 | `sys.login-lock-minutes` | 单位分钟 |
@@ -166,7 +159,7 @@ sys:
 | 邮件发送 | `email.default-to` | LIST | 空 | 默认收件人，多个用逗号分隔；发送时未填收件人则使用 |
 | 邮件发送 | `email.proxy` | PROXY | 空 | 代理 URL，留空表示不使用 |
 
-其余 `sys.*` 仍在 `application.yml` 中维护，**修改后需要重启**；原因是它们属于启动期装配（最大会话数、Quartz 开关、对象存储等）或安全结构性配置。
+其余 `sys.*` 仍在 `application.yml` 中维护，**修改后需要重启**；原因是它们属于启动期装配（会话超时、登录锁定、Quartz 开关、对象存储等）或安全结构性配置。
 
 ### 邮件发送
 

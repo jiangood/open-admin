@@ -142,9 +142,9 @@ def test_remaining_system_endpoints(tmp_path: Path):
     assert client.get("/api/sys-config/value", params={"key": "nope"}).json()["success"] is False
 
 
-def test_login_lockout_and_session_limit(tmp_path: Path):
+def test_login_lockout_and_multiple_sessions(tmp_path: Path):
     app, client = make_client(
-        tmp_path, login_lock_max_attempts=2, login_lock_minutes=5, max_sessions=1
+        tmp_path, login_lock_max_attempts=2, login_lock_minutes=5
     )
     pw = app.state.initial_admin_password
     assert login(client, pw).json()["success"] is True
@@ -152,22 +152,17 @@ def test_login_lockout_and_session_limit(tmp_path: Path):
     client.post("/api/user-center/update-pwd", json={"newPassword": "Admin@1234"})
     assert login(client, "Admin@1234").json()["success"] is True
 
-    # second client blocked by max_sessions=1
+    # multiple concurrent clients can log in with the same account
     client2 = TestClient(app)
-    r = login(client2, "Admin@1234")
-    assert r.json()["success"] is False
-    assert r.json()["code"] == 10005
-    assert "别处登录" in r.json()["message"]
-
-    # after logout, login works
-    client.post("/api/auth/logout")
     assert login(client2, "Admin@1234").json()["success"] is True
+    client3 = TestClient(app)
+    assert login(client3, "Admin@1234").json()["success"] is True
 
     # lockout after failed attempts
-    client3 = TestClient(app)
-    assert login(client3, "Wrong@1234").json()["code"] == 10001
-    assert login(client3, "Wrong@1234").json()["code"] == 10001
-    r = login(client3, "Admin@1234")
+    client4 = TestClient(app)
+    assert login(client4, "Wrong@1234").json()["code"] == 10001
+    assert login(client4, "Wrong@1234").json()["code"] == 10001
+    r = login(client4, "Admin@1234")
     assert r.json()["success"] is False
     assert r.json()["code"] == 10002
     assert "锁定" in r.json()["message"]

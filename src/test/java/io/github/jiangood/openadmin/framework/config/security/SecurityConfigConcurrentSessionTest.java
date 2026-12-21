@@ -1,6 +1,5 @@
 package io.github.jiangood.openadmin.framework.config.security;
 
-import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -14,7 +13,6 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
-import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.session.ConcurrentSessionFilter;
 import org.springframework.security.web.session.SessionInformationExpiredEvent;
@@ -37,32 +35,31 @@ class SecurityConfigConcurrentSessionTest {
     @Autowired
     private SecurityHolder securityHolder;
 
-    @Autowired
-    private SystemProperties systemProperties;
-
     @Test
-    void sessionAuthenticationStrategyShouldRejectLoginBeyondMaximumSessions() {
+    void sessionAuthenticationStrategyShouldNotLimitConcurrentSessions() {
         SessionAuthenticationStrategy strategy = securityHolder.getSharedObject(SessionAuthenticationStrategy.class);
         assertNotNull(strategy, "共享对象中未注册 SessionAuthenticationStrategy");
 
-        int maximumSessions = systemProperties.getMaximumSessions();
-        assertTrue(systemProperties.isMaxSessionsPreventsLogin(), "默认应阻止超出并发上限的登录");
         String principal = "concurrent-login-test-user";
-        for (int i = 0; i < maximumSessions; i++) {
-            sessionRegistry.registerNewSession("existing-session-" + i, principal);
-        }
+        int existing = 10;
+        MockHttpServletRequest request = new MockHttpServletRequest();
         try {
-            MockHttpServletRequest request = new MockHttpServletRequest();
+            for (int i = 0; i < existing; i++) {
+                sessionRegistry.registerNewSession("existing-session-" + i, principal);
+            }
             request.getSession(true);
             MockHttpServletResponse response = new MockHttpServletResponse();
             Authentication authentication = new UsernamePasswordAuthenticationToken(principal, "n/a");
 
-            assertThrows(SessionAuthenticationException.class,
-                    () -> strategy.onAuthentication(authentication, request, response),
-                    "达到并发上限后应阻止新会话登录（sys.max-sessions-prevents-login=true）");
+            assertDoesNotThrow(() -> strategy.onAuthentication(authentication, request, response),
+                    "同一账号并发会话数不应受限");
+            assertNotNull(sessionRegistry.getSessionInformation(request.getSession().getId()));
         } finally {
-            for (int i = 0; i < maximumSessions; i++) {
+            for (int i = 0; i < existing; i++) {
                 sessionRegistry.removeSessionInformation("existing-session-" + i);
+            }
+            if (request.getSession(false) != null) {
+                sessionRegistry.removeSessionInformation(request.getSession().getId());
             }
         }
     }
@@ -97,7 +94,7 @@ class SecurityConfigConcurrentSessionTest {
         field.setAccessible(true);
         SessionInformationExpiredStrategy strategy = (SessionInformationExpiredStrategy) field.get(filter);
 
-        assertEquals(ConcurrentSessionExpiredStrategy.class, strategy.getClass(), "并发会话失效策略未接线");
+        assertEquals(ConcurrentSessionExpiredStrategy.class, strategy.getClass(), "会话失效策略未接线");
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         SessionInformationExpiredEvent event = new SessionInformationExpiredEvent(

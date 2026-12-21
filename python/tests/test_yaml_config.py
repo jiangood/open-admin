@@ -20,7 +20,6 @@ def test_defaults_without_config_file(monkeypatch, tmp_path: Path):
     assert settings.upload_dir == tmp_path / "data" / "upload"
     assert settings.host == "127.0.0.1" and settings.port == 8888
     assert settings.max_upload_mb == 20
-    assert settings.max_sessions == 5
     assert settings.session_idle_minutes == 180
     assert settings.remember_me_days == 7
     assert settings.session_cookie_name == "JSESSIONID"
@@ -35,7 +34,6 @@ def test_application_yml_and_profile(monkeypatch, tmp_path: Path):
         """
 sys:
   data-dir: /data
-  maximum-sessions: 10
   allowed-origins:
     - https://jt.soulsoup.cn
     - https://tauri.localhost
@@ -89,7 +87,6 @@ sys:
     assert settings.max_upload_mb == 100
     assert settings.allowed_origin_list == ["https://jt.soulsoup.cn", "https://tauri.localhost"]
     assert settings.session_idle_minutes == 240
-    assert settings.max_sessions == 10
     assert settings.file_store_type == "LOCAL"
     assert settings.s3_bucket == "jt-workbench" and settings.s3_path_style is False
     assert settings.s3_access_key == "ak-from-env"
@@ -129,7 +126,6 @@ def test_minimal_override_keeps_defaults(monkeypatch, tmp_path: Path):
         """
 sys:
   data-dir: /data
-  maximum-sessions: 50
 server:
   multipart:
     max-file-size: 100MB
@@ -138,7 +134,6 @@ server:
     )
     settings = Settings(_env_file=None)
     assert str(settings.data_dir) == "/data"
-    assert settings.max_sessions == 50
     assert settings.max_upload_mb == 100
     assert settings.host == "127.0.0.1" and settings.port == 8888
     assert settings.session_idle_minutes == 180

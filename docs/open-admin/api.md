@@ -244,9 +244,9 @@ mailService.sendAsync(MailMessage.builder()
 - `lastActiveTime` 由 Spring Security `SessionRegistry` 的 `lastRequest` 实时计算，无需业务上报。
 - `lastOperation` / `lastOperationTime` 按「用户 + IP」从操作日志表 `sys_log` 批量取最新一条；`lastOperationTimeText` 由 `FriendlyTool.getPastTime` 计算。同一账号从不同 IP 登录时，各会话只显示与自己 IP 一致的最近操作。登录成功本身也会写入一条「认证-登录」，所以刚登录的会话最近操作通常显示为登录。
 - 「最近操作」跳转格式：`/system/log?userId=...&username=...&ip=...`，操作日志页支持 `username`（模糊）、`userId`（精确）、`ip`（精确）筛选。
-- 强制下线调用 `SessionInformation.expireNow()`，对方下一次请求会收到 401，并复用并发登录提示（见下文「框架内置事件」）。
+- 强制下线调用 `SessionInformation.expireNow()`，对方下一次请求会收到 401，并使用 `sys.concurrent-login-message` 提示（见下文「框架内置事件」）。
 - 不允许强制下线当前登录会话；会话被踢后记录立即从列表移除，对方会话在下一次请求时失效。
-- 并发登录被顶下线的旧会话、以及空闲超时的会话，会在下次查询列表时自动清理，不会长期残留。
+- 被下线或空闲超时的会话，会在下次查询列表时自动清理，不会长期残留。
 
 ### 个人中心
 
@@ -268,7 +268,7 @@ mailService.sendAsync(MailMessage.builder()
 
 说明：
 
-- 是否会出现多处登录取决于 `sys.maximum-sessions`：默认 `5`，配合 `sys.max-sessions-prevents-login`（默认 `true`）时超出上限的新登录会被拒绝、旧会话继续有效；将该开关设为 `false` 则改为踢掉旧会话。调大后多个会话并存，个人中心在会话数大于 1 时显示提示。
+- 同一账号支持多处同时登录，不限制并发会话数；个人中心在会话数大于 1 时显示提示，可查看并下线其他设备。
 - 服务端会校验会话归属，只能下线自己的会话，也允许用户自助下线自己的其他设备。
 - 在线记录保存在内存，**仅单实例部署准确**（同「在线用户」）；应用重启后会话与在线记录都会清空，用户需重新登录。
 
@@ -677,7 +677,7 @@ location /api/file/public/ {
 
 `EventBus.on` / `once` 返回取消订阅函数；`on` 支持传 `ctx`（this）。`PageUtils.open(path)` 用于跳转到页面，`PageUtils.currentTitle()` 返回当前页面标题（不含系统标题，未设置时返回 `undefined`）；页面标题请由目标页面通过 `pageMeta.title` 提供。`PageUtils.open(path, label)` 的 `label` 参数与 URL 中的 `_label` 已弃用且不再生效，传入时控制台会输出一次弃用提示。登录相关跳转请使用 `LOGIN_PATH`（`/login`）。
 
-框架内置事件：登录失效时 `HttpClient` 广播 `loginExpired`（载荷 `{message}`，即后端 401 响应体里的提示文案），`Layouts` 已内置监听并弹出提示，业务无需处理；并发被顶下线的文案由 `sys.concurrent-login-message` 配置，其余 401 使用固定文案「登录已过期，请重新登录」（见 [config.md](config.md)）。
+框架内置事件：登录失效时 `HttpClient` 广播 `loginExpired`（载荷 `{message}`，即后端 401 响应体里的提示文案），`Layouts` 已内置监听并弹出提示，业务无需处理；被管理员强制下线或本人下线其他登录设备时的文案由 `sys.concurrent-login-message` 配置，其余 401 使用固定文案「登录已过期，请重新登录」（见 [config.md](config.md)）。
 
 ### 路由
 

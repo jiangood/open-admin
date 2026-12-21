@@ -44,10 +44,6 @@ public class SystemParamService {
             add(items, SystemParamView.GROUP_RUNTIME, "spring.datasource.hikari", "连接池", pool);
         }
         add(items, SystemParamView.GROUP_STARTUP, "spring.datasource.url", "数据库连接", jdbcUrl(dataSource));
-        add(items, SystemParamView.GROUP_STARTUP, "sys.maximum-sessions", "最大并发会话数",
-                String.valueOf(systemProperties.getMaximumSessions()));
-        add(items, SystemParamView.GROUP_STARTUP, "sys.max-sessions-prevents-login", "并发超限策略",
-                systemProperties.isMaxSessionsPreventsLogin() ? "阻止新登录（旧会话继续有效）" : "踢出旧会话");
         add(items, SystemParamView.GROUP_STARTUP, "sys.session-idle-time", "会话空闲超时",
                 systemProperties.getSessionIdleTime() + " 分钟");
         add(items, SystemParamView.GROUP_STARTUP, "sys.login-lock-max-attempts", "登录失败上限",

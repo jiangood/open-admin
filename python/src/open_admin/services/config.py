@@ -51,18 +51,6 @@ def system_items(settings) -> list[dict[str, Any]]:
         {"key": "sys.network.ipv4", "label": "内网IP", "value": local_ip or "-", "group": "runtime"},
         {"key": "database.url", "label": "数据库连接", "value": db_display, "group": "startup"},
         {
-            "key": "sys.maximum-sessions",
-            "label": "最大并发会话数",
-            "value": str(settings.max_sessions),
-            "group": "startup",
-        },
-        {
-            "key": "sys.max-sessions-prevents-login",
-            "label": "并发超限策略",
-            "value": "阻止新登录（旧会话继续有效）" if settings.max_sessions_prevents_login else "踢出旧会话",
-            "group": "startup",
-        },
-        {
             "key": "sys.session-idle-time",
             "label": "会话空闲超时",
             "value": f"{settings.session_idle_minutes} 分钟",

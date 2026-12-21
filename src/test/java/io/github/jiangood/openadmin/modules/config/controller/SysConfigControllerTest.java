@@ -36,7 +36,7 @@ class SysConfigControllerTest {
     @Test
     void systemReturnsReadonlyItems() {
         when(systemParamService.items()).thenReturn(List.of(
-                new SystemParamView("sys.maximum-sessions", "最大并发会话数", "1",
+                new SystemParamView("sys.session-idle-time", "会话空闲超时", "180 分钟",
                         SystemParamView.GROUP_STARTUP)
         ));
 

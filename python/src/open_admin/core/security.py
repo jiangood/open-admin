@@ -21,7 +21,6 @@ from ..models import (
     SysUserRole,
 )
 from .menus import MenuDef, all_perm_codes
-from .response import BusinessException
 from .utils import get_client_ip, now
 
 SESSION_TOUCH_INTERVAL_SECONDS = 30
@@ -309,16 +308,6 @@ def active_sessions(db: Session, user_id: str | None = None) -> list[SysSession]
 def create_session(
     db: Session, request: Request, user: SysUser, remember_me: bool, settings
 ) -> SysSession:
-    sessions = active_sessions(db, user.id)
-    if len(sessions) >= settings.max_sessions:
-        if settings.max_sessions_prevents_login:
-            raise BusinessException(
-                settings.concurrent_login_blocked_message, 10005
-            )
-        sessions.sort(key=lambda s: s.login_time or now())
-        for old in sessions[: len(sessions) - settings.max_sessions + 1]:
-            db.delete(old)
-        db.flush()
     current = now()
     expires = current + (
         timedelta(days=settings.remember_me_days)

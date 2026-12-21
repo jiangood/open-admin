@@ -41,7 +41,7 @@ public class OnlineUserService {
 
         List<OnlineUser> active = new ArrayList<>();
         for (OnlineUser item : onlineUserRegistry.list()) {
-            // 会话已被销毁或已被标记过期（如并发登录被顶下线），惰性清理，避免列表残留在线的“僵尸会话”
+            // 会话已被销毁或已被标记过期（如被强制下线），惰性清理，避免列表残留在线的“僵尸会话”
             SessionInformation information = activeInformation(item);
             if (information == null) {
                 continue;

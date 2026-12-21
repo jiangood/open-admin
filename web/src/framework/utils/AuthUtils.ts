@@ -3,7 +3,6 @@ import {EventBus} from "./EventBus";
 
 export const AuthErrorCode = {
     UNAUTHORIZED: 401,
-    SESSION_LIMIT_BLOCKED: 10005,
 } as const;
 
 export interface LoginExpiredPayload {

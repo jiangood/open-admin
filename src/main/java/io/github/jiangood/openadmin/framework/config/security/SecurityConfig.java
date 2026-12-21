@@ -84,9 +84,6 @@ public class SecurityConfig {
                     }
                 })
                 .sessionManagement(cfg -> {
-                    int maximumSessions = systemProperties.getMaximumSessions();
-                    boolean preventsLogin = systemProperties.isMaxSessionsPreventsLogin();
-                    log.info("设置最大并发会话数为 {}，超出时{}", maximumSessions, preventsLogin ? "阻止新登录" : "踢出旧会话");
                     log.info("会话 cookie: name={} path={} timeout={}",
                             environment.getProperty("server.servlet.session.cookie.name", "JSESSIONID"),
                             environment.getProperty("server.servlet.session.cookie.path",
@@ -95,8 +92,7 @@ public class SecurityConfig {
 
                     cfg.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED);
                     cfg.sessionConcurrency(configurer -> {
-                        configurer.maximumSessions(maximumSessions)
-                                .maxSessionsPreventsLogin(preventsLogin)
+                        configurer.maximumSessions(-1)
                                 .sessionRegistry(sessionRegistry)
                                 .expiredSessionStrategy(new ConcurrentSessionExpiredStrategy(systemProperties));
                     });

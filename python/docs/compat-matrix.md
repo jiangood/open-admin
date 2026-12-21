@@ -20,13 +20,12 @@
 
 | 能力 | 状态 | 说明 |
 |---|---|---|
-| `POST /api/auth/login` | ✅ | 解码前端密码编码；校验强度；失败返回 10001/10002/10003/10004/10005 |
+| `POST /api/auth/login` | ✅ | 解码前端密码编码；校验强度；失败返回 10001/10002/10003/10004 |
 | `POST /api/auth/logout` | ✅ | 销毁会话、清 Cookie、记录「认证-登出」 |
 | 初始管理员随机 `GEN-` 密码仅 stdout | ✅ | 首次登录 `needUpdatePwd=true` 强制改密 |
 | 登录失败锁定 | ✅ | 阈值/时长可配置；进程内计数（多 worker 不共享） |
 | 登录限流 | ✅ | 与 Java `@RateLimit(10/60s)` 对齐，按客户端 IP 滑动窗口限制 |
-| Remember-me / 会话空闲超时 | ✅ | 服务端会话表 `sys_session`，支持持久 Cookie |
-| 最大并发会话（阻止新登录 / 踢出旧会话） | ✅ | 默认 5、阻止新登录，返回 `code=10005` |
+| Remember-me / 会话空闲超时 | ✅ | 服务端会话表 `sys_session`，支持持久 Cookie；同一账号支持多处同时登录 |
 | 用户→角色→菜单/按钮权限 | ✅ | 权限码 `{菜单id}:{code}`，管理员 `*` + 全部权限码 |
 | 数据权限（ALL / LEVEL / CHILDREN / CUSTOM） | ✅ | 用于机构/用户可见范围与个人中心权限视图 |
 | 菜单 YAML `menu.yml` / `menu-*.yml` | ✅ | 兼容 `menus:` 结构；自动加载项目根目录 `resources/menu*.yml`（`open-admin.resources-dir` / `OPEN_ADMIN_RESOURCES_DIR` 可覆盖），兼容 `open-admin.menu-dir` / `OPEN_ADMIN_MENU_DIR`；重复 id 启动报错 |

@@ -37,8 +37,6 @@ class SystemParamServiceTest {
     @Test
     void exposesReadonlyStartupConfigWithFormattedValues() {
         SystemProperties properties = new SystemProperties();
-        properties.setMaximumSessions(3);
-        properties.setMaxSessionsPreventsLogin(false);
         properties.setSessionIdleTime(120);
         properties.setLoginLockMaxAttempts(5);
         properties.setLoginLockMinutes(10);
@@ -62,8 +60,6 @@ class SystemParamServiceTest {
         assertFalse(uptime.contains("-"));
         assertTrue(valueOf(items, "sys.network.ipv4").matches("(\\d{1,3}\\.){3}\\d{1,3}|-"));
         assertEquals("203.0.113.10", valueOf(items, "sys.network.public-ip"));
-        assertEquals("3", valueOf(items, "sys.maximum-sessions"));
-        assertEquals("踢出旧会话", valueOf(items, "sys.max-sessions-prevents-login"));
         assertEquals("120 分钟", valueOf(items, "sys.session-idle-time"));
         assertEquals("5 次", valueOf(items, "sys.login-lock-max-attempts"));
         assertEquals("10 分钟", valueOf(items, "sys.login-lock-minutes"));
@@ -78,8 +74,6 @@ class SystemParamServiceTest {
     void usesCodeDefaultsAndDoesNotExposeSecrets() {
         List<SystemParamView> items = new SystemParamService(new SystemProperties(), new MockEnvironment(), provider(null)).items();
 
-        assertEquals("5", valueOf(items, "sys.maximum-sessions"));
-        assertEquals("阻止新登录（旧会话继续有效）", valueOf(items, "sys.max-sessions-prevents-login"));
         assertEquals("180 分钟", valueOf(items, "sys.session-idle-time"));
         assertEquals("本地存储", valueOf(items, "sys.file.store-type"));
         assertEquals("-", valueOf(items, "logging.file.path"));
@@ -114,7 +108,7 @@ class SystemParamServiceTest {
         assertEquals(SystemParamView.GROUP_RUNTIME, groupOf(items, "sys.network.public-ip"));
         assertEquals(SystemParamView.GROUP_RUNTIME, groupOf(items, "spring.datasource.hikari"));
         assertEquals(SystemParamView.GROUP_STARTUP, groupOf(items, "spring.datasource.url"));
-        assertEquals(SystemParamView.GROUP_STARTUP, groupOf(items, "sys.maximum-sessions"));
+        assertEquals(SystemParamView.GROUP_STARTUP, groupOf(items, "sys.session-idle-time"));
     }
 
     @Test

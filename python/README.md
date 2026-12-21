@@ -161,12 +161,10 @@ sys:
 | `sys.file.allow-upload` | `SYS_FILE_ALLOW_UPLOAD` | `docx,xlsx,pdf,png,jpg,jpeg,webp,mp3,mp4,wav,txt,csv` |
 | `sys.file.upload-path` | `SYS_FILE_UPLOAD_PATH` | `<data-dir>/upload`，支持 `${sys.data-dir}` 占位符 |
 | `sys.file.clean-temp-minutes` | `SYS_FILE_CLEAN_TEMP_MINUTES` | `120` |
-| `sys.maximum-sessions` | `SYS_MAXIMUM_SESSIONS` | `5` |
-| `sys.max-sessions-prevents-login` | `SYS_MAX_SESSIONS_PREVENTS_LOGIN` | `true`（并发超限时阻止新登录，`false` 为踢出旧会话） |
 | `sys.session-idle-time` | `SYS_SESSION_IDLE_TIME` | `180`（分钟） |
 | `sys.remember-me-days` | `SYS_REMEMBER_ME_DAYS` | `7` |
 | `sys.login-lock-max-attempts` / `sys.login-lock-minutes` | `SYS_LOGIN_LOCK_MAX_ATTEMPTS` / `SYS_LOGIN_LOCK_MINUTES` | `10` / `5` |
-| `sys.concurrent-login-message` / `sys.concurrent-login-blocked-message` | `SYS_CONCURRENT_LOGIN_MESSAGE` / `SYS_CONCURRENT_LOGIN_BLOCKED_MESSAGE` | 默认中文提示文案 |
+| `sys.concurrent-login-message` | `SYS_CONCURRENT_LOGIN_MESSAGE` | 默认中文提示文案 |
 | `sys.copyright` | `SYS_COPYRIGHT` | `open-admin` |
 | `sys.allowed-origins` | `SYS_ALLOWED_ORIGINS` | 空；跨源携带凭证来源列表（yml 列表或逗号分隔；禁止 `*`） |
 | `server.session.cookie.name` | `SERVER_SESSION_COOKIE_NAME` | `JSESSIONID` |

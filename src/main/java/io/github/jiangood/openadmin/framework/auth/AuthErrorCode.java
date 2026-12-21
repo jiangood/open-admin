@@ -17,8 +17,6 @@ public enum AuthErrorCode {
 
     PASSWORD_STRENGTH_INVALID(10004, "密码强度不够，请联系管理员重置"),
 
-    SESSION_LIMIT_BLOCKED(10005, null),
-
     SESSION_ALREADY_OFFLINE(10008, "该登录设备已下线"),
 
     SESSION_NOT_OWNED(10009, "无权操作该登录设备");
