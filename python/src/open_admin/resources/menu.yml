@@ -59,14 +59,6 @@ menus:
       - {name: 更新, code: update}
       - {name: 删除, code: delete}
       - {name: 执行一次, code: trigger}
-  task:
-    pid: sys
-    name: 后台任务
-    path: /system/task
-    icon: ProfileOutlined
-    perms:
-      - {name: 读取, code: view}
-      - {name: 取消, code: cancel}
   sys-file:
     pid: sys
     name: 文件管理

@@ -2,7 +2,7 @@
 
 `open-admin` 是 open-admin 的纯 Python 后端实现（PyPI 包名 `open-admin-py`，导入名 `open_admin`，FastAPI + SQLAlchemy 2 + Pydantic v2，要求 Python 3.10 及以上），复用 `@jiangood/open-admin` 的登录页、布局、菜单/权限、ProTable、字段组件和系统管理页面。前后端统一使用**写死的 `/api` 前缀**，不引入 servlet context-path 配置。
 
-覆盖登录认证、用户/角色/组织机构、菜单权限、字典、系统参数、文件管理、操作日志、在线用户、个人中心、定时任务、后台任务、运行日志查看与邮件配置，并支持 SQLite（默认）与 MySQL（MySQL 完整测试在 CI 中启动服务执行）。
+覆盖登录认证、用户/角色/组织机构、菜单权限、字典、系统参数、文件管理、操作日志、在线用户、个人中心、定时任务、运行日志查看与邮件配置，并支持 SQLite（默认）与 MySQL（MySQL 完整测试在 CI 中启动服务执行）。
 
 ## 作为依赖接入业务项目（PyPI）
 

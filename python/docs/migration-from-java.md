@@ -10,7 +10,6 @@
 |----|------|
 | `sys_job` | Python 新增 `job_key`/`job_data`/`extra_info` 与 Java 对应；`job_data` 存 JSON 文本 |
 | `sys_job_log` | Python 字段 `job_id` 代替 JPA 外键 `sys_job_id`；迁移旧记录时按 `sys_job_id` 回填 `job_id` |
-| `sys_task_log` | Python 字段与 Java `SysTaskLog` 对齐；旧运行中记录启动时统一标记 `FAILED`「平台重启，任务中断」 |
 | `sys_session` | Python 服务端会话表，Java（Tomcat 内存 Session）无对应数据，迁移后用户需重新登录 |
 | `sys_user_role` / `sys_user_data_perm` | 关联表字段一致（`user_id` + `role_id` / `org_id`） |
 | `sys_file` | `object_name`/`origin_name` 等字段已对齐；`status` 枚举字符串一致（`TEMP` / `IN_USE` / `PENDING_DELETE`） |
@@ -40,4 +39,4 @@
 
 - 前端共用：接口固定 `/api/**`，无需 context path；Vite 只代理 `/api`。
 - 未包含在 Java 框架但需业务侧自行确认的自定义 Controller：业务项目可按 [README](../README.md) 的扩展方式用 `app.include_router(..., prefix="/api")`、自定义 `Base` 模型、`resources/menu-*.yml` 菜单、`register_config_group(...)` 配置分组与 `@register_job` 定时任务接入。
-- 验证顺序：登录/强制改密 → 用户/角色/组织 → 字典/配置 → 文件上传/预览/删除 → 定时任务/后台任务/日志查看 → 邮件配置/发送。
+- 验证顺序：登录/强制改密 → 用户/角色/组织 → 字典/配置 → 文件上传/预览/删除 → 定时任务/日志查看 → 邮件配置/发送。

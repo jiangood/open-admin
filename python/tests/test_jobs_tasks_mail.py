@@ -7,21 +7,11 @@ from fastapi.testclient import TestClient
 
 from open_admin.app import create_app
 from open_admin.core.config_specs import ConfigService
-from open_admin.core.logs import append_log_line
 from open_admin.core.mail import (
     MailAttachment,
     MailMessage,
     MailService,
     MailTemplate,
-)
-from open_admin.core.tasklog import (
-    STATUS_FAILED,
-    STATUS_RUNNING,
-    STATUS_SUCCESS,
-    find_by_log_id,
-    finish_task,
-    mark_interrupted,
-    start_task,
 )
 from open_admin.core.utils import encode_web_password, now
 from helpers import make_settings
@@ -62,12 +52,12 @@ def test_job_and_logviewer_flow(tmp_path: Path):
     app = create_app(make_settings(tmp_path, "jobs.db"))
     client = _setup_admin(app)
 
-    # menu and permissions include job/task
+    # menu and permissions include job
     menu = client.get("/api/menu-info").json()["data"]
     assert menu["pathMenuMap"]["/system/job"]["id"] == "job"
-    assert menu["pathMenuMap"]["/system/task"]["id"] == "task"
+    assert "/system/task" not in menu["pathMenuMap"]
     info = client.get("/api/public/login-info").json()["data"]["loginInfo"]
-    assert "job:trigger" in info["permissions"] and "task:cancel" in info["permissions"]
+    assert "job:trigger" in info["permissions"]
 
     page = client.get("/api/job/page").json()["data"]
     assert page["totalElements"] >= 1
@@ -142,7 +132,6 @@ def test_job_and_logviewer_flow(tmp_path: Path):
     assert "content" in chunk_tail
     assert client.get("/api/sys/log/raw").json()["code"] == 400
     assert client.get("/api/sys/log/raw/unknown/key").json()["code"] == 403
-    assert client.get("/api/sys/log/raw/task/missing").json()["code"] == 403
 
     # CRUD: invalid cron, duplicate name, create/update/trigger/delete
     r = client.post(
@@ -201,58 +190,11 @@ def test_job_and_logviewer_flow(tmp_path: Path):
     assert client.get(f"/api/job/{created['id']}").json()["success"] is False
 
 
-def test_task_log_flow_and_mail(tmp_path: Path):
-    app = create_app(make_settings(tmp_path, "tasks.db"))
+def test_mail_flow(tmp_path: Path):
+    app = create_app(make_settings(tmp_path, "mail.db"))
     client = _setup_admin(app)
 
     settings = app.state.settings
-    with app.state.session_factory() as db:
-        start_task(db, "task_test_1", "build", "构建测试", permission=None, trigger_user="SYSTEM")
-        db.commit()
-    append_log_line(settings, "task/task_test_1", "hello task log")
-
-    page = client.get("/api/sys/task/page", params={"searchText": "构建"}).json()["data"]
-    assert page["totalElements"] == 1
-    row = page["content"][0]
-    assert row["logId"] == "task_test_1" and row["status"] == STATUS_RUNNING
-    assert row["triggerUser"] == "SYSTEM" and row["type"] == "build"
-    got = client.get("/api/sys/task/get", params={"logId": "task_test_1"}).json()["data"]
-    assert got["title"] == "构建测试"
-    raw = client.get("/api/sys/log/raw/task/task_test_1")
-    assert raw.status_code == 200 and "hello task log" in raw.text
-
-    r = client.post("/api/sys/task/cancel", params={"logId": "task_test_1"})
-    assert r.json()["success"] is False and "不可取消" in r.json()["message"]
-
-    class Closable:
-        closed = False
-
-        def close(self):
-            self.closed = True
-
-    closable = Closable()
-    app.state.task_registry.register("task_test_1", closable)
-    r = client.post("/api/sys/task/cancel", params={"logId": "task_test_1"})
-    assert r.json()["success"] is True and r.json()["message"] == "已请求取消"
-    assert closable.closed is True
-
-    with app.state.session_factory() as db:
-        finish_task(db, "task_test_1", True)
-        db.commit()
-    got = client.get("/api/sys/task/get", params={"logId": "task_test_1"}).json()["data"]
-    assert got["status"] == STATUS_SUCCESS and got["endTime"] and got["timeSpend"] is not None
-    r = client.post("/api/sys/task/cancel", params={"logId": "task_test_1"})
-    assert r.json()["success"] is False and "已结束" in r.json()["message"]
-
-    with app.state.session_factory() as db:
-        start_task(db, "task_test_2", "deploy", "部署任务", permission="sys-log:read", trigger_user="admin")
-        db.commit()
-        count = mark_interrupted(db)
-        db.commit()
-        assert count >= 1
-        task2 = find_by_log_id(db, "task_test_2")
-        assert task2.status == STATUS_FAILED and task2.error == "平台重启，任务中断"
-
     # mail config group + secret handling + service
     items = client.get("/api/sys-config/items").json()["data"]["groups"]
     mail_group = next(g for g in items if g["code"] == "mail")

@@ -183,16 +183,3 @@ class SysJobLog(AuditMixin, Base):
     job_run_time = Column(BigInteger, nullable=True)
 
 
-class SysTaskLog(AuditMixin, Base):
-    __tablename__ = "sys_task_log"
-
-    type = Column(String(64), nullable=True)
-    log_id = Column(String(64), unique=True, nullable=True, index=True)
-    title = Column(String(200), nullable=True)
-    status = Column(String(20), nullable=True, index=True)
-    permission = Column(String(64), nullable=True)
-    trigger_user = Column(String(64), nullable=True)
-    error = Column(String(1000), nullable=True)
-    progress = Column(String(1000), nullable=True)
-    end_time = Column(DateTime, nullable=True)
-    time_spend = Column(BigInteger, nullable=True)

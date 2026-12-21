@@ -52,8 +52,7 @@
 | 模块 | 接口 | 状态 | 说明 |
 |---|---|---|---|
 | 定时任务 | `/api/job/**` | ✅ | 分页/详情/CRUD/执行记录/统计/日志占用/任务类选项/参数字段/导入/触发/中断；APScheduler 调度，支持 6/7 段 Quartz cron（`?` 转 `*`，不支持 `L/W/#` 高级语法）；内置 `CleanTempFileJob` 与 `MemoryMonitorJob`；启动清扫僵死 RUNNING 执行记录、按 `job_log_retain_days` 清理过期记录与日志文件（启动 + 每日 03:30）；菜单已恢复 |
-| 后台任务 | `/api/sys/task/**` | ✅ | 分页、详情、取消登记；启动时将遗留 RUNNING 任务标记为 FAILED「平台重启，任务中断」；菜单已恢复 |
-| 运行日志 | `/api/sys/log/**` | ✅ | 按 key 前缀鉴权（`job`→`job:read`，`task/{logId}` 按任务 permission 动态鉴权）；支持 raw 纯文本、分片段 JSON `{content,nextOffset,eof}`、单次上限 4MB、UTF-8 边界切分 |
+| 运行日志 | `/api/sys/log/**` | ✅ | 按 key 前缀鉴权（`job` → `job:read`）；支持 raw 纯文本、分片段 JSON `{content,nextOffset,eof}`、单次上限 4MB、UTF-8 边界切分 |
 | 邮件发送 | 系统参数「邮件发送」分组 + `core.mail.MailService` | ✅ | QQ/企业邮/163/126/Outlook/Gmail/阿里企业邮；支持 HTML、附件、内联图片、HTTP/SOCKS5 代理；授权码为 secret 字段（留空不覆盖） |
 | 临时文件清理 | `CleanTempFileJob` | ✅ | 自动注册默认定时任务（每日 03:00），标记过期临时文件/孤儿文件并删除待删记录；文件管理页清理逻辑与 CLI 保留 |
 | 对象存储 / 直传 | `/api/sys-file/direct-upload/**`、`core/files.py` | ✅ | `LOCAL`（默认）与 `S3`（boto3，endpoint/region/path-style）；S3 支持预签名 PUT、分片上传 part-url/complete/abort、服务端代理上传与 S3 流式预览/Range/下载/删除；fake client 单测 + moto S3 HTTP 服务端端到端验证通过 |

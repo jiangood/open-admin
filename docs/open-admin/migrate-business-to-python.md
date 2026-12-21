@@ -217,7 +217,7 @@ class BizSyncJob:
 | `@Transactional` | FastAPI 依赖注入 `DbSession` 会话事务（提交/回滚按请求管理或业务内显式处理） |
 | `SysConfigService` + `ConfigProvider` + `Configs` | `ConfigService` + `register_config_group(ConfigGroupDef/ConfigSpec)` |
 | `BaseJob` + `@JobDescription` + `JobResult` | `@register_job` + `JobContext` + `JobResult` |
-| `TaskLog` / `SysTaskExecutor` | `open_admin.core.tasklog`、后台任务接口 `/api/sys/task/**` |
+| `TaskLog`（文件日志写入） | `open_admin.core.logs`（`FileLogger` / `append_log_line`） |
 | `FileOperator` / `FileField` / `SysFileService` | `/api/sys-file/**`、`confirm_temp_files` / `discard_temp_files` |
 | `MailService` | `open_admin.core.mail` + 系统参数「邮件发送」 |
 | `ExcelTool` | 业务侧使用 `openpyxl` 等实现 |
@@ -264,8 +264,8 @@ Python 后端与 Java 后端表结构不完全一致，必须通过脚本迁移�
 - [ ] `ruff check src tests` 通过
 - [ ] `pytest` 通过（建议把原 Java 关键单元测试迁移为 pytest）
 - [ ] 前端 `npm run build` 通过
-- [ ] 接口冒烟：登录/改密/跨源 Cookie、用户/角色/权限/菜单、字典/配置、文件上传/预览/Range 下载/删除、定时任务/任务日志、邮件、S3
-- [ ] 长任务：触发、日志查看、取消/中断、重启后僵死状态处理
+- [ ] 接口冒烟：登录/改密/跨源 Cookie、用户/角色/权限/菜单、字典/配置、文件上传/预览/Range 下载/删除、定时任务/日志查看、邮件、S3
+- [ ] 定时任务：触发、中断、重启后僵死执行记录处理
 - [ ] 旧库快照迁移后在 Python 实例上逐模块验证，必要时与 Java 实例同数据对比返回
 
 部署与切换：

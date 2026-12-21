@@ -32,7 +32,6 @@ from .core.response import (
 )
 from .core.security import cleanup_old_sessions
 from .core.seed import seed_database
-from .core.tasklog import TaskCancellationRegistry, mark_interrupted
 from .core.utils import now
 from .database import Base, make_engine, make_session_factory
 from .routers import (
@@ -45,7 +44,6 @@ from .routers import (
     public,
     role,
     shell,
-    task as task_router,
     user,
 )
 
@@ -200,11 +198,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             if settings.job_auto_register:
                 auto_register_jobs(db)
-            mark_interrupted(db)
             mark_stale_job_logs(db)
             cleanup_expired_job_logs(db, settings)
         except Exception:
-            logger.exception("初始化定时任务/后台任务失败")
+            logger.exception("初始化定时任务失败")
         try:
             cleanup_old_sessions(db)
         except Exception:
@@ -243,7 +240,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_state_cleanup_at = 0.0
     app.state.started_at = now()
     app.state.initial_admin_password = initial_password
-    app.state.task_registry = TaskCancellationRegistry()
     app.state.job_manager = JobManager(settings, session_factory)
 
     @app.middleware("http")
@@ -317,7 +313,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log_router.router,
         log_router.online_router,
         job_router.router,
-        task_router.router,
         logviewer.router,
     ]
     for router in routers:

@@ -122,7 +122,6 @@ def test_remaining_api_models():
     from open_admin.schemas.job import JobCreateIn, JobUpdateIn
     from open_admin.schemas.log import LogVO, OnlineSessionVO
     from open_admin.schemas.shell import SwitchOrgIn
-    from open_admin.schemas.task import TaskVO
 
     file_payload = DirectUploadPrepareIn.model_validate(
         {"originName": "a.txt", "size": "12", "isPublic": False, "contentType": "text/plain"}
@@ -149,9 +148,6 @@ def test_remaining_api_models():
     )
     dumped = session.model_dump(by_alias=True)
     assert dumped["sessionId"] == "s1" and dumped["innerIp"] is True
-
-    task = TaskVO(id="t1", log_id="log1", time_spend=5)
-    assert task.model_dump(by_alias=True)["logId"] == "log1"
 
     assert SwitchOrgIn.model_validate({"orgId": 2}).org_id == "2"
     assert ConfigUpdateIn.model_validate({"values": [{"key": "a"}]}).values == [{"key": "a"}]

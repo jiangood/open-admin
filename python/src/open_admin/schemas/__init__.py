@@ -19,7 +19,6 @@ from .job import (
     JobUpdateIn,
 )
 from .log import LogVO, OnlineKickIn, OnlineSessionVO
-from .task import TaskVO
 from .shell import SwitchOrgIn
 from .org import (
     OrgCreateIn,
@@ -79,7 +78,6 @@ __all__ = [
     "LogVO",
     "OnlineKickIn",
     "OnlineSessionVO",
-    "TaskVO",
     "OrgCreateIn",
     "OrgDeleteIn",
     "OrgFields",

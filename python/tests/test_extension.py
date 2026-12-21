@@ -143,7 +143,7 @@ def test_upgrade_database_uses_packaged_migrations(tmp_path: Path):
     engine = make_engine(settings.db_url)
     tables = set(inspect(engine).get_table_names())
     engine.dispose()
-    assert {"alembic_version", "sys_user", "sys_role", "sys_org", "sys_job", "sys_task_log"} <= tables
+    assert {"alembic_version", "sys_user", "sys_role", "sys_org", "sys_job"} <= tables
 
 
 def test_business_router_added_after_create_app_beats_api_static_mount(tmp_path: Path):
