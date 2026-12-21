@@ -29,6 +29,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.RegisterSessionAuthenticationStrategy;
+import org.springframework.security.web.session.ConcurrentSessionFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -91,12 +95,13 @@ public class SecurityConfig {
                             environment.getProperty("server.servlet.session.timeout", "180m"));
 
                     cfg.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED);
-                    cfg.sessionConcurrency(configurer -> {
-                        configurer.maximumSessions(-1)
-                                .sessionRegistry(sessionRegistry)
-                                .expiredSessionStrategy(new ConcurrentSessionExpiredStrategy(systemProperties));
-                    });
-                });
+                    cfg.sessionAuthenticationStrategy(new CompositeSessionAuthenticationStrategy(List.of(
+                            new ChangeSessionIdAuthenticationStrategy(),
+                            new RegisterSessionAuthenticationStrategy(sessionRegistry))));
+                })
+                .addFilter(new ConcurrentSessionFilter(
+                        sessionRegistry,
+                        new ConcurrentSessionExpiredStrategy(systemProperties)));
 
         String rememberMeKey = generatedValueStore.getOrCreate(
                 "sys.remember-me-key",
