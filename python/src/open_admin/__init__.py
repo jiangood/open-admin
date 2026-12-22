@@ -1,4 +1,4 @@
-__version__ = "3.5.2.dev0"
+__version__ = "3.5.2"
 
 from .app import create_app
 from .config import API_PREFIX, Settings, get_settings
