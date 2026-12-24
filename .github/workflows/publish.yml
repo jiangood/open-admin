@@ -5,6 +5,7 @@ name: Publish NPM, Maven, Python
 # preview-py-v*    -> 仅发布 Python 预览版到 PyPI（PEP 440 预发布）
 # preview-maven-v* -> 仅发布 Maven 预览版（pom 版本在 CI 中临时改写）
 # preview-npm-v*   -> 仅发布 npm 预览版（package.json 版本在 CI 中临时改写，dist-tag next）
+# workflow_dispatch -> 恢复发布：target=python-release + tag=vX.Y.Z，仅重跑 PyPI 发布与 GitHub Release
 on:
   push:
     tags:
@@ -13,6 +14,18 @@ on:
       - 'preview-py-v*'
       - 'preview-maven-v*'
       - 'preview-npm-v*'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: '恢复发布目标'
+        required: true
+        type: choice
+        options:
+          - python-release
+      tag:
+        description: '发布 tag（如 v3.5.3）'
+        required: true
+        type: string
 
 jobs:
   maven-publish:
@@ -208,7 +221,7 @@ jobs:
           cnpm sync @jiangood/open-admin
 
   python-publish:
-    if: ${{ startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'preview-py-v') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'python-release') || startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'preview-py-v') }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -216,9 +229,11 @@ jobs:
     environment:
       name: pypi
       url: https://pypi.org/p/open-admin-py
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - name: Set up Python 3.11
@@ -230,7 +245,7 @@ jobs:
         id: python_version
         working-directory: python
         run: |
-          REF="${GITHUB_REF_NAME}"
+          REF="${RELEASE_TAG}"
           if [[ "$REF" == preview-py-v* ]]; then
             TAG="${REF#preview-py-v}"
             EXPECTED="$TAG"
@@ -293,29 +308,32 @@ jobs:
 
   create-release:
     needs: [maven-publish, npm-publish, python-publish]
-    if: always() && startsWith(github.ref_name, 'v') && needs.maven-publish.result != 'failure' && needs.npm-publish.result != 'failure' && needs.python-publish.result != 'failure'
+    if: >-
+      always() &&
+      ((github.event_name == 'push' && startsWith(github.ref_name, 'v')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'python-release')) &&
+      needs.maven-publish.result != 'failure' &&
+      needs.npm-publish.result != 'failure' &&
+      needs.python-publish.result != 'failure'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v5
-      - name: Extract Tag
-        id: tag
-        uses: aaronbarnaby/get-tag@v1.0.0
-        with:
-          without_prefix_v: true
       - name: Create Release (if not exists)
         run: |
-          if gh release view "${{ github.ref_name }}" &>/dev/null; then
-            echo "Release ${{ github.ref_name }} 已存在"
+          if gh release view "${RELEASE_TAG}" &>/dev/null; then
+            echo "Release ${RELEASE_TAG} 已存在"
           else
-            RELEASE_ARGS=(--title "Release v${{ steps.tag.outputs.tag }}" --generate-notes)
-            if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(a|b|rc)[0-9]+$ ]]; then
+            RELEASE_ARGS=(--title "Release ${RELEASE_TAG}" --generate-notes)
+            if [[ "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(a|b|rc)[0-9]+$ ]]; then
               RELEASE_ARGS+=(--prerelease)
             else
               RELEASE_ARGS+=(--latest)
             fi
-            gh release create "${{ github.ref_name }}" "${RELEASE_ARGS[@]}"
+            gh release create "${RELEASE_TAG}" "${RELEASE_ARGS[@]}"
             echo "✓ GitHub Release 已创建"
           fi
         env:
@@ -327,7 +345,7 @@ jobs:
           path: dist-python
       - name: Upload Python artifacts to Release
         run: |
-          gh release upload "${{ github.ref_name }}" dist-python/* --clobber
+          gh release upload "${RELEASE_TAG}" dist-python/* --clobber
           echo "✓ Python wheel/sdist 已附加到 Release"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
