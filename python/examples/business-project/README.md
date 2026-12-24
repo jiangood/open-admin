@@ -13,10 +13,9 @@
 在仓库根目录执行：
 
 ```bash
-python3 -m venv .venv
+uv venv
 . .venv/bin/activate
-pip install -e './python[dev]'
-pip install -e './python/examples/business-project[dev]'
+uv pip install -e './python' -e './python/examples/business-project[dev]'
 SYS_DATA_DIR=./data/biz-demo uvicorn biz_demo.main:app --port 8888
 ```
 

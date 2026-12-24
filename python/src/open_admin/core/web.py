@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 from typing import Any
 
@@ -14,19 +15,17 @@ async def read_json(request: Request) -> dict[str, Any]:
     try:
         raw = await request.body()
     except Exception as exc:
-        raise BusinessException("请求内容不可读") from exc
+        raise BusinessException("请求内容不可读", 400) from exc
     if not raw or not raw.strip():
         return {}
-    import json
-
     try:
-        data = json.loads(raw.decode("utf-8"))
-    except Exception as exc:
-        raise BusinessException("请求内容不可读") from exc
+        data = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise BusinessException("请求参数错误：请求体不是有效的 JSON", 400) from exc
     if data is None:
         return {}
     if not isinstance(data, dict):
-        raise BusinessException("请求内容不可读")
+        raise BusinessException("请求参数错误：请求体必须是 JSON 对象", 400)
     return data
 
 

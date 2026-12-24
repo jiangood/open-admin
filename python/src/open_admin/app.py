@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
@@ -279,7 +280,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_handler(request: Request, exc: RequestValidationError):
+        if any(error.get("type") == "json_invalid" for error in exc.errors()):
+            return JSONResponse(
+                status_code=200,
+                content=err("请求参数错误：请求体不是有效的 JSON", 400),
+            )
         return JSONResponse(status_code=200, content=err("请求参数错误", 500))
+
+    @app.exception_handler(json.JSONDecodeError)
+    async def json_decode_error_handler(request: Request, exc: json.JSONDecodeError):
+        return JSONResponse(
+            status_code=200,
+            content=err("请求参数错误：请求体不是有效的 JSON", 400),
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException):

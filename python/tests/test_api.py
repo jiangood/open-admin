@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from fastapi import APIRouter, Request
 from fastapi.testclient import TestClient
 
 from open_admin.app import create_app
@@ -670,3 +671,57 @@ def test_root_path_and_static_assets(tmp_path: Path):
     assert r.json()["success"] is True
     r = client.get("/api/public/avatar-presets")
     assert r.json()["data"]["presets"][0]["url"] == "/api/avatars/avatar-1.svg"
+
+
+def test_invalid_json_request_handling(app, caplog):
+    from open_admin import read_json
+
+    router = APIRouter(prefix="/test-json")
+
+    @router.post("/raw")
+    async def raw(request: Request):
+        return await request.json()
+
+    @router.post("/safe")
+    async def safe(request: Request):
+        return await read_json(request)
+
+    app.include_router(router, prefix="/api")
+    client = TestClient(app)
+
+    for path in ("/api/test-json/raw", "/api/test-json/safe"):
+        response = client.post(
+            path,
+            content='{query:"car"}',
+            headers={"content-type": "application/json"},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["success"] is False
+        assert body["code"] == 400, (path, body)
+        assert body["message"] == "请求参数错误：请求体不是有效的 JSON"
+
+    response = client.post(
+        "/api/sys-role/create",
+        content='{name:"角色"}',
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 200
+    assert response.json()["success"] is False
+    assert response.json()["code"] == 400
+    assert response.json()["message"] == "请求参数错误：请求体不是有效的 JSON"
+
+    response = client.post(
+        "/api/test-json/safe",
+        content="[1, 2]",
+        headers={"content-type": "application/json"},
+    )
+    assert response.json()["success"] is False
+    assert response.json()["code"] == 400
+    assert response.json()["message"] == "请求参数错误：请求体必须是 JSON 对象"
+
+    assert client.post("/api/test-json/safe", content=b"").json() == {}
+    assert client.post("/api/test-json/safe", json={"query": "car"}).json() == {
+        "query": "car"
+    }
+    assert "服务器运行异常" not in caplog.text

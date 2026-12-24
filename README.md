@@ -167,6 +167,10 @@ node scripts/release.mjs <版本号> --snapshot               # 发布非正式�
 cd web && npm install                                         # 前端安装依赖
 cd web && npm run dev                                         # 前端开发模式
 cd web && npm run build                                       # 前端构建
+cd python && uv sync                                           # Python 后端安装依赖（uv.lock 锁定）
+cd python && uv run pytest -q                                  # Python 后端测试
+cd python && uv run open-admin serve                           # Python 后端独立启动
+cd python && uv build                                          # 构建 open-admin-py wheel/sdist
 ```
 
 测试使用 H2 内存数据库。RepositoryTest 和 ServiceTest 等集成测试同样使用 H2，可通过 `mvn test -Dtest='!*RepositoryTest,!*ServiceTest'` 跳过以加速。
@@ -237,7 +241,7 @@ node scripts/release.mjs --help                   # 全部参数与退出码
 |---|---|---|---|
 | Maven | `3.4.0-SNAPSHOT` | `snapshot-v3.4.0-<build>` | Central Portal snapshot 仓库 |
 | npm | `3.4.0-SNAPSHOT.<build>` | 同上 | npm dist-tag `snapshot` |
-| Python | `3.4.0.dev0`（PEP 440） | 同上 | 不发布到公共 PyPI（快照跳过 PyPI 发布，可本地 `python -m build` 构建） |
+| Python | `3.4.0.dev0`（PEP 440） | 同上 | 不发布到公共 PyPI（快照跳过 PyPI 发布，可本地 `cd python && uv build` 构建） |
 | 单生态预览 | 如 `3.4.4-rc1`（Python 为 `3.4.4rc1`） | `preview-{py,maven,npm}-v3.4.4-rc1` | 仅发布对应生态：PyPI 预发布 / Maven Central / npm `next` |
 | 统一预览（可选） | Java/npm `3.4.4-rc1`，Python `3.4.4rc1` | `v3.4.4-rc1` | PyPI 预发布 + npm `next` + Maven Central + GitHub prerelease |
 

@@ -218,15 +218,14 @@ jobs:
       url: https://pypi.org/p/open-admin-py
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: '3.11'
-          cache: pip
+          enable-cache: true
+      - name: Set up Python 3.11
+        run: uv python install 3.11
       - name: Install Python dependencies
         working-directory: python
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e '.[dev]'
+        run: uv sync --locked --python 3.11
       - name: Validate Python package version matches tag
         id: python_version
         working-directory: python
@@ -251,7 +250,7 @@ jobs:
           if [[ "$EXPECTED" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-(a|b|rc)([0-9]+)$ ]]; then
             EXPECTED="${BASH_REMATCH[1]}${BASH_REMATCH[2]}${BASH_REMATCH[3]}"
           fi
-          VERSION=$(python -c "import open_admin; print(open_admin.__version__)")
+          VERSION=$(uv run python -c "import open_admin; print(open_admin.__version__)")
           echo "Tag version: $TAG"
           echo "Expected PEP 440 version: $EXPECTED"
           echo "Python package version: $VERSION"
@@ -261,15 +260,15 @@ jobs:
           fi
       - name: Ruff check
         working-directory: python
-        run: ruff check src tests examples
+        run: uv run ruff check src tests examples
       - name: Run pytest
         working-directory: python
-        run: pytest -q
+        run: uv run pytest -q
       - name: Build and check Python package
         working-directory: python
         run: |
           if [ -n "${{ steps.python_version.outputs.preview_version }}" ]; then
-            python - "${{ steps.python_version.outputs.preview_version }}" <<'PY'
+            uv run python - "${{ steps.python_version.outputs.preview_version }}" <<'PY'
           import re
           import sys
           from pathlib import Path
@@ -281,17 +280,16 @@ jobs:
           print(f"temporary package version: {sys.argv[1]}")
           PY
           fi
-          python -m build --outdir dist
-          python -m twine check dist/*
+          uv build --out-dir dist
+          uv run twine check dist/*
       - name: Upload Python artifacts
         uses: actions/upload-artifact@v4
         with:
           name: python-dist
           path: python/dist/*
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: python/dist/
+        working-directory: python
+        run: uv publish --trusted-publishing always dist/*
 
   create-release:
     needs: [maven-publish, npm-publish, python-publish]

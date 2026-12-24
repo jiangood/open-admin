@@ -17,24 +17,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.10', '3.11']
+        python-version: ['3.10', '3.11', '3.12', '3.13']
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: ${{ matrix.python-version }}
-          cache: pip
+          enable-cache: true
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
       - name: Install dependencies
         working-directory: python
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e '.[dev]'
+        run: uv sync --locked --python ${{ matrix.python-version }}
       - name: Ruff check
         working-directory: python
-        run: ruff check src tests examples
+        run: uv run ruff check src tests examples
       - name: Run pytest
         working-directory: python
-        run: pytest -q
+        run: uv run pytest -q
 
   mysql:
     name: Python tests (MySQL 8.4)
@@ -54,20 +53,19 @@ jobs:
           --health-retries=20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: '3.11'
-          cache: pip
+          enable-cache: true
+      - name: Set up Python 3.11
+        run: uv python install 3.11
       - name: Install dependencies
         working-directory: python
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e '.[dev]'
+        run: uv sync --locked --python 3.11
       - name: Run pytest against MySQL
         working-directory: python
         env:
           TEST_DATABASE_URL: mysql+pymysql://root:test@127.0.0.1:3306/open_admin_test?charset=utf8mb4
-        run: pytest -q
+        run: uv run pytest -q
 
   docker:
     name: Docker image build & smoke
@@ -102,21 +100,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: '3.11'
-          cache: pip
+          enable-cache: true
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+      - name: Install dependencies
+        working-directory: python
+        run: uv sync --locked --python 3.11
       - name: Build sdist and wheel
         working-directory: python
         run: |
-          python -m pip install --upgrade pip
-          pip install build twine
-          python -m build --outdir dist
-          python -m twine check dist/*
+          uv build --out-dir dist
+          uv run twine check dist/*
       - name: Verify wheel contents
         working-directory: python
         run: |
-          python - <<'PY'
+          uv run python - <<'PY'
           import glob
           import zipfile
 
@@ -144,9 +144,8 @@ jobs:
           PY
       - name: Install wheel and smoke test
         run: |
-          python -m venv "$RUNNER_TEMP/oa-wheel-venv"
-          "$RUNNER_TEMP/oa-wheel-venv/bin/pip" install --upgrade pip -q
-          "$RUNNER_TEMP/oa-wheel-venv/bin/pip" install python/dist/*.whl httpx -q
+          uv venv "$RUNNER_TEMP/oa-wheel-venv" --python 3.11
+          uv pip install --python "$RUNNER_TEMP/oa-wheel-venv/bin/python" python/dist/*.whl httpx
           cd "$RUNNER_TEMP"
           export SYS_DATA_DIR="$RUNNER_TEMP/oa-wheel-data"
           "$RUNNER_TEMP/oa-wheel-venv/bin/open-admin" db upgrade

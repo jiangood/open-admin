@@ -43,6 +43,7 @@ open-admin db upgrade    # 可选：用包内 Alembic 迁移升级表结构
 - 应用与配置：`create_app`、`get_settings`、`Settings`、`API_PREFIX`、`__version__`
 - 数据库与模型：`Base`、`AuditMixin`、`get_db` / `DbSession`、`upgrade_database`
 - 响应与权限：`ok`、`err`、`BusinessException`、`require_perm`、`get_current_user`、`write_log`
+- 请求体解析：`read_json`（非法 JSON / 非对象请求体统一返回参数错误 400）
 - 分页工具：`page_params`、`page_payload`、`paginate`、`apply_sort`
 - 文件关联：`confirm_temp_files`、`discard_temp_files`
 - 业务扩展：
@@ -57,16 +58,16 @@ open-admin db upgrade    # 可选：用包内 Alembic 迁移升级表结构
 
 ```bash
 cd python
-python3 -m venv .venv
-. .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -e '.[dev]'
+uv sync
 ```
+
+`uv.lock` 锁定开发与测试依赖（pytest / ruff / httpx / moto / twine 等），`uv sync` 会在 `python/.venv` 创建环境并完成安装。
 
 ### 2. 启动后端
 
 ```bash
-open-admin serve
-# 等价于: uvicorn open_admin.app:create_app --factory --host 127.0.0.1 --port 8888
+uv run open-admin serve
+# 等价于: uv run uvicorn open_admin.app:create_app --factory --host 127.0.0.1 --port 8888
 ```
 
 默认监听 `127.0.0.1:8888`，所有接口与后端静态资源统一挂在固定的 `/api` 前缀下：
@@ -223,7 +224,7 @@ open-admin db upgrade      # 可选：执行包内 Alembic 迁移；应用启动
 open-admin serve
 ```
 
-支持 `mysql://` 简写（自动转为 `mysql+pymysql://`），依赖 `pymysql`（安装 `open-admin-py[mysql]` 或 `pip install -e '.[dev]'`）。
+支持 `mysql://` 简写（自动转为 `mysql+pymysql://`），依赖 `pymysql`（安装 `open-admin-py[mysql]`，框架开发环境由 `uv sync` 的 dev 依赖提供）。
 
 ### Alembic 迁移
 
@@ -311,13 +312,14 @@ python/
 
 ```bash
 cd python
-python -m build          # 生成 dist/open_admin_py-<版本>-py3-none-any.whl 与 .tar.gz
-python -m twine check dist/*
+uv build                    # 生成 dist/open_admin_py-<版本>-py3-none-any.whl 与 .tar.gz
+uv run twine check dist/*
+uv publish --trusted-publishing always dist/*   # 通常由 CI 使用 Trusted Publishing 自动执行
 ```
 
 - 版本号与仓库统一：`vX.Y.Z` 正式版对应 PyPI `X.Y.Z`；开发中版本使用 PEP 440 `X.Y.Z.dev0`，不发布到公共 PyPI
 - 根仓库执行 `node scripts/release.mjs X.Y.Z` 时会同步更新 `pom.xml`、`web/package.json`、`python/src/open_admin/__init__.py`
-- 推送 `vX.Y.Z` tag 后，`.github/workflows/publish.yml` 的 `python-publish` job 会校验版本、执行 ruff + pytest、构建并发布到 PyPI，同时把 wheel/sdist 附加到 GitHub Release
+- 推送 `vX.Y.Z` tag 后，`.github/workflows/publish.yml` 的 `python-publish` job 会校验版本、执行 ruff + pytest、用 `uv build` 构建并用 `uv publish` 发布到 PyPI，同时把 wheel/sdist 附加到 GitHub Release
 - 首次发布前需在 PyPI 配置 Pending Trusted Publisher：PyPI Project Name = `open-admin-py`，Owner = `jiangood`，Repository = `open-admin`，Workflow = `publish.yml`，Environment = `pypi`（GitHub 仓库 Settings → Environments 中创建同名 `pypi` 环境）
 - 预览版发布：`node scripts/preview.mjs py 3.4.4-rc1`（也接受 `3.4.4rc1` 输入）会在当前 HEAD 创建 tag `preview-py-v3.4.4-rc1` 并只触发 Python 发布；CI 临时将包版本设为 PEP 440 `3.4.4rc1` 后作为预发布上传到 PyPI，不修改仓库版本文件，也不发布 Maven/npm。普通 `pip install open-admin-py` 默认不会选中预发布，需使用 `pip install --pre open-admin-py` 或指定精确版本；同一预览版本号不可重复上传。支持 `--dry-run` / `--no-push`
 
@@ -325,11 +327,11 @@ python -m twine check dist/*
 
 ```bash
 cd python
-pytest -q
+uv run pytest -q
 # 如提供 MySQL 测试库，可运行同一套集成测试（见 tests/test_mysql.py）
-TEST_DATABASE_URL='mysql+pymysql://root:password@127.0.0.1:3306/open_admin_test?charset=utf8mb4' pytest -q
+TEST_DATABASE_URL='mysql+pymysql://root:password@127.0.0.1:3306/open_admin_test?charset=utf8mb4' uv run pytest -q
 # 静态检查（包含业务项目示例）
-ruff check src tests examples
+uv run ruff check src tests examples
 ```
 
 首版范围与差异详见 [docs/compat-matrix.md](docs/compat-matrix.md)。
