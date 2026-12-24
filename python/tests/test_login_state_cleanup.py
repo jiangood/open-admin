@@ -8,6 +8,7 @@ from open_admin.core.security import (
     LOGIN_ATTEMPT_CACHE_MAX,
     LOGIN_RATE_CACHE_MAX,
     LOGIN_RATE_LIMIT_SECONDS,
+    LOGIN_STATE_CLEANUP_INTERVAL_SECONDS,
     maybe_cleanup_login_state,
     prune_login_state,
 )
@@ -84,6 +85,8 @@ def test_maybe_cleanup_login_state_is_throttled():
     maybe_cleanup_login_state(state, settings)
     assert "stale" in state.login_attempts
 
-    state.login_state_cleanup_at = 0.0
+    state.login_state_cleanup_at = (
+        time.monotonic() - LOGIN_STATE_CLEANUP_INTERVAL_SECONDS - 1
+    )
     maybe_cleanup_login_state(state, settings)
     assert "stale" not in state.login_attempts
