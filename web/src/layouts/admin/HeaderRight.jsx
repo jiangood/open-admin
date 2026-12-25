@@ -77,27 +77,48 @@ export class HeaderRight extends React.Component {
     render() {
         const info = GlobalData.getLoginInfo()
         const avatarSrc = AvatarUtils.resolve(info.avatar)
+        const rawVersion = String(GlobalData.getSiteInfo()?.version || '').trim()
+        const version = rawVersion
+            ? (/^v/i.test(rawVersion) ? rawVersion : `v${rawVersion}`)
+            : ''
 
         const menuItems = [
             {key: 'user-center', label: '个人中心'},
             {key: 'logout', label: '退出登录'},
         ]
 
+        const renderPopup = (menu) => (
+            <div className='account-dropdown-panel'>
+                <div className='account-dropdown-profile'>
+                    <div className='account-dropdown-name' title={info.name || ''}>{info.name || '-'}</div>
+                    {info.account && (
+                        <div className='account-dropdown-account' title={`@${info.account}`}>@{info.account}</div>
+                    )}
+                </div>
+                {menu}
+                {version && <div className='account-dropdown-footer'>{version}</div>}
+            </div>
+        )
+
         return <div className='header-right'>
             {this.renderThemeModeToggle()}
 
             {this.renderThemeSettings()}
 
-            <Dropdown menu={{
-                onClick: ({key}) => {
-                    if (key === 'user-center') {
-                        this.account()
-                    } else if (key === 'logout') {
-                        this.logout();
-                    }
-                },
-                items: menuItems,
-            }}>
+            <Dropdown
+                classNames={{root: 'account-dropdown'}}
+                popupRender={renderPopup}
+                menu={{
+                    onClick: ({key}) => {
+                        if (key === 'user-center') {
+                            this.account()
+                        } else if (key === 'logout') {
+                            this.logout();
+                        }
+                    },
+                    items: menuItems,
+                }}
+            >
                 <div className='item' style={{cursor: 'pointer'}}>
                     <Avatar size="default" src={avatarSrc || undefined} icon={<UserOutlined/>}/>
                     <span className='pc-only' style={{marginLeft: 8}}>{info.name}</span>
