@@ -5,6 +5,7 @@ import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import io.github.jiangood.openadmin.framework.config.security.LoginUser;
 import io.github.jiangood.openadmin.framework.config.MenuDefinition;
 import io.github.jiangood.openadmin.framework.dict.DictRegistry;
+import io.github.jiangood.openadmin.util.VersionTool;
 import io.github.jiangood.openadmin.util.dto.AjaxResult;
 import io.github.jiangood.openadmin.framework.auth.LoginTool;
 import io.github.jiangood.openadmin.framework.auth.dto.LoginDataVO;
@@ -45,8 +46,14 @@ public class SysCommonController {
     @GetMapping("public/site-info")
     public AjaxResult siteInfo() {
         Dict data = new Dict();
+        String appVersion = VersionTool.getApplicationVersion();
+        String version = appVersion != null && !appVersion.isBlank()
+                ? appVersion
+                : VersionTool.getFrameworkVersion();
         data.put("copyright", systemProperties.getCopyright());
         data.put("loginBoxBottomTip", sysConfigService.getString(CoreConfigKeys.LOGIN_BOX_BOTTOM_TIP));
+        data.put("loginFooter", sysConfigService.getString(CoreConfigKeys.LOGIN_FOOTER));
+        data.put("version", version);
         data.put("rememberMeDays", systemProperties.getRememberMeDays());
         data.put("title", sysConfigService.getString(CoreConfigKeys.TITLE));
         data.put("shortTitle", sysConfigService.getString(CoreConfigKeys.SHORT_TITLE));

@@ -48,7 +48,10 @@ public class CoreConfigProvider implements ConfigProvider {
                                 .hint("登录后页面右下角显示当前用户水印"))
                         .add(Configs.string(CoreConfigKeys.LOGIN_BOX_BOTTOM_TIP, "登录框底部提示")
                                 .asPublic()
-                                .hint("显示在登录框底部，可留空")),
+                                .hint("显示在登录框底部，可留空"))
+                        .add(Configs.string(CoreConfigKeys.LOGIN_FOOTER, "登录页底部信息")
+                                .asPublic()
+                                .hint("显示在登录页最底部，可填写技术支持、版权信息等；末尾自动显示系统版本号，留空则仅显示版本号")),
                 Configs.group("ui", "默认界面", 15)
                         .description("未自定义用户的默认主题色、页签模式与菜单模式")
                         .add(Configs.select(CoreConfigKeys.UI_THEME_PRESET, "主题色", THEME_PRESET_OPTIONS)

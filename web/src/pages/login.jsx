@@ -52,7 +52,7 @@ export default class LoginPage extends React.Component {
 
     componentDidMount() {
         const siteInfo = GlobalData.getSiteInfo()
-        if (siteInfo?.title) {
+        if (siteInfo?.title && siteInfo?.version) {
             this.setState({siteInfo})
             return
         }
@@ -94,6 +94,7 @@ export default class LoginPage extends React.Component {
                         {this.getForm()}
                         {this.renderFormBottom()}
                     </div>
+                    {this.renderFooter()}
                 </section>
             </>
         );
@@ -166,5 +167,24 @@ export default class LoginPage extends React.Component {
                 </div>
             )
         }
+    }
+
+    renderFooter() {
+        const {siteInfo = {}} = this.state;
+        const footerText = String(siteInfo.loginFooter || '').trim();
+        const rawVersion = String(siteInfo.version || '').trim();
+        const version = rawVersion
+            ? (/^v/i.test(rawVersion) ? rawVersion : `v${rawVersion}`)
+            : '';
+        if (!footerText && !version) {
+            return null;
+        }
+        return (
+            <footer className="login-footer">
+                {footerText && <span className="login-footer-text">{footerText}</span>}
+                {footerText && version && <span className="login-footer-sep">·</span>}
+                {version && <span className="login-footer-version">{version}</span>}
+            </footer>
+        );
     }
 }

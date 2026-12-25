@@ -51,6 +51,8 @@ def test_public_and_login_flow(client, app):
     data = r.json()["data"]
     assert data["title"] == "管理系统"
     assert data["rememberMeDays"] == 7
+    assert data["loginFooter"] is None
+    assert data["version"]
     assert data["config"]["sys.ui.menu-mode"] == "top_side"
 
     r = client.get("/api/public/avatar-presets")
@@ -240,15 +242,25 @@ def test_system_crud_and_permissions(client, app):
 
     r = client.post(
         "/api/sys-config/update",
-        json={"values": [{"key": "sys.title", "value": "新标题"}, {"key": "sys.water-mark", "value": True}]},
+        json={
+            "values": [
+                {"key": "sys.title", "value": "新标题"},
+                {"key": "sys.water-mark", "value": True},
+                {"key": "sys.login-footer", "value": "技术支持：open-admin"},
+            ]
+        },
     )
     assert r.json()["success"] is True
     site = client.get("/api/public/site-info").json()["data"]
     assert site["title"] == "新标题" and site["waterMark"] is True
+    assert site["loginFooter"] == "技术支持：open-admin"
     assert site["config"]["sys.water-mark"] is True
+    assert site["config"]["sys.login-footer"] == "技术支持：open-admin"
 
-    r = client.post("/api/sys-config/reset", json={"keys": ["sys.title"]})
-    assert client.get("/api/public/site-info").json()["data"]["title"] == "管理系统"
+    r = client.post("/api/sys-config/reset", json={"keys": ["sys.title", "sys.login-footer"]})
+    site = client.get("/api/public/site-info").json()["data"]
+    assert site["title"] == "管理系统"
+    assert site["loginFooter"] is None
     r = client.post("/api/sys-config/reset", json={"keys": []})
     site = client.get("/api/public/site-info").json()["data"]
     assert site["waterMark"] is False

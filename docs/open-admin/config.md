@@ -149,6 +149,7 @@ sys:
 | 站点信息 | `sys.short-title` | STRING | 空 | 侧栏与浏览器标题的简称，空则使用 `sys.title` |
 | 站点信息 | `sys.water-mark` | BOOL | false | 登录后页面右下角显示当前用户水印 |
 | 站点信息 | `sys.login-box-bottom-tip` | STRING | 空 | 登录框底部提示文案 |
+| 站点信息 | `sys.login-footer` | STRING | 空 | 登录页底部信息（技术支持、版权信息等），末尾自动追加系统版本号（如 `v3.5.3`）；留空则仅显示版本号 |
 | 默认界面 | `sys.ui.theme-preset` | SELECT | `antd` | 未自定义用户的默认主题色预设 |
 | 默认界面 | `sys.ui.tabs-enabled` | BOOL | true | 页签模式，关闭为单页模式 |
 | 默认界面 | `sys.ui.menu-mode` | SELECT | `top_side` | 菜单模式：`top` 全顶部菜单 / `top_side` 顶部+侧边菜单 / `side` 全侧边菜单 |

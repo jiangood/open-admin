@@ -83,6 +83,14 @@ CORE_GROUPS: list[ConfigGroupDef] = [
                 public=True,
                 hint="显示在登录框底部，可留空",
             ),
+            ConfigSpec(
+                key="sys.login-footer",
+                label="登录页底部信息",
+                type="string",
+                default=None,
+                public=True,
+                hint="显示在登录页最底部，可填写技术支持、版权信息等；末尾自动显示系统版本号，留空则仅显示版本号",
+            ),
         ],
     ),
     ConfigGroupDef(

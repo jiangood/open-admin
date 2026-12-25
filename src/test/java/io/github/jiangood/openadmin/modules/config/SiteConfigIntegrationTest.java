@@ -48,6 +48,25 @@ class SiteConfigIntegrationTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void loginFooterIsPublicAndVersionExposed() {
+        Map<String, Object> before = (Map<String, Object>) sysCommonController.siteInfo().getData();
+        assertEquals(null, before.get("loginFooter"));
+        assertEquals(true, before.get("version") instanceof String && !((String) before.get("version")).isBlank());
+
+        sysConfigService.update(Map.of("sys.login-footer", "技术支持：open-admin"));
+
+        Map<String, Object> after = (Map<String, Object>) sysCommonController.siteInfo().getData();
+        assertEquals("技术支持：open-admin", after.get("loginFooter"));
+        Map<String, Object> config = (Map<String, Object>) after.get("config");
+        assertEquals("技术支持：open-admin", config.get("sys.login-footer"));
+
+        sysConfigService.reset(java.util.List.of("sys.login-footer"));
+        Map<String, Object> reset = (Map<String, Object>) sysCommonController.siteInfo().getData();
+        assertEquals(null, reset.get("loginFooter"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void uiDefaultsArePublicAndOverridable() {
         Map<String, Object> before = (Map<String, Object>) sysCommonController.siteInfo().getData();
         Map<String, Object> configBefore = (Map<String, Object>) before.get("config");

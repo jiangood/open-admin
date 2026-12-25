@@ -9,6 +9,8 @@ public final class CoreConfigKeys {
 
     public static final String LOGIN_BOX_BOTTOM_TIP = "sys.login-box-bottom-tip";
 
+    public static final String LOGIN_FOOTER = "sys.login-footer";
+
     public static final String UI_THEME_PRESET = "sys.ui.theme-preset";
 
     public static final String UI_TABS_ENABLED = "sys.ui.tabs-enabled";

@@ -8,6 +8,9 @@ export interface SiteInfo {
     title?: string;
     shortTitle?: string;
     waterMark?: boolean;
+    loginBoxBottomTip?: string;
+    loginFooter?: string;
+    version?: string;
     config?: Record<string, unknown>;
     [key: string]: unknown;
 }

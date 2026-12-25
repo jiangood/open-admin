@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import Request
 from sqlalchemy.orm import Session
 
+from .. import __version__
 from ..config import API_PREFIX
 from ..core.config_specs import ConfigService
 from ..core.response import BusinessException
@@ -37,6 +38,8 @@ def site_info(db: Session, settings) -> dict[str, Any]:
     return {
         "copyright": settings.copyright,
         "loginBoxBottomTip": config.get_string("sys.login-box-bottom-tip"),
+        "loginFooter": config.get_string("sys.login-footer"),
+        "version": __version__,
         "rememberMeDays": settings.remember_me_days,
         "title": config.get_string("sys.title") or "管理系统",
         "shortTitle": config.get_string("sys.short-title"),
