@@ -16,7 +16,7 @@ export default defineConfig(({mode, command}) => {
             host: '0.0.0.0',
             port: port,
             proxy: {
-                '/api': {target: backendTarget, changeOrigin: true, ws: true},
+                '/api': {target: backendTarget, changeOrigin: false, ws: true},
             },
         },
     };

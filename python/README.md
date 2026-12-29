@@ -144,10 +144,7 @@ database:
 server:
   session:
     cookie:
-      same-site: none
-sys:
-  allowed-origins:
-    - https://tauri.localhost
+      same-site: strict
 ```
 
 - 环境变量名为 yml 键转为大写并用 `_` 连接（如 `sys.data-dir` → `SYS_DATA_DIR`、`server.session.cookie.same-site` → `SERVER_SESSION_COOKIE_SAME_SITE`）。
@@ -167,7 +164,6 @@ sys:
 | `sys.login-lock-max-attempts` / `sys.login-lock-minutes` | `SYS_LOGIN_LOCK_MAX_ATTEMPTS` / `SYS_LOGIN_LOCK_MINUTES` | `10` / `5` |
 | `sys.concurrent-login-message` | `SYS_CONCURRENT_LOGIN_MESSAGE` | 默认中文提示文案 |
 | `sys.copyright` | `SYS_COPYRIGHT` | `open-admin` |
-| `sys.allowed-origins` | `SYS_ALLOWED_ORIGINS` | 空；跨源携带凭证来源列表（yml 列表或逗号分隔；禁止 `*`） |
 | `server.session.cookie.name` | `SERVER_SESSION_COOKIE_NAME` | `JSESSIONID` |
 | `server.session.cookie.same-site` | `SERVER_SESSION_COOKIE_SAME_SITE` | `lax`；可选 `lax` / `strict` / `none` |
 | `server.session.cookie.secure` | `SERVER_SESSION_COOKIE_SECURE` | `false`；`SameSite=None` 时自动启用 |
@@ -186,25 +182,6 @@ sys:
 | - | `OPEN_ADMIN_CONFIG` | 指定配置文件或目录路径 |
 
 系统标题、主题色、菜单模式等运行时可改配置在「系统管理 → 系统参数」中维护，保存后立即生效。
-
-### 跨源客户端（Tauri / WebView 等）
-
-页面源与接口源不同时，需要把客户端源加入白名单并允许跨站 Cookie（Web 同源访问不受影响）：
-
-```yaml
-sys:
-  allowed-origins:
-    - https://tauri.localhost
-    - https://example.com
-server:
-  session:
-    cookie:
-      same-site: none
-```
-
-- 跨源请求启用 CORS（`allowCredentials=true`，仅白名单来源），预检请求不经过登录校验；响应暴露 `Content-Disposition` / `Content-Range` / `Accept-Ranges` / `Content-Length`
-- 内嵌客户端可在页面脚本前注入 `window.__OPEN_ADMIN_API_BASE__ = 'https://api.example.com'`：传入 origin 时框架自动补 `/api`，也可传完整 API 地址 `https://api.example.com/api`；`HttpClient`、`apiUrl()`、`UrlUtils.contextPath()`、文件/头像/下载/WebSocket 地址都会使用该地址
-- 未注入时默认使用 `/api`；业务页面应使用 `apiUrl()` / `UrlUtils.contextPath()` 生成资源地址，不要硬编码 origin
 
 ## 数据库
 

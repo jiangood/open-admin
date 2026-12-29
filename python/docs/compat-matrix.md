@@ -13,7 +13,7 @@
 | 时间格式 `yyyy-MM-dd HH:mm:ss`（GMT+8） | ✅ | 服务端统一按 Asia/Shanghai |
 | ID 使用 UUIDv7 字符串（32 位 hex） | ✅ | `models.uuid7()` |
 | 固定 `/api` 前缀（无 servlet context） | ✅ | 后端路由全部挂在 `/api` 下；前端 `ApiConfig.ts` 固定 `/api`；Vite 只代理一条 `/api` |
-| CORS / 跨源 Cookie | ✅ | 默认同源代理；配置 `sys.allowed-origins`（或 `SYS_ALLOWED_ORIGINS`）后启用 CORS（`allowCredentials=true`，仅白名单来源，禁止 `*`），支持 `SameSite=None; Secure` 会话 Cookie；前端支持运行时 `window.__OPEN_ADMIN_API_BASE__` 覆盖 |
+| 同源与 CSRF 防护 | ✅ | 仅支持同源部署（Vite/Nginx 代理 `/api`）；写接口校验 `Origin` / `Sec-Fetch-Site` / `Referer`，拒绝跨站请求 |
 | 操作日志 + traceId | ✅ | 登录/失败/登出及业务写操作写入 `sys_log`；自动从当前会话补齐操作者账号与请求耗时，参数脱敏 |
 
 ## 认证与权限
@@ -70,7 +70,7 @@
 - 会话数据存储在数据库表 `sys_session`（Java 为 Tomcat 内存 Session），因此多实例共享在线会话；会话过期由每次请求访问时惰性校验，无独立后台 Session 清理线程。
 - 登录失败只保留锁定与 IP 限流（10 次/60 秒），未实现 Java 失败次数下的指数退避等待（1/2/4/8 秒）。
 - 上传文件按后缀白名单与禁止后缀校验，未做 Java `FileTypeUtil` 文件头魔数检测（例如伪装后缀的可执行文件、WebP 后缀自动纠正）。
-- 默认按同源代理部署（Vite/Nginx 将 `/api` 转发到后端）；跨源客户端需配置 `sys.allowed-origins` / `SYS_ALLOWED_ORIGINS` 与跨站 Cookie（`server.session.cookie.same-site: none` / `SERVER_SESSION_COOKIE_SAME_SITE=none` 时自动 Secure）。
+- 仅按同源代理部署（Vite/Nginx 将 `/api` 转发到后端）；写接口通过 `Origin` / `Sec-Fetch-Site` / `Referer` 校验拒绝跨站请求。
 - 操作日志仅记录显式埋点的业务写操作及认证流程；业务操作失败（抛异常/校验失败）和 `@Log` 级别的方法级失败记录未自动落库，耗时通过请求中间件统一补齐。
 - 登录失败计数保存在当前进程内存，多 worker/多实例部署时锁定计数不共享。
 - 定时任务调度使用 APScheduler（进程内调度），不是 Quartz 集群；多实例部署下各实例都会触发同一启用的任务（后续可接入分布式锁/单实例调度）。
@@ -81,7 +81,7 @@
 
 ## 验证记录
 
-- `pytest -q`（SQLite）：`tests/test_parity_gaps.py` 覆盖登录限流、公开/私有文件预览与 Range、审计操作者/耗时、MemoryMonitorJob、僵死执行记录/过期日志清理、S3 系统参数展示；`tests/test_cross_origin.py` 覆盖跨源 CORS 预检/白名单/响应头暴露与 `SameSite=None; Secure` 会话 Cookie；`tests/test_extension.py` 覆盖公开 API、业务配置分组注册、业务路由优先于 `/api` 静态挂载、包内 Alembic 迁移。
+- `pytest -q`（SQLite）：`tests/test_parity_gaps.py` 覆盖登录限流、公开/私有文件预览与 Range、审计操作者/耗时、MemoryMonitorJob、僵死执行记录/过期日志清理、S3 系统参数展示；`tests/test_cross_origin.py` 覆盖同源会话 Cookie 与跨站写请求拒绝；`tests/test_extension.py` 覆盖公开 API、业务配置分组注册、业务路由优先于 `/api` 静态挂载、包内 Alembic 迁移。
 - Python 运行时：`requires-python >=3.10`，CI SQLite 测试覆盖 3.10 与 3.11；代码与依赖链兼容 Python 3.10（`ruff target-version = py310`）。
 - Python 包打包：PyPI 包名 `open-admin-py`，动态版本与仓库统一（正式 `X.Y.Z` / 开发 `X.Y.Z.dev0`），可选 extras `[mysql]`/`[s3]`；`python -m build` 生成 wheel/sdist，`twine check` 通过；wheel 内含 `migrations/`、`resources/menu.yml`、`static/api/**`；CI `package` job 验证 wheel 内容、干净环境安装、`open-admin db upgrade/init-db`、业务示例项目扩展点。
 - `pytest -q`（MySQL 8.4，独立测试库 `open_admin_py_test`，可通过 `TEST_DATABASE_URL` 本地执行或由 CI 临时启动 MySQL 服务运行）：全量通过。

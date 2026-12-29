@@ -20,7 +20,6 @@ public class SystemProperties {
 
     private String baseUrl;
 
-    private List<String> allowedOrigins;
     private String concurrentLoginMessage = "您的账号已在别处登录，请重新登录";
     @NotBlank(message = "请配置系统标题")
     private String title = "管理系统";

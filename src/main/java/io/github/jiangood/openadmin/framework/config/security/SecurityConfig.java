@@ -15,7 +15,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -34,9 +33,6 @@ import org.springframework.security.web.authentication.session.CompositeSessionA
 import org.springframework.security.web.authentication.session.RegisterSessionAuthenticationStrategy;
 import org.springframework.security.web.session.ConcurrentSessionFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -62,7 +58,6 @@ public class SecurityConfig {
                                                    SessionRegistry sessionRegistry,
                                                    GeneratedValueStore generatedValueStore) throws Exception {
         http.securityMatcher("/api/**", "/ureport/**")
-                .cors(Customizer.withDefaults())
                 .headers(cfg -> cfg
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
@@ -77,7 +72,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
-                .addFilterBefore(new CsrfOriginFilter(systemProperties), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new CsrfOriginFilter(), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(authz -> {
                     authz.requestMatchers("/api/public/**", "/api/auth/**", "/api/avatars/**", "/api/tinymce/**").permitAll()
                             .requestMatchers("/api/file/public/**").permitAll()
@@ -132,8 +127,7 @@ public class SecurityConfig {
     @Order(3)
     public SecurityFilterChain defaultFilterChain(HttpSecurity http) throws Exception {
         // 静态资源由 WebMvc 的缓存策略控制；默认的 no-cache 头会让带哈希的 assets 无法命中缓存
-        http.cors(Customizer.withDefaults())
-                .headers(cfg -> cfg.cacheControl(HeadersConfigurer.CacheControlConfig::disable))
+        http.headers(cfg -> cfg.cacheControl(HeadersConfigurer.CacheControlConfig::disable))
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll()
                 );
@@ -143,30 +137,6 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        List<String> origins = systemProperties.getAllowedOrigins();
-        if (CollUtil.isNotEmpty(origins)) {
-            List<String> normalized = origins.stream()
-                    .filter(origin -> origin != null && !origin.isBlank())
-                    .map(origin -> origin.trim().replaceAll("/+$", ""))
-                    .toList();
-            if (normalized.contains("*")) {
-                throw new IllegalStateException("sys.allowed-origins 不允许配置 *（跨源请求需携带凭证）");
-            }
-            configuration.setAllowedOrigins(normalized);
-            configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-            configuration.setAllowedHeaders(List.of("*"));
-            configuration.setExposedHeaders(List.of("Content-Disposition", "Content-Range", "Accept-Ranges", "Content-Length"));
-            configuration.setAllowCredentials(true);
-            configuration.setMaxAge(3600L);
-        }
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
     }
 
     @Bean

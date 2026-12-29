@@ -31,7 +31,6 @@ def test_config_env_names(monkeypatch):
         "SERVER_SESSION_COOKIE_NAME": "MYSESSION",
         "SERVER_SESSION_COOKIE_SAME_SITE": "none",
         "SERVER_SESSION_COOKIE_SECURE": "true",
-        "SYS_ALLOWED_ORIGINS": "https://tauri.localhost,https://example.com",
         "SYS_JOB_ENABLE": "false",
         "SYS_JOB_AUTO_REGISTER": "false",
         "SYS_JOB_LOG_RETAIN_DAYS": "7",
@@ -60,7 +59,6 @@ def test_config_env_names(monkeypatch):
     assert settings.copyright == "demo"
     assert settings.session_cookie_name == "MYSESSION"
     assert settings.session_cookie_same_site == "none" and settings.session_cookie_secure is True
-    assert settings.allowed_origin_list == ["https://tauri.localhost", "https://example.com"]
     assert settings.job_enable is False and settings.job_auto_register is False
     assert settings.job_log_retain_days == 7 and settings.job_log_size_warn_mb == 512
     assert settings.file_store_type == "S3" and settings.s3_bucket == "jt-workbench"

@@ -23,7 +23,7 @@
 
 整体采用「**先补框架能力 → 再逐个业务模块重写 → 快照双跑验证 → 停机切换**」的方式，不要在线上直接一次性替换。
 
-1. **框架准备**：升级 `open-admin` 到支持 Python 后端的版本；如涉及框架能力缺口（如跨源 Cookie、CORS、文件关联等），先在框架仓库修改、测试并发布预览版
+1. **框架准备**：升级 `open-admin` 到支持 Python 后端的版本；如涉及框架能力缺口（如文件关联等），先在框架仓库修改、测试并发布预览版
 2. **业务工程骨架**：新建 Python 后端目录，接入 `open-admin-py`，迁移菜单、系统参数分组、数据模型与低风险模块
 3. **前端适配**：升级 `@jiangood/open-admin`，把业务接口路径统一到 `/api`
 4. **重业务模块迁移**：按依赖与复杂度逐个迁移（文件解析、外部抓取、长任务等）
@@ -72,8 +72,7 @@ my-project/
 │   │   ├── jobs.py          # 定时任务
 │   │   └── config.py        # 业务配置分组
 │   └── tests/
-├── web/                     # 保留现有前端
-└── client/                  # 如有 Tauri/移动客户端
+└── web/                     # 保留现有前端
 ```
 
 入口示例：
@@ -234,11 +233,6 @@ class BizSyncJob:
    - 上传地址、下载地址、iframe/图片 `src` 使用 `/api/file/...` 或通过 `apiUrl()` / `UrlUtils.contextPath()` 生成
 3. **开发代理**：`vite.config.js` 只代理 `/api` 到后端，不再需要 `/admin`、`/file`、`/ureport` 等多前缀
 4. **部署反向代理**：Nginx 只将 `/api/` 转发到 Python 后端（`proxy_pass` 不带尾斜杠以保留 `/api/` 前缀），其余交给 `web/dist` 静态文件
-5. **跨源客户端（Tauri / WebView 等）**：
-   - 后端配置 `sys.allowed-origins`（或 `SYS_ALLOWED_ORIGINS`，逗号分隔/列表、精确匹配、禁止 `*`）
-   - 需要跨站 Cookie 时设置 `server.session.cookie.same-site: none`（或 `SERVER_SESSION_COOKIE_SAME_SITE=none`，会自动启用 `Secure`，线上必须是 HTTPS）
-   - 客户端在页面脚本执行前注入 `window.__OPEN_ADMIN_API_BASE__ = 'https://api.example.com'`（可传 origin，框架自动补 `/api`；也可传完整 `https://api.example.com/api`）
-   - 框架 `HttpClient`、`UrlUtils.contextPath()`、`apiUrl()`、下载、WebSocket 与文件/头像地址都会跟随该运行时地址
 
 ## 7. 数据迁移步骤
 
@@ -264,15 +258,14 @@ Python 后端与 Java 后端表结构不完全一致，必须通过脚本迁移�
 - [ ] `ruff check src tests` 通过
 - [ ] `pytest` 通过（建议把原 Java 关键单元测试迁移为 pytest）
 - [ ] 前端 `npm run build` 通过
-- [ ] 接口冒烟：登录/改密/跨源 Cookie、用户/角色/权限/菜单、字典/配置、文件上传/预览/Range 下载/删除、定时任务/日志查看、邮件、S3
+- [ ] 接口冒烟：登录/改密、用户/角色/权限/菜单、字典/配置、文件上传/预览/Range 下载/删除、定时任务/日志查看、邮件、S3
 - [ ] 定时任务：触发、中断、重启后僵死执行记录处理
 - [ ] 旧库快照迁移后在 Python 实例上逐模块验证，必要时与 Java 实例同数据对比返回
 
 部署与切换：
 
 - [ ] Python 镜像使用单 worker（或 web worker 与 APScheduler 调度分离），健康检查地址可访问
-- [ ] 反向代理只转发 `/api/`，静态资源由 Nginx/Tauri 提供
-- [ ] Tauri Windows / Android 客户端实测跨源登录、上传、下载、Cookie 与文件预览
+- [ ] 反向代理只转发 `/api/`，静态资源由 Nginx 提供
 - [ ] 保留旧 Java 镜像、旧数据库备份与回滚步骤
 - [ ] 发布流程（Docker/GHCR 或自建）只构建 Python 后端与前端静态资源
 
@@ -280,6 +273,5 @@ Python 后端与 Java 后端表结构不完全一致，必须通过脚本迁移�
 
 - **业务路由被 `/api` 静态资源吞掉？** `create_app()` 返回的 `OpenAdminApp` 会把之后 `include_router` 的路由排到静态挂载之前；请使用 `app.include_router(..., prefix="/api")`，不要手动 mount 同名静态路径。
 - **前端请求 404？** 检查是否还保留了 `/admin/...` 前缀或 context-path 配置；Python 端固定 `/api`。
-- **Tauri 登录成功但请求不带 Cookie？** 检查 `sys.allowed-origins` / `SYS_ALLOWED_ORIGINS` 是否包含客户端来源、Cookie 是否 `SameSite=None; Secure`、客户端是否在 HTTPS 下访问，以及 `withCredentials` 是否开启。
 - **H2 函数/语法报错？** 将 `MERGE INTO ... KEY(...)` 等 H2 语法改写为 SQLAlchemy upsert 或 `select` 后 `update/insert`。
 - **多 worker 定时任务重复执行？** APScheduler 在进程内调度，多 worker 会重复运行；使用单 worker，或把调度拆到独立进程。

@@ -1,13 +1,11 @@
 package io.github.jiangood.openadmin.framework.config.security;
 
-import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -20,9 +18,7 @@ class CsrfOriginFilterTest {
 
     @BeforeEach
     void setUp() {
-        SystemProperties properties = new SystemProperties();
-        properties.setAllowedOrigins(List.of("https://tauri.localhost"));
-        filter = new CsrfOriginFilter(properties);
+        filter = new CsrfOriginFilter();
         chain = new MockFilterChain();
     }
 
@@ -53,15 +49,17 @@ class CsrfOriginFilterTest {
     }
 
     @Test
-    void postWithWhitelistedOriginShouldPass() throws Exception {
+    void postWithDifferentOriginShouldReject() throws Exception {
         MockHttpServletRequest request = post("/api/auth/login");
         request.addHeader("Host", "api.example.com");
-        request.addHeader("Origin", "https://tauri.localhost");
+        request.addHeader("Origin", "https://other.example");
         request.addHeader("Sec-Fetch-Site", "cross-site");
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
-        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        filter.doFilter(request, response, chain);
 
-        assertNotNull(chain.getRequest());
+        assertNull(chain.getRequest());
+        assertTrue(response.getContentAsString().contains("跨站请求被拒绝"));
     }
 
     @Test

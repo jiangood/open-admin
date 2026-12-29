@@ -30,7 +30,6 @@ _YAML_CONFIG_KEYS: dict[str, str] = {
     "server.session.cookie.name": "session_cookie_name",
     "server.session.cookie.same-site": "session_cookie_same_site",
     "server.session.cookie.secure": "session_cookie_secure",
-    "sys.allowed-origins": "allowed_origins",
     "sys.job-enable": "job_enable",
     "sys.job-auto-register": "job_auto_register",
     "sys.job-log-retain-days": "job_log_retain_days",
@@ -180,8 +179,6 @@ def _load_yaml_config() -> dict[str, object]:
         if yaml_key not in resolved_props:
             continue
         value = resolved_props[yaml_key]
-        if field_name == "allowed_origins" and isinstance(value, list):
-            value = ",".join(str(item).strip() for item in value if str(item).strip())
         mapped[field_name] = value
     return mapped
 
@@ -273,10 +270,6 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = Field(
         default=False,
         validation_alias=AliasChoices("SERVER_SESSION_COOKIE_SECURE"),
-    )
-    allowed_origins: str = Field(
-        default="",
-        validation_alias=AliasChoices("SYS_ALLOWED_ORIGINS"),
     )
     resources_dir: Path | None = Field(
         default=None,
@@ -388,17 +381,6 @@ class Settings(BaseSettings):
             for s in self.allow_upload.split(",")
             if s.strip()
         }
-
-    @property
-    def allowed_origin_list(self) -> list[str]:
-        origins = [
-            raw.strip().rstrip("/")
-            for raw in self.allowed_origins.split(",")
-            if raw.strip()
-        ]
-        if "*" in origins:
-            raise ValueError("SYS_ALLOWED_ORIGINS 不允许配置 *（跨源请求需携带凭证）")
-        return origins
 
     @property
     def cookie_same_site(self) -> str:

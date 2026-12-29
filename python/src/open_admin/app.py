@@ -11,7 +11,6 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -54,20 +53,6 @@ CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
 CSRF_REJECT_MESSAGE = "跨站请求被拒绝"
 
 
-def _normalize_origin(value: str | None) -> str:
-    return (value or "").strip().rstrip("/").lower()
-
-
-def _is_allowed_origin(origin: str | None, settings: Settings) -> bool:
-    normalized = _normalize_origin(origin)
-    if not normalized or normalized == "null":
-        return False
-    return any(
-        normalized == _normalize_origin(allowed)
-        for allowed in settings.allowed_origin_list
-    )
-
-
 def _same_origin_host(origin: str | None, host_header: str | None) -> bool:
     if not origin or not host_header:
         return False
@@ -93,7 +78,7 @@ def _same_origin_host(origin: str | None, host_header: str | None) -> bool:
     return True
 
 
-def _csrf_rejection(request: Request, settings: Settings) -> JSONResponse | None:
+def _csrf_rejection(request: Request) -> JSONResponse | None:
     method = request.method.upper()
     if method in CSRF_SAFE_METHODS:
         return None
@@ -104,8 +89,6 @@ def _csrf_rejection(request: Request, settings: Settings) -> JSONResponse | None
     fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
     host_header = request.headers.get("host")
     if origin:
-        if _is_allowed_origin(origin, settings):
-            return None
         if fetch_site == "same-origin":
             return None
         if _same_origin_host(origin, host_header):
@@ -120,7 +103,7 @@ def _csrf_rejection(request: Request, settings: Settings) -> JSONResponse | None
             ref_origin = f"{ref_parts.scheme}://{ref_parts.netloc}" if ref_parts.scheme and ref_parts.netloc else None
         except ValueError:
             ref_origin = None
-        if not _is_allowed_origin(ref_origin, settings) and not _same_origin_host(ref_origin, host_header):
+        if not _same_origin_host(ref_origin, host_header):
             return JSONResponse(status_code=200, content=err(CSRF_REJECT_MESSAGE, 403))
     return None
 
@@ -184,7 +167,6 @@ class OpenAdminApp(FastAPI):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    allowed_origins = settings.allowed_origin_list
     _ = settings.cookie_same_site
     settings.ensure_dirs()
 
@@ -248,29 +230,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         token = set_trace_id(uuid.uuid4().hex[:12])
         request.state.request_started = time.perf_counter()
         try:
-            rejection = _csrf_rejection(request, settings)
+            rejection = _csrf_rejection(request)
             if rejection is not None:
                 return rejection
             response = await call_next(request)
             return response
         finally:
             reset_trace_id(token)
-
-    if allowed_origins:
-        app.add_middleware(
-            CORSMiddleware,
-            allow_origins=allowed_origins,
-            allow_credentials=True,
-            allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-            allow_headers=["*"],
-            expose_headers=[
-                "Content-Disposition",
-                "Content-Range",
-                "Accept-Ranges",
-                "Content-Length",
-            ],
-            max_age=3600,
-        )
 
     @app.exception_handler(ApiError)
     async def api_error_handler(request: Request, exc: ApiError):

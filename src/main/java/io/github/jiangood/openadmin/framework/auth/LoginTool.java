@@ -4,6 +4,7 @@ import io.github.jiangood.openadmin.framework.config.security.LoginUser;
 import io.github.jiangood.openadmin.framework.data.BaseEntity;
 import io.github.jiangood.openadmin.modules.system.provider.UnitOrgTypeProvider;
 import io.github.jiangood.openadmin.modules.system.service.SysOrgService;
+import io.github.jiangood.openadmin.modules.system.service.SysUserService;
 import io.github.jiangood.openadmin.util.SpringTool;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -59,6 +60,15 @@ public class LoginTool {
         LoginUser principal = getUser();
         if (principal == null) {
             return List.of();
+        }
+        if (principal.getId() != null) {
+            SysUserService sysUserService = SpringTool.getBean(SysUserService.class);
+            if (sysUserService != null) {
+                try {
+                    return sysUserService.getOrgPermissions(principal.getId());
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
         }
         Collection<GrantedAuthority> authorities = principal.getAuthorities();
 

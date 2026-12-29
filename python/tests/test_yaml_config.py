@@ -34,9 +34,6 @@ def test_application_yml_and_profile(monkeypatch, tmp_path: Path):
         """
 sys:
   data-dir: /data
-  allowed-origins:
-    - https://jt.soulsoup.cn
-    - https://tauri.localhost
   session-idle-time: 240
   file:
     store-type: LOCAL
@@ -85,7 +82,6 @@ sys:
     assert settings.port == 8906 and settings.host == "0.0.0.0"
     assert str(settings.upload_dir) == "/data/upload"
     assert settings.max_upload_mb == 100
-    assert settings.allowed_origin_list == ["https://jt.soulsoup.cn", "https://tauri.localhost"]
     assert settings.session_idle_minutes == 240
     assert settings.file_store_type == "LOCAL"
     assert settings.s3_bucket == "jt-workbench" and settings.s3_path_style is False

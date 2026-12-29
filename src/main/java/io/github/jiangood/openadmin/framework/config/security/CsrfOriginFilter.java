@@ -1,6 +1,5 @@
 package io.github.jiangood.openadmin.framework.config.security;
 
-import io.github.jiangood.openadmin.framework.config.SystemProperties;
 import io.github.jiangood.openadmin.util.ResponseTool;
 import io.github.jiangood.openadmin.util.dto.AjaxResult;
 import jakarta.servlet.FilterChain;
@@ -11,19 +10,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.net.URI;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 public class CsrfOriginFilter extends OncePerRequestFilter {
     private static final Set<String> MUTATING_METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
     private static final String REJECT_MESSAGE = "跨站请求被拒绝";
-
-    private final SystemProperties systemProperties;
-
-    public CsrfOriginFilter(SystemProperties systemProperties) {
-        this.systemProperties = systemProperties;
-    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -51,9 +43,6 @@ public class CsrfOriginFilter extends OncePerRequestFilter {
         String fetchSite = normalizeHeader(request.getHeader("Sec-Fetch-Site"));
         String host = request.getHeader("Host");
         if (origin != null) {
-            if (isAllowedOrigin(origin)) {
-                return true;
-            }
             if ("same-origin".equals(fetchSite)) {
                 return true;
             }
@@ -65,26 +54,9 @@ public class CsrfOriginFilter extends OncePerRequestFilter {
         String referer = trimToNull(request.getHeader("Referer"));
         if (referer != null) {
             String refererOrigin = extractOrigin(referer);
-            return isAllowedOrigin(refererOrigin) || sameOriginHost(refererOrigin, host);
+            return sameOriginHost(refererOrigin, host);
         }
         return true;
-    }
-
-    private boolean isAllowedOrigin(String origin) {
-        String normalized = normalizeOrigin(origin);
-        if (normalized == null || "null".equals(normalized)) {
-            return false;
-        }
-        List<String> allowedOrigins = systemProperties.getAllowedOrigins();
-        if (allowedOrigins == null) {
-            return false;
-        }
-        for (String allowed : allowedOrigins) {
-            if (normalized.equals(normalizeOrigin(allowed))) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static String extractOrigin(String referer) {
@@ -153,18 +125,6 @@ public class CsrfOriginFilter extends OncePerRequestFilter {
         } catch (IllegalArgumentException e) {
             return false;
         }
-    }
-
-    private static String normalizeOrigin(String value) {
-        String normalized = trimToNull(value);
-        if (normalized == null) {
-            return null;
-        }
-        normalized = normalized.toLowerCase(Locale.ROOT);
-        while (normalized.endsWith("/")) {
-            normalized = normalized.substring(0, normalized.length() - 1);
-        }
-        return normalized;
     }
 
     private static String normalizeHeader(String value) {
