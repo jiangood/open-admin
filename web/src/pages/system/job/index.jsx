@@ -1,5 +1,6 @@
 import React from 'react'
 import {
+    App,
     Form,
     Input,
     Select,
@@ -13,7 +14,6 @@ import {
     CronEditor,
     CronUtils,
     FormModal,
-    getMessageApi,
     HttpClient,
     Page,
     PageUtils,
@@ -74,58 +74,17 @@ const cronPresets = [
 ]
 
 
-export default class JobPage extends React.Component {
+export default function JobPage() {
+    const {message} = App.useApp();
+    const [jobClassOptions, setJobClassOptions] = React.useState([]);
+    const [paramList, setParamList] = React.useState([]);
+    const [cronDesc, setCronDesc] = React.useState('');
+    const [stat, setStat] = React.useState(null);
+    const [logSize, setLogSize] = React.useState(null);
+    const tableRef = React.useRef(null);
+    const modalRef = React.useRef(null);
 
-    state = {
-        selectedRowKeys: [],
-
-        jobClassOptions: [],
-
-        paramList: [],
-
-        cronDesc: '',
-
-        // 顶部卡片：统计 / 日志占用
-        stat: null,
-        logSize: null,
-    }
-    tableRef = React.createRef()
-    modalRef = React.createRef()
-    statTimer = null
-
-    componentDidMount() {
-        HttpClient.get('job/job-class-options', null, {autoShowErrorMessage: false}).then(rs => {
-            this.setState({jobClassOptions: rs.data})
-        }).catch(e => {
-            console.error('[Job] 加载任务类选项失败:', e);
-        })
-        this.startStatPolling()
-    }
-
-    componentWillUnmount() {
-        this.stopStatPolling()
-    }
-
-    startStatPolling = () => {
-        this.loadStat()
-        this.statTimer = setInterval(() => {
-            if (!document.hidden) {
-                this.loadStat()
-            }
-        }, 15000)
-    }
-
-    stopStatPolling = () => {
-        if (this.statTimer) {
-            clearInterval(this.statTimer)
-            this.statTimer = null
-        }
-    }
-
-    /**
-     * 顶部卡片数据：任务统计 + 日志总占用。日志占用由后端缓存 30 秒，轮询开销很小。
-     */
-    loadStat = () => {
+    const loadStat = React.useCallback(() => {
         if (!PermUtils.hasPermission('job:read')) {
             return
         }
@@ -133,54 +92,73 @@ export default class JobPage extends React.Component {
             HttpClient.get('job/stat', null, {autoShowErrorMessage: false}),
             HttpClient.get('job/log-size', null, {autoShowErrorMessage: false}),
         ]).then(([statResult, logSizeResult]) => {
-            this.setState({stat: statResult.data, logSize: logSizeResult.data})
+            setStat(statResult.data);
+            setLogSize(logSizeResult.data);
         }).catch(e => {
             console.error('[Job] 加载任务统计失败:', e);
         })
+    }, []);
+
+    React.useEffect(() => {
+        HttpClient.get('job/job-class-options', null, {autoShowErrorMessage: false}).then(rs => {
+            setJobClassOptions(rs.data)
+        }).catch(e => {
+            console.error('[Job] 加载任务类选项失败:', e);
+        })
+        loadStat()
+        const timer = setInterval(() => {
+            if (!document.hidden) {
+                loadStat()
+            }
+        }, 15000)
+        return () => {
+            clearInterval(timer)
+        }
+    }, [loadStat]);
+
+    const handleAdd = () => {
+        setParamList([]);
+        setCronDesc('');
+        modalRef.current.open({})
     }
 
-    handleAdd = () => {
-        this.setState({paramList: [], cronDesc: ''})
-        this.modalRef.current.open({})
-    }
-
-    handleEdit = (record) => {
-        this.setState({cronDesc: CronUtils.describe(record.cron)})
-        this.loadJobParamFields(record.jobClass, record.jobData)
-        this.modalRef.current.open(record)
-    }
-
-    loadJobParamFields(className, jobData) {
+    const loadJobParamFields = (className, jobData) => {
         HttpClient.post("job/get-job-param-fields", jobData || {}, {className}, {autoShowErrorMessage: false}).then(rs => {
-            this.setState({paramList: rs.data})
+            setParamList(rs.data)
         }).catch(e => {
             console.error('[Job] 加载任务参数字段失败:', e);
         })
     }
 
-    onFinish = async values => {
+    const handleEdit = (record) => {
+        setCronDesc(CronUtils.describe(record.cron));
+        loadJobParamFields(record.jobClass, record.jobData);
+        modalRef.current.open(record)
+    }
+
+    const onFinish = async values => {
         const isNew = !values.id;
         const url = isNew ? 'job/create' : 'job/update';
         const rs = await HttpClient.post(url, values)
-        getMessageApi().success(rs?.message || (isNew ? '新增成功' : '更新成功'))
-        this.tableRef.current.reload()
-        this.loadStat()
+        message.success(rs?.message || (isNew ? '新增成功' : '更新成功'))
+        tableRef.current.reload()
+        loadStat()
     }
 
-    handleDelete = row => {
-        const hide = getMessageApi().loading("删除任务中...")
+    const handleDelete = row => {
+        const hide = message.loading("删除任务中...")
         HttpClient.post('job/delete', {id: row.id}, null, {autoShowErrorMessage: false}).then((rs) => {
             hide();
-            getMessageApi().success(rs?.message || '删除成功')
-            this.tableRef.current.reload();
-            this.loadStat()
+            message.success(rs?.message || '删除成功')
+            tableRef.current.reload();
+            loadStat()
         }).catch(e => {
             console.error('[Job] 删除任务失败:', e);
             hide();
         })
     }
 
-    columns = [
+    const columns = [
         {
             title: '名称',
             dataIndex: 'name',
@@ -252,8 +230,8 @@ export default class JobPage extends React.Component {
                     size="small"
                     actions={[
                         {label: '详情', type: 'primary', perm: 'job:read', onClick: () => PageUtils.open(`/system/job/${record.id}`)},
-                        {label: '编辑', perm: 'job:update', onClick: () => this.handleEdit(record)},
-                        {label: '删除', perm: 'job:delete', confirm: '是否确定删除?', onClick: () => this.handleDelete(record)},
+                        {label: '编辑', perm: 'job:update', onClick: () => handleEdit(record)},
+                        {label: '删除', perm: 'job:delete', confirm: '是否确定删除?', onClick: () => handleDelete(record)},
                     ]}
                 />;
             },
@@ -261,8 +239,7 @@ export default class JobPage extends React.Component {
 
     ]
 
-    renderStatCards() {
-        const {stat, logSize} = this.state
+    const renderStatCards = () => {
         if (!stat || !logSize || !PermUtils.hasPermission('job:read')) {
             return null
         }
@@ -299,88 +276,85 @@ export default class JobPage extends React.Component {
         </div>
     }
 
-    render() {
-        return <Page>
-            {this.renderStatCards()}
-
-            <ProTable
-                actionRef={this.tableRef}
-                searchInline
-                toolBarRightRender={() => (
-                    <PermActions actions={[
-                        {label: '新增', type: 'primary', icon: <PlusOutlined/>, perm: 'job:create', onClick: () => this.handleAdd()},
-                    ]}/>
-                )}
-                request={(params) => HttpClient.get('job/page', params)}
-                columns={this.columns}
-                searchFormRender={() => (
-                    <Form.Item name='searchText' noStyle>
-                        <Input prefix={<SearchOutlined/>} placeholder='任务名称 / 执行类' allowClear/>
-                    </Form.Item>
-                )}
-            />
-
-
-            <FormModal ref={this.modalRef} title='定时任务' width={800}
-                       onFinish={this.onFinish}
-                       onValuesChange={this.onValuesChange}>
-                <Form.Item label='执行类' name='jobClass' rules={[{required: true}]}
-                           tooltip='继承 BaseJob'>
-                    <Select options={this.state.jobClassOptions}/>
-                </Form.Item>
-                <Form.Item label='名称' name='name' rules={[{required: true}]}>
-                    <Input/>
-                </Form.Item>
-
-                <Form.Item label='cron表达式' name='cron'
-                           help='必填，格式：秒 分 时 日 月 周（可选 年）'
-                           extra={this.state.cronDesc ? `解析：${this.state.cronDesc}` : null}
-                           rules={[{required: true}]}>
-                    <CronEditor presets={cronPresets} placeholder='如 0 */5 * * * ?'/>
-                </Form.Item>
-
-                <Form.Item label='启用' name='enabled' valuePropName='checked' rules={[{required: true}]}>
-                    <Switch/>
-                </Form.Item>
-
-                {this.state.paramList?.map(p => (
-                    <Form.Item label={p.label}
-                               name={['jobData', p.name]}
-                               key={p.name}
-                               initialValue={p.defaultValue}
-                               valuePropName={p.valueType === 'boolean' ? 'checked' : 'value'}
-                               rules={[{required: p.required}]}>
-                        {ValueType.renderField(p.valueType, {
-                            ...p.componentProps,
-                            placeholder: p.placeholder || '请输入'
-                        })}
-                    </Form.Item>
-                ))}
-            </FormModal>
-
-        </Page>
-    }
-
-    onValuesChange = (changed, values) => {
+    const onValuesChange = (changed, values) => {
         if (changed.cron !== undefined) {
-            this.setState({cronDesc: CronUtils.describe(values.cron)})
+            setCronDesc(CronUtils.describe(values.cron))
         }
 
         if (changed.jobClass) {
-            this.loadJobParamFields(values.jobClass)
-            const option = this.state.jobClassOptions.find(o => o.value === changed.jobClass)
+            loadJobParamFields(values.jobClass)
+            const option = jobClassOptions.find(o => o.value === changed.jobClass)
             if (option) {
                 const {label} = option;
                 const match = label.match(/[（(](.*?)[）)]/);
                 if (match) { // 取括号内中文描述设置为name
-                    this.modalRef.current.formInstance.setFieldValue("name", match[1])
+                    modalRef.current.formInstance.setFieldValue("name", match[1])
                 }
             }
         }
 
         if (changed.jobData) {
-            this.loadJobParamFields(values.jobClass, values.jobData)
+            loadJobParamFields(values.jobClass, values.jobData)
         }
-
     };
+
+    return <Page>
+        {renderStatCards()}
+
+        <ProTable
+            actionRef={tableRef}
+            searchInline
+            toolBarRightRender={() => (
+                <PermActions actions={[
+                    {label: '新增', type: 'primary', icon: <PlusOutlined/>, perm: 'job:create', onClick: handleAdd},
+                ]}/>
+            )}
+            request={(params) => HttpClient.get('job/page', params)}
+            columns={columns}
+            searchFormRender={() => (
+                <Form.Item name='searchText' noStyle>
+                    <Input prefix={<SearchOutlined/>} placeholder='任务名称 / 执行类' allowClear/>
+                </Form.Item>
+            )}
+        />
+
+
+        <FormModal ref={modalRef} title='定时任务' width={800}
+                   onFinish={onFinish}
+                   onValuesChange={onValuesChange}>
+            <Form.Item label='执行类' name='jobClass' rules={[{required: true}]}
+                       tooltip='继承 BaseJob'>
+                <Select options={jobClassOptions}/>
+            </Form.Item>
+            <Form.Item label='名称' name='name' rules={[{required: true}]}>
+                <Input/>
+            </Form.Item>
+
+            <Form.Item label='cron表达式' name='cron'
+                       help='必填，格式：秒 分 时 日 月 周（可选 年）'
+                       extra={cronDesc ? `解析：${cronDesc}` : null}
+                       rules={[{required: true}]}>
+                <CronEditor presets={cronPresets} placeholder='如 0 */5 * * * ?'/>
+            </Form.Item>
+
+            <Form.Item label='启用' name='enabled' valuePropName='checked' rules={[{required: true}]}>
+                <Switch/>
+            </Form.Item>
+
+            {paramList?.map(p => (
+                <Form.Item label={p.label}
+                           name={['jobData', p.name]}
+                           key={p.name}
+                           initialValue={p.defaultValue}
+                           valuePropName={p.valueType === 'boolean' ? 'checked' : 'value'}
+                           rules={[{required: p.required}]}>
+                    {ValueType.renderField(p.valueType, {
+                        ...p.componentProps,
+                        placeholder: p.placeholder || '请输入'
+                    })}
+                </Form.Item>
+            ))}
+        </FormModal>
+
+    </Page>
 }

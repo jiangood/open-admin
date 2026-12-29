@@ -1,24 +1,20 @@
 import React from 'react';
-import {Button, Descriptions, Drawer, Form, Input, Tag, Typography} from "antd";
+import {App, Button, Descriptions, Drawer, Form, Input, Tag, Typography} from "antd";
 import {
     ViewText,
     FieldDateRange,
     HttpClient,
-    getMessageApi,
     Page,
     PageUtils,
     ProTable
 } from "../../../framework";
 
-export default class LogPage extends React.Component {
+export default function LogPage() {
+    const {message} = App.useApp();
+    const [detailRecord, setDetailRecord] = React.useState(null);
+    const actionRef = React.useRef(null);
 
-    state = {
-        detailRecord: null,
-    };
-
-    actionRef = React.createRef();
-
-    columns = [
+    const columns = [
         {
             title: '操作者',
             dataIndex: 'username',
@@ -62,13 +58,12 @@ export default class LogPage extends React.Component {
             fixed: 'right',
             render: (_, record) => (
                 <Button type='link' size='small'
-                        onClick={() => this.setState({detailRecord: record})}>详情</Button>
+                        onClick={() => setDetailRecord(record)}>详情</Button>
             ),
         },
     ];
 
-
-    getDefaultParams = () => {
+    const getDefaultParams = () => {
         const {userId, username, ip} = PageUtils.currentParams();
         const params = {};
         if (userId) params.userId = userId;
@@ -77,23 +72,23 @@ export default class LogPage extends React.Component {
         return Object.keys(params).length ? params : undefined;
     };
 
-    copyParams = (text) => {
+    const copyParams = (text) => {
         if (navigator.clipboard) {
             navigator.clipboard.writeText(text)
-                .then(() => getMessageApi().success('已复制'))
-                .catch(() => getMessageApi().error('复制失败'))
+                .then(() => message.success('已复制'))
+                .catch(() => message.error('复制失败'))
         } else {
-            getMessageApi().warning('当前浏览器不支持剪贴板')
+            message.warning('当前浏览器不支持剪贴板')
         }
     };
 
-    renderDetailDrawer = () => {
-        const record = this.state.detailRecord;
+    const renderDetailDrawer = () => {
+        const record = detailRecord;
         return (
             <Drawer title='操作日志详情'
                     size={720}
                     open={!!record}
-                    onClose={() => this.setState({detailRecord: null})}>
+                    onClose={() => setDetailRecord(null)}>
                 {record && <>
                     <Descriptions size='small' column={1} bordered>
                         <Descriptions.Item label='操作'>{record.operation || '-'}</Descriptions.Item>
@@ -123,7 +118,7 @@ export default class LogPage extends React.Component {
                         }}>
                             <Typography.Text strong>请求参数</Typography.Text>
                             {record.params && (
-                                <Button size='small' onClick={() => this.copyParams(record.params)}>复制</Button>
+                                <Button size='small' onClick={() => copyParams(record.params)}>复制</Button>
                             )}
                         </div>
                         {record.params
@@ -147,37 +142,33 @@ export default class LogPage extends React.Component {
         );
     };
 
-    render() {
-        return <Page>
-            <ProTable
-                rowKey='id'
-                actionRef={this.actionRef}
-                defaultParams={this.getDefaultParams()}
-                request={(params) => HttpClient.get('sys-log/page', params)}
-                columns={this.columns}
-                searchFormRender={() => (
-                    <>
-                        <Form.Item label='操作' name='operation'>
-                            <Input allowClear/>
-                        </Form.Item>
-                        <Form.Item label='操作详情' name='detail'>
-                            <Input allowClear placeholder='按详情模糊搜索'/>
-                        </Form.Item>
-                        <Form.Item label='操作者' name='username'>
-                            <Input allowClear/>
-                        </Form.Item>
-                        <Form.Item label='IP' name='ip'>
-                            <Input allowClear/>
-                        </Form.Item>
-                        <Form.Item label='时间' name='dateRange'>
-                            <FieldDateRange/>
-                        </Form.Item>
-                    </>
-                )}
-            />
-            {this.renderDetailDrawer()}
-        </Page>
-    }
-
-
+    return <Page>
+        <ProTable
+            rowKey='id'
+            actionRef={actionRef}
+            defaultParams={getDefaultParams()}
+            request={(params) => HttpClient.get('sys-log/page', params)}
+            columns={columns}
+            searchFormRender={() => (
+                <>
+                    <Form.Item label='操作' name='operation'>
+                        <Input allowClear/>
+                    </Form.Item>
+                    <Form.Item label='操作详情' name='detail'>
+                        <Input allowClear placeholder='按详情模糊搜索'/>
+                    </Form.Item>
+                    <Form.Item label='操作者' name='username'>
+                        <Input allowClear/>
+                    </Form.Item>
+                    <Form.Item label='IP' name='ip'>
+                        <Input allowClear/>
+                    </Form.Item>
+                    <Form.Item label='时间' name='dateRange'>
+                        <FieldDateRange/>
+                    </Form.Item>
+                </>
+            )}
+        />
+        {renderDetailDrawer()}
+    </Page>
 }

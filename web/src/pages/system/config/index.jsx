@@ -1,5 +1,6 @@
 import React from 'react'
 import {
+    App,
     Button,
     Card,
     Col,
@@ -15,11 +16,10 @@ import {
     Tag,
     Tooltip,
     Typography,
-    message
 } from 'antd'
 import QuestionCircleOutlined from '@ant-design/icons/QuestionCircleOutlined';
 import UndoOutlined from '@ant-design/icons/UndoOutlined';
-import {EventBus, getMessageApi, GlobalData, HttpClient, Page, Perm} from '../../../framework'
+import {EventBus, GlobalData, HttpClient, Page, Perm, useDidShow} from '../../../framework'
 
 /** 下拉值统一转字符串；清空时 antd 给 undefined，按空串处理 */
 const selectText = (value) => (value === null || value === undefined ? '' : String(value))
@@ -37,103 +37,35 @@ const groupOf = (item) => (item.group === 'runtime' ? 'runtime' : item.group ===
  * 本页面只负责按元数据渲染、收集修改项并提交差异；「系统信息」页签展示
  * 来自 application.yml / 代码默认值的启动期参数与运行时状态。
  */
-export default class SysConfigPage extends React.Component {
+export default function SysConfigPage() {
+    const {message} = App.useApp();
+    const [groups, setGroupsState] = React.useState([]);
+    const [systemParams, setSystemParams] = React.useState([]);
+    const [loading, setLoading] = React.useState(true);
+    const [saving, setSaving] = React.useState(false);
+    const [dirty, setDirty] = React.useState(false);
+    const groupsRef = React.useRef([]);
+    const formRef = React.useRef(null);
 
-    state = {
-        groups: [],
-        systemParams: [],
-        loading: true,
-        saving: false,
-        dirty: false,
-    }
-
-    formRef = React.createRef()
-
-    systemTimer = null
-
-    componentDidMount() {
-        this.load()
-        this.startSystemPolling()
-    }
-
-    componentWillUnmount() {
-        this.stopSystemPolling()
-    }
-
-    /** 多 Tab 下页面保持 mounted，切回时重新拉取；有未保存修改时不覆盖用户输入 */
-    onShow = () => {
-        if (this.state.dirty || this.state.loading) {
-            return
-        }
-        this.load()
-    }
-
-    load = async () => {
-        this.setState({loading: true})
-        const [itemsResult] = await Promise.allSettled([
-            HttpClient.get('sys-config/items'),
-            this.loadSystem(),
-        ])
-        if (itemsResult.status === 'fulfilled') {
-            this.applyGroups(itemsResult.value.data?.groups || [])
-        } else {
-            this.setState({loading: false})
-        }
-    }
+    const setGroups = React.useCallback((nextGroups) => {
+        groupsRef.current = nextGroups;
+        setGroupsState(nextGroups);
+    }, []);
 
     /** 只刷新只读参数（运行时长 / 连接池），不触碰可编辑表单；轮询失败保持现状 */
-    loadSystem = async () => {
+    const loadSystem = React.useCallback(async () => {
         try {
             const rs = await HttpClient.get('sys-config/system', null, {autoShowErrorMessage: false})
-            this.setState({systemParams: rs.data?.items || []})
+            setSystemParams(rs.data?.items || [])
         } catch {
             // 轮询失败静默，下次再试
         }
-    }
-
-    startSystemPolling = () => {
-        this.stopSystemPolling()
-        this.systemTimer = setInterval(() => {
-            if (!document.hidden) {
-                this.loadSystem()
-            }
-        }, SYSTEM_POLL_INTERVAL)
-    }
-
-    stopSystemPolling = () => {
-        if (this.systemTimer) {
-            clearInterval(this.systemTimer)
-            this.systemTimer = null
-        }
-    }
-
-    /**
-     * 用后端返回值更新页面，不触发整页 loading。
-     * syncKeys 为空时同步全部字段；否则只同步指定项，保留其他未保存的修改。
-     */
-    applyGroups = (groups, syncKeys = null) => {
-        this.setState({groups, loading: false}, () => {
-            const form = this.formRef.current
-            if (!form) {
-                this.setState({dirty: false})
-                return
-            }
-            const target = syncKeys ? new Set(syncKeys) : null
-            groups.forEach(group => {
-                group.items.forEach(item => {
-                    if (!target || target.has(item.key)) {
-                        form.setFieldValue([item.key], item.secret ? undefined : item.value)
-                    }
-                })
-            })
-            this.setState({dirty: Object.keys(this.buildPatch(form.getFieldsValue())).length > 0})
-        })
-    }
+    }, []);
 
     /** 只收集与当前生效值不同的项 */
-    buildPatch = (values) => {
+    const buildPatch = React.useCallback((values, sourceGroups) => {
         const items = new Map()
-        this.state.groups.forEach(group => {
+        ;(sourceGroups || groupsRef.current).forEach(group => {
             group.items.forEach(item => items.set(item.key, item))
         })
 
@@ -161,52 +93,73 @@ export default class SysConfigPage extends React.Component {
             }
         })
         return patch
-    }
+    }, []);
 
-    onValuesChange = (_, allValues) => {
-        const dirty = Object.keys(this.buildPatch(allValues)).length > 0
-        if (dirty !== this.state.dirty) {
-            this.setState({dirty})
-        }
-    }
-
-    save = async () => {
-        const form = this.formRef.current
+    /**
+     * 用后端返回值更新页面，不触发整页 loading。
+     * syncKeys 为空时同步全部字段；否则只同步指定项，保留其他未保存的修改。
+     */
+    const applyGroups = React.useCallback((nextGroups, syncKeys = null) => {
+        setGroups(nextGroups);
+        setLoading(false);
+        const form = formRef.current
         if (!form) {
+            setDirty(false)
             return
         }
-        const patch = this.buildPatch(form.getFieldsValue())
-        const values = Object.entries(patch).map(([key, value]) => ({key, value}))
-        if (values.length === 0) {
-            message.info('没有需要保存的修改')
+        const target = syncKeys ? new Set(syncKeys) : null
+        nextGroups.forEach(group => {
+            group.items.forEach(item => {
+                if (!target || target.has(item.key)) {
+                    form.setFieldValue([item.key], item.secret ? undefined : item.value)
+                }
+            })
+        })
+        setDirty(Object.keys(buildPatch(form.getFieldsValue(), nextGroups)).length > 0)
+    }, [buildPatch, setGroups]);
+
+    const load = React.useCallback(async () => {
+        setLoading(true)
+        const [itemsResult] = await Promise.allSettled([
+            HttpClient.get('sys-config/items'),
+            loadSystem(),
+        ])
+        if (itemsResult.status === 'fulfilled') {
+            applyGroups(itemsResult.value.data?.groups || [])
+        } else {
+            setLoading(false)
+        }
+    }, [applyGroups, loadSystem]);
+
+    React.useEffect(() => {
+        load()
+        const timer = setInterval(() => {
+            if (!document.hidden) {
+                loadSystem()
+            }
+        }, SYSTEM_POLL_INTERVAL)
+        return () => {
+            clearInterval(timer)
+        }
+    }, [load, loadSystem]);
+
+    /** 多 Tab 下页面保持 mounted，切回时重新拉取；有未保存修改时不覆盖用户输入 */
+    useDidShow(() => {
+        if (dirty || loading) {
             return
         }
+        load()
+    });
 
-        this.setState({saving: true})
-        try {
-            const rs = await HttpClient.post('sys-config/update', {values})
-            this.applyGroups(rs.data?.groups || [], Object.keys(patch))
-            await this.refreshSiteInfo()
-            getMessageApi().success(rs?.message || '保存成功')
-        } catch {
-            // 错误提示由 HttpClient 统一处理
-        } finally {
-            this.setState({saving: false})
-        }
-    }
-
-    resetKeys = async (keys) => {
-        try {
-            const rs = await HttpClient.post('sys-config/reset', {keys})
-            this.applyGroups(rs.data?.groups || [], keys && keys.length ? keys : null)
-            await this.refreshSiteInfo()
-            getMessageApi().success(rs?.message || '已恢复默认值')
-        } catch {
+    const onValuesChange = (_, allValues) => {
+        const nextDirty = Object.keys(buildPatch(allValues)).length > 0
+        if (nextDirty !== dirty) {
+            setDirty(nextDirty)
         }
     }
 
     /** 站点标题、水印等配置经 site-info 下发，保存后刷新本地缓存并通知布局 */
-    refreshSiteInfo = async () => {
+    const refreshSiteInfo = async () => {
         try {
             const rs = await HttpClient.get('/public/site-info', null, {autoShowErrorMessage: false})
             const next = rs.data || {}
@@ -220,7 +173,43 @@ export default class SysConfigPage extends React.Component {
         }
     }
 
-    controlOf = (item) => {
+    const save = async () => {
+        const form = formRef.current
+        if (!form) {
+            return
+        }
+        const patch = buildPatch(form.getFieldsValue())
+        const values = Object.entries(patch).map(([key, value]) => ({key, value}))
+        if (values.length === 0) {
+            message.info('没有需要保存的修改')
+            return
+        }
+
+        setSaving(true)
+        try {
+            const rs = await HttpClient.post('sys-config/update', {values})
+            applyGroups(rs.data?.groups || [], Object.keys(patch))
+            await refreshSiteInfo()
+            message.success(rs?.message || '保存成功')
+        } catch {
+            // 错误提示由 HttpClient 统一处理
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const resetKeys = async (keys) => {
+        try {
+            const rs = await HttpClient.post('sys-config/reset', {keys})
+            applyGroups(rs.data?.groups || [], keys && keys.length ? keys : null)
+            await refreshSiteInfo()
+            message.success(rs?.message || '已恢复默认值')
+        } catch {
+            // 错误提示由 HttpClient 统一处理
+        }
+    }
+
+    const controlOf = (item) => {
         switch (item.type) {
             case 'bool':
                 return <Switch/>
@@ -259,7 +248,7 @@ export default class SysConfigPage extends React.Component {
         }
     }
 
-    renderItem = (item) => {
+    const renderItem = (item) => {
         const hasRange = (item.min !== null && item.min !== undefined)
             || (item.max !== null && item.max !== undefined)
         const range = hasRange
@@ -293,7 +282,7 @@ export default class SysConfigPage extends React.Component {
                         <Space size={2}>
                             <Tag color="blue" style={{marginInlineEnd: 0}}>已覆盖</Tag>
                             <Perm code='sys-config:update'>
-                                <Popconfirm title="恢复为默认值？" onConfirm={() => this.resetKeys([item.key])}>
+                                <Popconfirm title="恢复为默认值？" onConfirm={() => resetKeys([item.key])}>
                                     <Button type="text" size="small" title="恢复默认"
                                             icon={<UndoOutlined/>}
                                             style={{padding: 0, width: 20, minWidth: 20, height: 20}}/>
@@ -303,7 +292,7 @@ export default class SysConfigPage extends React.Component {
                     )}
                 </Space>}
             >
-                {this.controlOf(item)}
+                {controlOf(item)}
             </Form.Item>
             <div style={{marginTop: -18, marginBottom: 12}}>
                 <Typography.Text type="secondary" style={{fontSize: 12}}>{item.hint}</Typography.Text>
@@ -320,8 +309,7 @@ export default class SysConfigPage extends React.Component {
      * 只读参数：运行时状态与启动期配置分成两张卡片，版本信息压成一行小字放在运行时状态卡片底部。
      * 两张卡片的每一项都按「配置项（含配置键）在左、值右对齐」单行排布，长值只在值区域换行。
      */
-    renderSystemPanel = () => {
-        const {systemParams} = this.state
+    const renderSystemPanel = () => {
         if (systemParams.length === 0) {
             return <Card loading/>
         }
@@ -338,7 +326,7 @@ export default class SysConfigPage extends React.Component {
                         每 {SYSTEM_POLL_INTERVAL / 1000} 秒刷新
                     </Typography.Text>}
                 >
-                    {runtime.map(item => this.renderSystemRow(item))}
+                    {runtime.map(item => renderSystemRow(item))}
                     {versionText && (
                         <div style={{paddingTop: 2}}>
                             <Typography.Text type="secondary" style={{fontSize: 12, overflowWrap: 'anywhere'}}>
@@ -350,7 +338,7 @@ export default class SysConfigPage extends React.Component {
             )}
             {startup.length > 0 && (
                 <Card title="启动期配置" extra={<Tag style={{marginInlineEnd: 0}}>需重启</Tag>}>
-                    {startup.map(item => this.renderSystemRow(item))}
+                    {startup.map(item => renderSystemRow(item))}
                 </Card>
             )}
         </div>
@@ -360,7 +348,7 @@ export default class SysConfigPage extends React.Component {
      * 每项一行：配置项在左、值右对齐；启动期配置的配置键放在标签下方第二行，
      * 左侧只占一个配置键的宽度，把更多横向空间留给值。长值只在右侧值区域内换行。
      */
-    renderSystemRow = (item) => {
+    const renderSystemRow = (item) => {
         // 只有启动期配置是 yml 里能查到的配置项，其余（运行时长 / 连接池 / 版本信息）不显示配置键
         const showKey = groupOf(item) === 'startup'
         return <div key={item.key} style={{
@@ -395,13 +383,13 @@ export default class SysConfigPage extends React.Component {
                 )}
             </div>
             <div style={{flex: '1 1 auto', minWidth: 0, textAlign: 'right'}}>
-                {this.renderSystemValue(item)}
+                {renderSystemValue(item)}
             </div>
         </div>
     }
 
     /** 运行时长单独用 Tag 呈现，和普通配置值区分开 */
-    renderSystemValue = (item) => {
+    const renderSystemValue = (item) => {
         if (item.key === 'sys.start-time') {
             return <Tag color="processing" style={{marginInlineEnd: 0}}>{item.value || '-'}</Tag>
         }
@@ -413,75 +401,72 @@ export default class SysConfigPage extends React.Component {
         </Typography.Text>
     }
 
-    render() {
-        const {groups, loading, saving, dirty} = this.state
-        const hasOverridden = groups.some(group => group.items.some(item => item.overridden))
-        // 首次加载显示骨架屏；切回 Tab 等刷新时保留现有内容，避免闪白
-        const initialLoading = loading && groups.length === 0
+    const hasOverridden = groups.some(group => group.items.some(item => item.overridden))
+    // 首次加载显示骨架屏；切回 Tab 等刷新时保留现有内容，避免闪白
+    const initialLoading = loading && groups.length === 0
 
-        const configTab = (
-            <Form ref={this.formRef} layout="vertical" onValuesChange={this.onValuesChange}>
-                {initialLoading && <Card loading style={{marginBottom: 16}}/>}
-                <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-                    {groups.map(group => (
-                        <Card key={group.code}
-                              title={group.label}>
-                            {group.description && (
-                                <Typography.Text type="secondary"
-                                                 style={{display: 'block', fontSize: 12, marginBottom: 16}}>
-                                    {group.description}
-                                </Typography.Text>
-                            )}
-                            <Row gutter={16}>
-                                {group.items.map(this.renderItem)}
-                            </Row>
-                        </Card>
-                    ))}
-                </div>
-                {groups.length > 0 && (
-                    <div style={{
-                        position: 'sticky',
-                        bottom: -16,
-                        zIndex: 10,
-                        margin: '16px -16px -16px',
-                        padding: '12px 16px',
-                        borderTop: '1px solid var(--oa-color-border, #f0f0f0)',
-                        background: 'var(--oa-color-bg-container, #fff)',
-                    }}>
-                        <Space wrap>
-                            <Perm code='sys-config:update'>
-                                <Button type="primary" loading={saving} disabled={!dirty} onClick={this.save}>
-                                    保存修改
-                                </Button>
-                            </Perm>
-                            <Perm code='sys-config:update'>
-                                <Popconfirm
-                                    title="恢复全部默认值？"
-                                    description="所有已修改的配置项都会回到默认值。"
-                                    disabled={!hasOverridden}
-                                    onConfirm={() => this.resetKeys([])}
-                                >
-                                    <Button danger disabled={!hasOverridden}>全部恢复默认</Button>
-                                </Popconfirm>
-                            </Perm>
-                            <Typography.Text type="secondary" style={{fontSize: 12}}>
-                                配置默认值来自 application.yml 或代码声明
+    const configTab = (
+        <Form ref={formRef} layout="vertical" onValuesChange={onValuesChange}>
+            {initialLoading && <Card loading style={{marginBottom: 16}}/>}
+            <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
+                {groups.map(group => (
+                    <Card key={group.code}
+                          title={group.label}>
+                        {group.description && (
+                            <Typography.Text type="secondary"
+                                             style={{display: 'block', fontSize: 12, marginBottom: 16}}>
+                                {group.description}
                             </Typography.Text>
-                        </Space>
-                    </div>
-                )}
-            </Form>
-        )
+                        )}
+                        <Row gutter={16}>
+                            {group.items.map(renderItem)}
+                        </Row>
+                    </Card>
+                ))}
+            </div>
+            {groups.length > 0 && (
+                <div style={{
+                    position: 'sticky',
+                    bottom: -16,
+                    zIndex: 10,
+                    margin: '16px -16px -16px',
+                    padding: '12px 16px',
+                    borderTop: '1px solid var(--oa-color-border, #f0f0f0)',
+                    background: 'var(--oa-color-bg-container, #fff)',
+                }}>
+                    <Space wrap>
+                        <Perm code='sys-config:update'>
+                            <Button type="primary" loading={saving} disabled={!dirty} onClick={save}>
+                                保存修改
+                            </Button>
+                        </Perm>
+                        <Perm code='sys-config:update'>
+                            <Popconfirm
+                                title="恢复全部默认值？"
+                                description="所有已修改的配置项都会回到默认值。"
+                                disabled={!hasOverridden}
+                                onConfirm={() => resetKeys([])}
+                            >
+                                <Button danger disabled={!hasOverridden}>全部恢复默认</Button>
+                            </Popconfirm>
+                        </Perm>
+                        <Typography.Text type="secondary" style={{fontSize: 12}}>
+                            配置默认值来自 application.yml 或代码声明
+                        </Typography.Text>
+                    </Space>
+                </div>
+            )}
+        </Form>
+    )
 
-        return <Page>
-            <Tabs
-                defaultActiveKey="config"
-                destroyOnHidden={false}
-                items={[
-                    {key: 'config', label: '参数配置', children: configTab},
-                    {key: 'system', label: '系统信息', children: this.renderSystemPanel()},
-                ]}
-            />
-        </Page>
-    }
+    return <Page>
+        <Tabs
+            defaultActiveKey="config"
+            destroyOnHidden={false}
+            items={[
+                {key: 'config', label: '参数配置', children: configTab},
+                {key: 'system', label: '系统信息', children: renderSystemPanel()},
+            ]}
+        />
+    </Page>
 }

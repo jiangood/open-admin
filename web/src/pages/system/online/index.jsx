@@ -1,23 +1,23 @@
 import React from 'react';
-import {Form, Input, Tag} from 'antd';
-import {getMessageApi, HttpClient, Link, Page, PermActions, PermUtils, ProTable, UrlUtils} from "../../../framework";
+import {App, Form, Input, Tag} from 'antd';
+import {HttpClient, Link, Page, PermActions, PermUtils, ProTable, UrlUtils} from "../../../framework";
 
 /**
  * 在线用户：一个登录会话一行，支持强制下线。
  * 数据来自内存中的 HttpSession 元数据，仅单实例部署准确。
  */
-export default class OnlineUserPage extends React.Component {
+export default function OnlineUserPage() {
+    const {message} = App.useApp();
+    const tableRef = React.useRef(null);
 
-    tableRef = React.createRef();
-
-    handleKick = row => {
+    const handleKick = row => {
         HttpClient.post('sys-online-user/kick', {id: row.id}).then((rs) => {
-            getMessageApi().success(rs?.message || '已强制下线')
-            this.tableRef.current.reload();
+            message.success(rs?.message || '已强制下线')
+            tableRef.current.reload();
         });
     };
 
-    columns = [
+    const columns = [
         {
             title: '登录账号',
             dataIndex: 'username',
@@ -112,26 +112,23 @@ export default class OnlineUserPage extends React.Component {
                         perm: 'sys-online:kick',
                         danger: true,
                         confirm: `确定强制下线「${record.name || record.username}」吗？`,
-                        onClick: () => this.handleKick(record),
+                        onClick: () => handleKick(record),
                     }]}
                 />;
             },
         },
     ];
 
-    render() {
-        return <Page>
-            <ProTable
-                actionRef={this.tableRef}
-                request={params => HttpClient.get('sys-online-user/page', params)}
-                columns={this.columns}
-                searchFormRender={() => (
-                    <Form.Item label='账号/姓名/IP' name='keyword'>
-                        <Input placeholder='支持账号、姓名、IP 模糊搜索' allowClear/>
-                    </Form.Item>
-                )}
-            />
-        </Page>;
-    }
-
+    return <Page>
+        <ProTable
+            actionRef={tableRef}
+            request={params => HttpClient.get('sys-online-user/page', params)}
+            columns={columns}
+            searchFormRender={() => (
+                <Form.Item label='账号/姓名/IP' name='keyword'>
+                    <Input placeholder='支持账号、姓名、IP 模糊搜索' allowClear/>
+                </Form.Item>
+            )}
+        />
+    </Page>;
 }

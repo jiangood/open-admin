@@ -3,7 +3,7 @@ import {App, ConfigProvider, Modal} from "antd";
 import zhCN from 'antd/locale/zh_CN';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
-import {ErrorBoundary, GlobalData, HttpClient, LOGIN_PATH, PageFrame, PageLoading, PageUtils, history, getThemeConfig, getThemeMode, setThemeColors, setMessageApi, setModalApi, EventBus, matchRoute, refreshDocumentTitle, setPageTitle, warnDeprecatedPageLabel, applyServerUiDefaults} from "../framework";
+import {ErrorBoundary, GlobalData, HttpClient, LOGIN_PATH, PageFrame, PageLoading, PageUtils, history, getThemeConfig, getThemeMode, setThemeColors, setMessageApi, setModalApi, EventBus, matchRoute, refreshDocumentTitle, setPageTitle, warnDeprecatedPageLabel, applyServerUiDefaults, isLoginExpired} from "../framework";
 import type {LoginExpiredPayload, PageLayout, ThemeColors} from "../framework";
 
 import AdminLayout from "./admin"
@@ -46,6 +46,14 @@ interface LayoutsProps {
 }
 
 const DEFAULT_LOGIN_EXPIRED_MESSAGE = '登录已过期，请重新登录';
+
+function isUnauthenticatedError(error: unknown): boolean {
+    if (!error || typeof error !== 'object') {
+        return false;
+    }
+    const {code, message} = error as {code?: number | string; message?: string};
+    return isLoginExpired(Number(code)) || Boolean(message?.includes('未登录'));
+}
 
 export class Layouts extends React.Component<LayoutsProps> {
     state = {
@@ -140,7 +148,13 @@ export class Layouts extends React.Component<LayoutsProps> {
             }
 
             this.setState({loginChecked: true});
-        }).catch(() => {
+        }).catch((e: unknown) => {
+            if (isUnauthenticatedError(e)) {
+                console.debug('[Layout] 未登录，跳转登录页');
+                this.setState({loginExpiredVisible: false});
+                PageUtils.redirectToLogin();
+                return;
+            }
             console.error('[Layout] 初始化应用失败');
             PageUtils.redirectToLogin();
         });

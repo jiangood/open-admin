@@ -3,11 +3,13 @@ import {Result, Spin} from 'antd';
 import {matchRoute} from './matcher';
 import {UrlUtils} from '../utils/UrlUtils';
 import ErrorBoundary from '../components/ErrorBoundary';
+import {PageFrameContext} from './pageFrameContext';
 
 interface PageFrameProps {
     url: string;
     show?: boolean;
 }
+
 
 interface PageInstance {
     onShow?: () => void;
@@ -40,7 +42,9 @@ export function PageFrame({url, show}: PageFrameProps) {
     return (
         <ErrorBoundary>
             <React.Suspense fallback={<div style={{padding: 48, textAlign: 'center'}}><Spin/></div>}>
-                {content}
+                <PageFrameContext.Provider value={!!show}>
+                    {content}
+                </PageFrameContext.Provider>
             </React.Suspense>
         </ErrorBoundary>
     );

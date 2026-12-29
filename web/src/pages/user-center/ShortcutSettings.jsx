@@ -1,9 +1,9 @@
 import React from "react";
-import {Button, Empty, Spin, Tree} from "antd";
+import {App, Button, Empty, Spin, Tree} from "antd";
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
 import HolderOutlined from '@ant-design/icons/HolderOutlined';
 import SaveOutlined from '@ant-design/icons/SaveOutlined';
-import {EventBus, getMessageApi, HttpClient, NamedIcon} from "../../framework";
+import {EventBus, HttpClient, NamedIcon} from "../../framework";
 import "./ShortcutSettings.less";
 
 const MAX_SHORTCUTS = 10;
@@ -13,9 +13,9 @@ const MAX_SHORTCUTS = 10;
  * <p>
  * 直接在 Tab 内展示菜单树与已选列表，支持多选、拖拽排序后保存。
  */
-export default class ShortcutSettings extends React.Component {
-
-    state = {
+export default function ShortcutSettings() {
+    const {message} = App.useApp();
+    const [state, setState] = React.useState({
         shortcuts: [],
         loading: false,
         dirty: false,
@@ -24,32 +24,48 @@ export default class ShortcutSettings extends React.Component {
         selected: [],
         saving: false,
         dragIndex: -1,
-    };
+    });
+    const {
+        shortcuts,
+        loading,
+        dirty,
+        options,
+        optionsLoading,
+        selected,
+        saving,
+        dragIndex,
+    } = state;
 
-    componentDidMount() {
-        this.loadShortcuts();
-        this.loadOptions();
-    }
+    const patchState = patch => setState(prev => ({...prev, ...patch}));
 
-    loadShortcuts = () => {
-        this.setState({loading: true});
+    const loadShortcuts = React.useCallback(() => {
+        setState(prev => ({...prev, loading: true}));
         return HttpClient.get('user-center/shortcuts', null, {autoShowErrorMessage: false})
             .then(rs => {
                 const shortcuts = rs.data || [];
-                this.setState({shortcuts, selected: shortcuts.map(item => ({...item}))});
+                setState(prev => ({
+                    ...prev,
+                    shortcuts,
+                    selected: shortcuts.map(item => ({...item})),
+                }));
             })
-            .catch(() => this.setState({shortcuts: [], selected: []}))
-            .finally(() => this.setState({loading: false}));
-    };
+            .catch(() => setState(prev => ({...prev, shortcuts: [], selected: []})))
+            .finally(() => setState(prev => ({...prev, loading: false})));
+    }, []);
 
-    loadOptions = () => {
-        this.setState({optionsLoading: true});
+    const loadOptions = React.useCallback(() => {
+        setState(prev => ({...prev, optionsLoading: true}));
         return HttpClient.get('user-center/shortcut-options', null)
-            .then(rs => this.setState({options: rs.data || []}))
-            .finally(() => this.setState({optionsLoading: false}));
-    };
+            .then(rs => setState(prev => ({...prev, options: rs.data || []})))
+            .finally(() => setState(prev => ({...prev, optionsLoading: false})));
+    }, []);
 
-    flattenOptions = () => {
+    React.useEffect(() => {
+        loadShortcuts();
+        loadOptions();
+    }, [loadShortcuts, loadOptions]);
+
+    const flattenOptions = () => {
         const map = new Map();
         const walk = (nodes) => {
             (nodes || []).forEach(node => {
@@ -57,21 +73,26 @@ export default class ShortcutSettings extends React.Component {
                 walk(node.children);
             });
         };
-        walk(this.state.options);
+        walk(options);
         return map;
     };
 
-    onCheck = (checkedKeys) => {
+    const applySelected = (nextSelected) => {
+        const nextDirty = nextSelected.length !== shortcuts.length
+            || nextSelected.some((item, index) => item.id !== shortcuts[index].id);
+        setState(prev => ({...prev, selected: nextSelected, dirty: nextDirty}));
+    };
+
+    const onCheck = (checkedKeys) => {
         const keys = Array.isArray(checkedKeys) ? checkedKeys : (checkedKeys?.checked || []);
-        const optionMap = this.flattenOptions();
+        const optionMap = flattenOptions();
         const pageKeys = keys.filter(key => optionMap.get(key)?.isLeaf);
 
         if (pageKeys.length > MAX_SHORTCUTS) {
-            getMessageApi().warning(`快捷菜单最多选择 ${MAX_SHORTCUTS} 个`);
+            message.warning(`快捷菜单最多选择 ${MAX_SHORTCUTS} 个`);
             return;
         }
 
-        const selected = this.state.selected;
         const selectedIds = new Set(selected.map(item => item.id));
         const next = selected.filter(item => pageKeys.includes(item.id));
         pageKeys.forEach(key => {
@@ -85,88 +106,79 @@ export default class ShortcutSettings extends React.Component {
                 });
             }
         });
-        this.applySelected(next);
+        applySelected(next);
     };
 
-    /** 与已保存配置对比，决定「保存」是否可用 */
-    applySelected = (selected) => {
-        const {shortcuts} = this.state;
-        const dirty = selected.length !== shortcuts.length
-            || selected.some((item, index) => item.id !== shortcuts[index].id);
-        this.setState({selected, dirty});
+    const removeSelected = (id) => {
+        applySelected(selected.filter(item => item.id !== id));
     };
 
-    removeSelected = (id) => {
-        this.applySelected(this.state.selected.filter(item => item.id !== id));
+    const onDragStart = (index) => {
+        patchState({dragIndex: index});
     };
 
-    onDragStart = (dragIndex) => {
-        this.setState({dragIndex});
-    };
-
-    onDragOver = (event) => {
+    const onDragOver = (event) => {
         // 必须阻止默认行为，否则浏览器不会触发 drop
         event.preventDefault();
     };
 
-    onDrop = (dropIndex) => {
-        const {dragIndex, selected} = this.state;
+    const onDrop = (dropIndex) => {
         if (dragIndex < 0 || dragIndex === dropIndex) {
-            this.setState({dragIndex: -1});
+            patchState({dragIndex: -1});
             return;
         }
         const next = [...selected];
         const [moved] = next.splice(dragIndex, 1);
         next.splice(dropIndex, 0, moved);
-        this.setState({dragIndex: -1});
-        this.applySelected(next);
+        patchState({dragIndex: -1});
+        applySelected(next);
     };
 
-    save = () => {
-        const menuIds = this.state.selected.map(item => item.id);
-        this.setState({saving: true});
+    const save = () => {
+        const menuIds = selected.map(item => item.id);
+        patchState({saving: true});
         HttpClient.post('user-center/shortcuts', {menuIds})
             .then(rs => {
-                const shortcuts = rs.data || [];
-                this.setState({
-                    shortcuts,
-                    selected: shortcuts.map(item => ({...item})),
+                const nextShortcuts = rs.data || [];
+                setState(prev => ({
+                    ...prev,
+                    shortcuts: nextShortcuts,
+                    selected: nextShortcuts.map(item => ({...item})),
                     dirty: false,
-                });
+                }));
                 EventBus.emit('shortcutsChange');
-                getMessageApi().success(rs?.message || '保存成功');
+                message.success(rs?.message || '保存成功');
             })
             .finally(() => {
-                this.setState({saving: false});
+                patchState({saving: false});
             });
     };
 
-    buildTreeData = (nodes) => (nodes || []).map(node => ({
+    const buildTreeData = (nodes) => (nodes || []).map(node => ({
         key: node.key,
         title: node.title,
         icon: node.icon ? <NamedIcon name={node.icon}/> : undefined,
         disableCheckbox: node.disableCheckbox,
         selectable: node.selectable !== false,
         isLeaf: node.isLeaf,
-        children: node.children ? this.buildTreeData(node.children) : undefined,
+        children: node.children ? buildTreeData(node.children) : undefined,
     }));
 
-    renderSelectedItem = (item, index) => {
-        const {dragIndex} = this.state;
-        return <div
+    const renderSelectedItem = (item, index) => (
+        <div
             key={item.id}
             className={'shortcut-selected-item' + (dragIndex === index ? ' dragging' : '')}
             draggable
             onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = 'move';
-                this.onDragStart(index);
+                onDragStart(index);
             }}
-            onDragOver={this.onDragOver}
+            onDragOver={onDragOver}
             onDrop={(event) => {
                 event.preventDefault();
-                this.onDrop(index);
+                onDrop(index);
             }}
-            onDragEnd={() => this.setState({dragIndex: -1})}
+            onDragEnd={() => patchState({dragIndex: -1})}
         >
             <HolderOutlined className='shortcut-drag-handle'/>
             {item.icon && <NamedIcon name={item.icon} className='shortcut-item-icon'/>}
@@ -174,75 +186,64 @@ export default class ShortcutSettings extends React.Component {
             <Button type="text" size="small" danger
                     aria-label={`移除 ${item.name}`}
                     icon={<DeleteOutlined/>}
-                    onClick={() => this.removeSelected(item.id)}/>
-        </div>;
-    };
+                    onClick={() => removeSelected(item.id)}/>
+        </div>
+    );
 
-    render() {
-        const {
-            loading,
-            dirty,
-            options,
-            optionsLoading,
-            selected,
-            saving,
-        } = this.state;
-
-        return <div className='shortcut-tab'>
-            <div className='shortcut-tab-head'>
-                <span className='shortcut-tab-tip'>
-                    勾选要固定在左侧菜单顶部的页面，最多 {MAX_SHORTCUTS} 个；拖动右侧条目可调整顺序。
-                </span>
-                <div className='shortcut-tab-actions'>
-                    {dirty && <span className='shortcut-tab-dirty'>有未保存的修改</span>}
-                    <Button type="primary"
-                            icon={<SaveOutlined/>}
-                            loading={saving}
-                            disabled={!dirty || loading}
-                            onClick={this.save}>
-                        保存
-                    </Button>
-                </div>
+    return <div className='shortcut-tab'>
+        <div className='shortcut-tab-head'>
+            <span className='shortcut-tab-tip'>
+                勾选要固定在左侧菜单顶部的页面，最多 {MAX_SHORTCUTS} 个；拖动右侧条目可调整顺序。
+            </span>
+            <div className='shortcut-tab-actions'>
+                {dirty && <span className='shortcut-tab-dirty'>有未保存的修改</span>}
+                <Button type="primary"
+                        icon={<SaveOutlined/>}
+                        loading={saving}
+                        disabled={!dirty || loading}
+                        onClick={save}>
+                    保存
+                </Button>
             </div>
+        </div>
 
-            <div className='shortcut-config'>
-                <div className='shortcut-config-pane'>
-                    <div className='shortcut-config-title'>选择菜单</div>
-                    <div className='shortcut-tree-box'>
-                        {optionsLoading
-                            ? <div className='shortcut-loading'><Spin size='small'/></div>
-                            : options.length === 0
-                                ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                         description='当前没有可配置的页面菜单'/>
-                                : <Tree
-                                    key={options.length}
-                                    checkable
-                                    checkStrictly
-                                    showIcon
-                                    defaultExpandAll
-                                    disabled={loading}
-                                    treeData={this.buildTreeData(options)}
-                                    checkedKeys={{
-                                        checked: selected.map(item => item.id),
-                                        halfChecked: [],
-                                    }}
-                                    onCheck={this.onCheck}
-                                />}
-                    </div>
-                </div>
-
-                <div className='shortcut-config-pane'>
-                    <div className='shortcut-config-title'>
-                        已选 {selected.length}/{MAX_SHORTCUTS}
-                    </div>
-                    <div className='shortcut-selected-box'>
-                        {selected.length === 0
+        <div className='shortcut-config'>
+            <div className='shortcut-config-pane'>
+                <div className='shortcut-config-title'>选择菜单</div>
+                <div className='shortcut-tree-box'>
+                    {optionsLoading
+                        ? <div className='shortcut-loading'><Spin size='small'/></div>
+                        : options.length === 0
                             ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                     description='从左侧勾选页面菜单'/>
-                            : selected.map(this.renderSelectedItem)}
-                    </div>
+                                     description='当前没有可配置的页面菜单'/>
+                            : <Tree
+                                key={options.length}
+                                checkable
+                                checkStrictly
+                                showIcon
+                                defaultExpandAll
+                                disabled={loading}
+                                treeData={buildTreeData(options)}
+                                checkedKeys={{
+                                    checked: selected.map(item => item.id),
+                                    halfChecked: [],
+                                }}
+                                onCheck={onCheck}
+                            />}
                 </div>
             </div>
-        </div>;
-    }
+
+            <div className='shortcut-config-pane'>
+                <div className='shortcut-config-title'>
+                    已选 {selected.length}/{MAX_SHORTCUTS}
+                </div>
+                <div className='shortcut-selected-box'>
+                    {selected.length === 0
+                        ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
+                                 description='从左侧勾选页面菜单'/>
+                        : selected.map(renderSelectedItem)}
+                </div>
+            </div>
+        </div>
+    </div>;
 }

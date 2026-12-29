@@ -1,99 +1,105 @@
 import React from 'react'
-import {Button, Card, Empty, Form, Input, Modal, Space, Splitter, Tree, Typography} from 'antd'
+import {App, Button, Card, Empty, Form, Input, Modal, Space, Splitter, Tree, Typography} from 'antd'
 import CloudUploadOutlined from '@ant-design/icons/CloudUploadOutlined';
 import FolderOpenOutlined from '@ant-design/icons/FolderOpenOutlined';
 import FolderOutlined from '@ant-design/icons/FolderOutlined';
 import ReloadOutlined from '@ant-design/icons/ReloadOutlined';
 
-import {PermActions, DictUtils, FieldDateRange, FieldDictSelect, FieldUploadFile, getMessageApi, HttpClient, Page, ProTable, ViewImage, apiUrl} from "../../../framework";
+import {PermActions, DictUtils, FieldDateRange, FieldDictSelect, FieldUploadFile, HttpClient, Page, ProTable, ViewImage, apiUrl} from "../../../framework";
 import './index.less';
 
 const ALL_FOLDER_KEY = '__all__'
 
-export default class FilePage extends React.Component {
-
-    state = {
-        formOpen: false,
-        formValues: {},
-        folderTree: [],
-        treeLoading: true,
-        currentFolder: null,
+function findFolder(nodes, key) {
+    for (const node of nodes || []) {
+        if (node.key === key) return node
+        const found = findFolder(node.children, key)
+        if (found) return found
     }
+    return null
+}
 
-    tableRef = React.createRef()
-    formRef = React.createRef()
+export default function FilePage() {
+    const {message} = App.useApp();
+    const [formOpen, setFormOpen] = React.useState(false);
+    const [formValues] = React.useState({});
+    const [folderTree, setFolderTree] = React.useState([]);
+    const [treeLoading, setTreeLoading] = React.useState(true);
+    const [currentFolder, setCurrentFolderState] = React.useState(null);
+    const currentFolderRef = React.useRef(null);
+    const tableRef = React.useRef(null);
+    const formRef = React.useRef(null);
+    const initialFolderRender = React.useRef(true);
 
-    componentDidMount() {
-        this.loadFolderTree()
-    }
-
-    loadFolderTree = () => {
-        this.setState({treeLoading: true})
-        HttpClient.get('sys-file/folder-tree', null, {autoShowErrorMessage: false}).then(rs => {
-            const folderTree = rs.data || []
-            const {currentFolder} = this.state
-            const folderExists = !currentFolder || !!this.findFolder(folderTree, currentFolder)
-            this.setState({
-                folderTree,
-                treeLoading: false,
-                currentFolder: folderExists ? currentFolder : null,
-            }, () => {
-                // 当前文件夹下的文件已全部删除时，回到「全部文件」
-                if (currentFolder && !folderExists) {
-                    this.tableRef.current?.reload()
-                }
-            })
-        }).catch(() => {
-            this.setState({treeLoading: false})
-        })
-    }
-
-    findFolder = (nodes, key) => {
-        for (const node of nodes || []) {
-            if (node.key === key) return node
-            const found = this.findFolder(node.children, key)
-            if (found) return found
+    React.useEffect(() => {
+        if (initialFolderRender.current) {
+            initialFolderRender.current = false;
+            return;
         }
-        return null
-    }
+        tableRef.current?.reload();
+    }, [currentFolder]);
 
-    renderFolderTitle = (title, count) => (
+    const setCurrentFolder = React.useCallback((folder) => {
+        currentFolderRef.current = folder;
+        setCurrentFolderState(folder);
+    }, []);
+
+    const loadFolderTree = React.useCallback(() => {
+        setTreeLoading(true)
+        HttpClient.get('sys-file/folder-tree', null, {autoShowErrorMessage: false}).then(rs => {
+            const nextFolderTree = rs.data || []
+            const folder = currentFolderRef.current
+            const folderExists = !folder || !!findFolder(nextFolderTree, folder)
+            setFolderTree(nextFolderTree)
+            setTreeLoading(false)
+            // 当前文件夹下的文件已全部删除时，回到「全部文件」
+            setCurrentFolder(folderExists ? folder : null)
+        }).catch(() => {
+            setTreeLoading(false)
+        })
+    }, [setCurrentFolder]);
+
+    React.useEffect(() => {
+        loadFolderTree()
+    }, [loadFolderTree]);
+
+    const renderFolderTitle = (title, count) => (
         <span>
             {title}
             <Typography.Text type='secondary' style={{marginLeft: 8, fontSize: 12}}>{count}</Typography.Text>
         </span>
     )
 
-    buildTreeData = (nodes) => (nodes || []).map(node => ({
+    const buildTreeData = (nodes) => (nodes || []).map(node => ({
         key: node.key,
-        title: this.renderFolderTitle(node.title, node.count),
-        children: node.children && node.children.length > 0 ? this.buildTreeData(node.children) : undefined,
+        title: renderFolderTitle(node.title, node.count),
+        children: node.children && node.children.length > 0 ? buildTreeData(node.children) : undefined,
     }))
 
-    onFolderSelect = selectedKeys => {
+    const onFolderSelect = selectedKeys => {
         const key = selectedKeys[0]
-        const currentFolder = !key || key === ALL_FOLDER_KEY ? null : key
-        this.setState({currentFolder}, () => this.tableRef.current?.reload())
+        const folder = !key || key === ALL_FOLDER_KEY ? null : key
+        setCurrentFolder(folder)
     }
 
-    handleDelete = row => {
+    const handleDelete = row => {
         HttpClient.post('sys-file/delete', {value: row.objectName}, null).then(rs => {
-            getMessageApi().success(rs?.message || '删除成功')
-            this.tableRef.current.reload()
-            this.loadFolderTree()
+            message.success(rs?.message || '删除成功')
+            tableRef.current.reload()
+            loadFolderTree()
         })
     }
 
-    handleBatchDelete = ids => {
+    const handleBatchDelete = ids => {
         HttpClient.post('sys-file/delete-batch', ids, null).then(rs => {
-            getMessageApi().success(rs?.message || '删除成功')
-            this.tableRef.current.reload()
-            this.tableRef.current.clearSelection()
-            this.loadFolderTree()
+            message.success(rs?.message || '删除成功')
+            tableRef.current.reload()
+            tableRef.current.clearSelection()
+            loadFolderTree()
         })
     }
 
-    columns = [
+    const columns = [
         {
             title: '缩略图',
             dataIndex: 'objectName',
@@ -178,26 +184,26 @@ export default class FilePage extends React.Component {
                     size="small"
                     actions={[
                         {label: '预览', onClick: () => window.open(apiUrl('/file/' + record.objectName), '_blank')},
-                        {label: '删除', perm: 'sys-file:delete', danger: true, confirm: '是否确定删除文件信息', onClick: () => this.handleDelete(record)},
+                        {label: '删除', perm: 'sys-file:delete', danger: true, confirm: '是否确定删除文件信息', onClick: () => handleDelete(record)},
                     ]}
                 />
             ),
         },
     ]
 
-    renderUploadModal = () => (
-        <Modal open={this.state.formOpen} title='上传文件'
+    const renderUploadModal = () => (
+        <Modal open={formOpen} title='上传文件'
                width={800}
                onCancel={() => {
-                   this.setState({formOpen: false})
-                   this.tableRef.current.reload()
-                   this.loadFolderTree()
+                   setFormOpen(false)
+                   tableRef.current.reload()
+                   loadFolderTree()
                }}
                footer={null}
                destroyOnHidden
         >
-            <Form ref={this.formRef}
-                  initialValues={this.state.formValues}
+            <Form ref={formRef}
+                  initialValues={formValues}
             >
                 <Form.Item name='文件'>
                     <FieldUploadFile accept="*/*"/>
@@ -206,13 +212,12 @@ export default class FilePage extends React.Component {
         </Modal>
     )
 
-    renderFolderTree = () => {
-        const {folderTree, treeLoading, currentFolder} = this.state
+    const renderFolderTree = () => {
         const total = folderTree.reduce((sum, node) => sum + (node.count || 0), 0)
         const treeData = folderTree.length > 0 ? [{
             key: ALL_FOLDER_KEY,
-            title: this.renderFolderTitle('全部文件', total),
-            children: this.buildTreeData(folderTree),
+            title: renderFolderTitle('全部文件', total),
+            children: buildTreeData(folderTree),
         }] : []
 
         return <Card size='small'
@@ -221,7 +226,7 @@ export default class FilePage extends React.Component {
                      loading={treeLoading}
                      title="文件夹"
                      extra={<Button type='text' size='small' icon={<ReloadOutlined/>} title='刷新文件夹'
-                                    onClick={this.loadFolderTree}/>}
+                                    onClick={loadFolderTree}/>}
         >
             {treeData.length > 0 ? <Tree
                     treeData={treeData}
@@ -231,65 +236,63 @@ export default class FilePage extends React.Component {
                     blockNode
                     icon={props => props.eventKey === ALL_FOLDER_KEY ? <FolderOpenOutlined/> : <FolderOutlined/>}
                     selectedKeys={currentFolder ? [currentFolder] : [ALL_FOLDER_KEY]}
-                    onSelect={this.onFolderSelect}
+                    onSelect={onFolderSelect}
                 />
                 : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='暂无文件夹'/>}
         </Card>
     }
 
-    render() {
-        return <Page>
-            <Splitter collapsible={{motion: true}}>
-                <Splitter.Panel defaultSize={220} min={170} max={340}
-                                collapsible={{end: true, showCollapsibleIcon: true}}
-                                style={{paddingRight: 8}}>
-                    {this.renderFolderTree()}
-                </Splitter.Panel>
-                <Splitter.Panel style={{paddingLeft: 8}}>
-                    <ProTable
-                        actionRef={this.tableRef}
-                        rowSelection={{}}
-                        toolBarRightRender={(params, selection) => (
-                            <Space>
-                                <Button type='primary' icon={<CloudUploadOutlined/>} onClick={() => this.setState({formOpen: true})}>上传文件</Button>
-                                <PermActions
-                                    actions={[{
-                                        label: '批量删除' + (selection.selectedRowKeys.length ? `(${selection.selectedRowKeys.length})` : ''),
-                                        perm: 'sys-file:delete',
-                                        danger: true,
-                                        disabled: !selection.selectedRowKeys.length,
-                                        confirm: `是否确定删除选中的 ${selection.selectedRowKeys.length} 个文件?`,
-                                        onClick: () => this.handleBatchDelete(selection.selectedRowKeys),
-                                    }]}
-                                />
-                            </Space>
-                        )}
-                        request={(params) => {
-                            if (this.state.currentFolder) {
-                                params.folder = this.state.currentFolder
-                            }
-                            return HttpClient.get('sys-file/page', params);
-                        }}
+    return <Page>
+        <Splitter collapsible={{motion: true}}>
+            <Splitter.Panel defaultSize={220} min={170} max={340}
+                            collapsible={{end: true, showCollapsibleIcon: true}}
+                            style={{paddingRight: 8}}>
+                {renderFolderTree()}
+            </Splitter.Panel>
+            <Splitter.Panel style={{paddingLeft: 8}}>
+                <ProTable
+                    actionRef={tableRef}
+                    rowSelection={{}}
+                    toolBarRightRender={(params, selection) => (
+                        <Space>
+                            <Button type='primary' icon={<CloudUploadOutlined/>} onClick={() => setFormOpen(true)}>上传文件</Button>
+                            <PermActions
+                                actions={[{
+                                    label: '批量删除' + (selection.selectedRowKeys.length ? `(${selection.selectedRowKeys.length})` : ''),
+                                    perm: 'sys-file:delete',
+                                    danger: true,
+                                    disabled: !selection.selectedRowKeys.length,
+                                    confirm: `是否确定删除选中的 ${selection.selectedRowKeys.length} 个文件?`,
+                                    onClick: () => handleBatchDelete(selection.selectedRowKeys),
+                                }]}
+                            />
+                        </Space>
+                    )}
+                    request={(params) => {
+                        if (currentFolder) {
+                            params.folder = currentFolder
+                        }
+                        return HttpClient.get('sys-file/page', params);
+                    }}
 
-                        columns={this.columns}
-                        searchFormRender={() => (
-                            <>
-                                <Form.Item label='文件名' name='originName'>
-                                    <Input allowClear placeholder='请输入文件名'/>
-                                </Form.Item>
-                                <Form.Item label='状态' name='status'>
-                                    <FieldDictSelect typeCode='fileStatus' allowClear placeholder='全部状态'/>
-                                </Form.Item>
-                                <Form.Item label='上传时间' name='dateRange' style={{gridColumn: '1 / -1'}}>
-                                    <FieldDateRange style={{width: '100%'}}
-                                                    placeholder={['开始日期', '结束日期']}/>
-                                </Form.Item>
-                            </>
-                        )}
-                    />
-                </Splitter.Panel>
-            </Splitter>
-            {this.renderUploadModal()}
-        </Page>
-    }
+                    columns={columns}
+                    searchFormRender={() => (
+                        <>
+                            <Form.Item label='文件名' name='originName'>
+                                <Input allowClear placeholder='请输入文件名'/>
+                            </Form.Item>
+                            <Form.Item label='状态' name='status'>
+                                <FieldDictSelect typeCode='fileStatus' allowClear placeholder='全部状态'/>
+                            </Form.Item>
+                            <Form.Item label='上传时间' name='dateRange' style={{gridColumn: '1 / -1'}}>
+                                <FieldDateRange style={{width: '100%'}}
+                                                placeholder={['开始日期', '结束日期']}/>
+                            </Form.Item>
+                        </>
+                    )}
+                />
+            </Splitter.Panel>
+        </Splitter>
+        {renderUploadModal()}
+    </Page>
 }

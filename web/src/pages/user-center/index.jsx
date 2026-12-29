@@ -1,6 +1,7 @@
 import React from "react";
 import {
     Alert,
+    App,
     Avatar,
     Button,
     Card,
@@ -22,7 +23,6 @@ import AvatarPicker from "./AvatarPicker";
 import {
     AvatarUtils,
     EventBus,
-    getMessageApi,
     GlobalData,
     HttpClient,
     history,
@@ -69,119 +69,107 @@ const parseDevice = (ua) => {
     return os ? `${browser} / ${os}` : browser;
 };
 
-export default class UserCenterPage extends React.Component {
+export default function UserCenterPage() {
+    const {message} = App.useApp();
+    const formRef = React.useRef(null);
+    const editFormRef = React.useRef(null);
+    const [info, setInfo] = React.useState({});
+    const [sessions, setSessions] = React.useState([]);
+    const [sessionModalOpen, setSessionModalOpen] = React.useState(false);
+    const [sessionLoading, setSessionLoading] = React.useState(false);
+    const [changePwdOpen, setChangePwdOpen] = React.useState(false);
+    const [changePwdSuccess, setChangePwdSuccess] = React.useState(false);
+    const [editOpen, setEditOpen] = React.useState(false);
+    const [editSaving, setEditSaving] = React.useState(false);
 
-    formRef = React.createRef();
-    editFormRef = React.createRef();
-
-    state = {
-        info: {},
-        sessions: [],
-        sessionModalOpen: false,
-        sessionLoading: false,
-        changePwdOpen: false,
-        changePwdSuccess: false,
-        editOpen: false,
-        editSaving: false,
-    }
-
-    componentDidMount() {
-        HttpClient.get('user-center/info', null).then(rs => {
-            this.setState({info: rs.data})
-        })
-        this.loadSessions();
-    }
-
-    loadSessions = (showLoading = false) => {
+    const loadSessions = React.useCallback((showLoading = false) => {
         if (showLoading) {
-            this.setState({sessionLoading: true});
+            setSessionLoading(true);
         }
         return HttpClient.get('user-center/sessions', null, {autoShowErrorMessage: false})
             .then(rs => {
-                const sessions = rs.data || [];
-                this.setState({sessions});
-                return sessions;
+                const nextSessions = rs.data || [];
+                setSessions(nextSessions);
+                return nextSessions;
             })
             .catch(() => {
                 // 会话查询失败不打扰用户，个人中心其它信息照常展示
-                this.setState({sessions: []});
+                setSessions([]);
                 return [];
             })
             .finally(() => {
                 if (showLoading) {
-                    this.setState({sessionLoading: false});
+                    setSessionLoading(false);
                 }
             });
+    }, []);
+
+    React.useEffect(() => {
+        HttpClient.get('user-center/info', null).then(rs => {
+            setInfo(rs.data)
+        })
+        loadSessions();
+    }, [loadSessions]);
+
+    const openSessions = () => {
+        setSessionModalOpen(true);
+        loadSessions(true);
     }
 
-    openSessions = () => {
-        this.setState({sessionModalOpen: true});
-        this.loadSessions(true);
-    }
-
-    closeSessions = () => {
-        this.setState({sessionModalOpen: false});
-    }
-
-    kickSession = (id) => {
+    const kickSession = (id) => {
         HttpClient.post('user-center/sessions/kick', {id})
             .then((rs) => {
-                getMessageApi().success(rs?.message || '已强制下线');
-                return this.loadSessions(true);
+                message.success(rs?.message || '已强制下线');
+                return loadSessions(true);
             })
-            .then(sessions => {
+            .then(nextSessions => {
                 // 只剩当前设备时没有必要继续展示详情
-                this.setState({sessionModalOpen: sessions.length > 1});
+                setSessionModalOpen(nextSessions.length > 1);
             })
             .catch(() => {
             });
     }
 
-    onPwdFinish = (values) => {
+    const onPwdFinish = (values) => {
         HttpClient.post('user-center/update-pwd', values, null).then((rs) => {
-            getMessageApi().success(rs?.message || '密码修改成功');
-            this.setState({changePwdOpen: false, changePwdSuccess: true});
+            message.success(rs?.message || '密码修改成功');
+            setChangePwdOpen(false);
+            setChangePwdSuccess(true);
         })
     }
 
-    pwdValidator = (rule, value) => HttpClient.get("sys-user/pwd-strength", {password: value}, {autoShowErrorMessage: false})
+    const pwdValidator = (rule, value) => HttpClient.get("sys-user/pwd-strength", {password: value}, {autoShowErrorMessage: false})
         .catch(e => {
             throw new Error(e.message)
         })
 
-    openEdit = () => {
-        this.setState({editOpen: true});
-    }
-
-    onEditFinish = (values) => {
+    const onEditFinish = (values) => {
         const data = {
             phone: values.phone?.trim() || '',
             email: values.email || '',
             avatar: values.avatar || '',
         };
-        this.setState({editSaving: true});
+        setEditSaving(true);
         HttpClient.post('user-center/update-info', data, null).then((rs) => {
-            this.setState(prevState => ({
-                info: {...prevState.info, ...data},
-                editOpen: false,
-            }));
+            setInfo(prevState => ({...prevState, ...data}));
+            setEditOpen(false);
             // 同步顶栏头像
             GlobalData.setLoginInfo({...GlobalData.getLoginInfo(), avatar: data.avatar});
             EventBus.emit('loginInfoChange');
-            getMessageApi().success(rs?.message || '保存成功');
+            message.success(rs?.message || '保存成功');
         }).finally(() => {
-            this.setState({editSaving: false});
+            setEditSaving(false);
         });
     }
 
-    renderInfoItem = (label, value, cellStyle, valueStyle) => (
+    const renderInfoItem = (label, value, cellStyle, valueStyle) => (
         <div style={{minWidth: 0, ...cellStyle}}>
             <div style={metaLabelStyle}>{label}</div>
             <div style={{...metaValueStyle, ...valueStyle}}>{value || '-'}</div>
         </div>
     );
 
-    sessionColumns = [
+    const sessionColumns = [
         {
             title: '设备',
             dataIndex: 'userAgent',
@@ -222,184 +210,172 @@ export default class UserCenterPage extends React.Component {
                 : <Popconfirm title="确定下线该设备吗？"
                               okText="下线"
                               cancelText="取消"
-                              onConfirm={() => this.kickSession(record.id)}>
+                              onConfirm={() => kickSession(record.id)}>
                     <Button size="small" danger>下线</Button>
                 </Popconfirm>,
         },
     ];
 
-    render() {
-        const {
-            info,
-            sessions,
-            sessionModalOpen,
-            sessionLoading,
-            changePwdOpen,
-            changePwdSuccess,
-            editOpen,
-            editSaving,
-        } = this.state;
-        const avatarSrc = AvatarUtils.resolve(info.avatar);
-        const unitOrg = [info.unit, info.org].filter(Boolean).join(' / ') || '-';
+    const avatarSrc = AvatarUtils.resolve(info.avatar);
+    const unitOrg = [info.unit, info.org].filter(Boolean).join(' / ') || '-';
 
-        return <Page>
+    return <Page>
 
-            {sessions.length > 1 && <Alert
-                type="warning"
-                showIcon
-                style={{marginBottom: 16}}
-                title={`检测到你的账号当前在 ${sessions.length} 处登录`}
-                description="如非本人操作，请查看详情并下线其他设备，必要时修改密码。"
-                action={<Button size="small" onClick={this.openSessions}>查看详情</Button>}
-            />}
+        {sessions.length > 1 && <Alert
+            type="warning"
+            showIcon
+            style={{marginBottom: 16}}
+            title={`检测到你的账号当前在 ${sessions.length} 处登录`}
+            description="如非本人操作，请查看详情并下线其他设备，必要时修改密码。"
+            action={<Button size="small" onClick={openSessions}>查看详情</Button>}
+        />}
 
-            <Card title="个人信息"
-                  style={{marginBottom: 16}}
-                  extra={<Space>
-                      <Button type="primary" icon={<EditOutlined/>} onClick={this.openEdit}>编辑资料</Button>
-                      <Button onClick={() => this.setState({changePwdOpen: true})}>修改密码</Button>
-                  </Space>}>
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
-                    columnGap: 32,
-                    rowGap: 20,
-                    alignItems: 'start',
-                }}>
-                    <div style={{display: 'flex', alignItems: 'center', gap: 16, minWidth: 0}}>
-                        <Avatar size={72} src={avatarSrc || undefined} icon={<UserOutlined/>}/>
-                        <div style={{minWidth: 0}}>
-                            <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0}}>
-                                <span style={{
-                                    fontSize: 18,
-                                    fontWeight: 600,
-                                    lineHeight: 1.4,
-                                    wordBreak: 'break-word',
-                                }}>{info.name || '-'}</span>
-                                {(info.roles || []).map(role =>
-                                    <Tag key={role} style={{marginInlineEnd: 0}}>{role}</Tag>
-                                )}
-                            </div>
-                            <div style={{
-                                marginTop: 4,
-                                fontSize: 13,
-                                color: 'var(--oa-color-text-secondary, rgba(0, 0, 0, 0.65))',
-                                wordBreak: 'break-all',
-                            }}>
-                                账号：{info.account || '-'}
-                            </div>
+        <Card title="个人信息"
+              style={{marginBottom: 16}}
+              extra={<Space>
+                  <Button type="primary" icon={<EditOutlined/>} onClick={() => setEditOpen(true)}>编辑资料</Button>
+                  <Button onClick={() => setChangePwdOpen(true)}>修改密码</Button>
+              </Space>}>
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+                columnGap: 32,
+                rowGap: 20,
+                alignItems: 'start',
+            }}>
+                <div style={{display: 'flex', alignItems: 'center', gap: 16, minWidth: 0}}>
+                    <Avatar size={72} src={avatarSrc || undefined} icon={<UserOutlined/>}/>
+                    <div style={{minWidth: 0}}>
+                        <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0}}>
+                            <span style={{
+                                fontSize: 18,
+                                fontWeight: 600,
+                                lineHeight: 1.4,
+                                wordBreak: 'break-word',
+                            }}>{info.name || '-'}</span>
+                            {(info.roles || []).map(role =>
+                                <Tag key={role} style={{marginInlineEnd: 0}}>{role}</Tag>
+                            )}
+                        </div>
+                        <div style={{
+                            marginTop: 4,
+                            fontSize: 13,
+                            color: 'var(--oa-color-text-secondary, rgba(0, 0, 0, 0.65))',
+                            wordBreak: 'break-all',
+                        }}>
+                            账号：{info.account || '-'}
                         </div>
                     </div>
-
-                    {this.renderInfoItem('所属单位/部门', unitOrg, {alignSelf: 'center'})}
-                    {this.renderInfoItem('手机', info.phone)}
-                    {this.renderInfoItem('邮箱', info.email, null, {wordBreak: 'break-all'})}
-                    {this.renderInfoItem('上次登录', info.lastLoginTime)}
-                    {this.renderInfoItem('注册时间', info.createTime)}
                 </div>
-            </Card>
 
-            <Card>
-                <PermView/>
-            </Card>
+                {renderInfoItem('所属单位/部门', unitOrg, {alignSelf: 'center'})}
+                {renderInfoItem('手机', info.phone)}
+                {renderInfoItem('邮箱', info.email, null, {wordBreak: 'break-all'})}
+                {renderInfoItem('上次登录', info.lastLoginTime)}
+                {renderInfoItem('注册时间', info.createTime)}
+            </div>
+        </Card>
 
-            <Modal open={sessionModalOpen} title="登录设备" width={900}
-                   footer={<Button onClick={this.closeSessions}>关闭</Button>}
-                   onCancel={this.closeSessions}>
-                <div style={{
-                    marginBottom: 12,
-                    fontSize: 13,
-                    color: 'var(--oa-color-text-secondary, rgba(0, 0, 0, 0.65))',
-                }}>
-                    当前账号共 {sessions.length} 处登录，可下线非当前设备。
-                </div>
-                <Table rowKey="id"
-                       size="middle"
-                       loading={sessionLoading}
-                       columns={this.sessionColumns}
-                       dataSource={sessions}
-                       pagination={false}
-                       locale={{emptyText: '暂无登录设备'}}/>
-            </Modal>
+        <Card>
+            <PermView/>
+        </Card>
 
-            {/* destroyOnHidden：每次打开重建表单，配合 initialValues 回填当前资料（头像/手机/邮箱） */}
-            <Modal open={editOpen} title="编辑资料" okText="保存" cancelText="取消"
-                   width={560}
-                   destroyOnHidden
-                   confirmLoading={editSaving}
-                   onCancel={() => this.setState({editOpen: false})}
-                   onOk={() => this.editFormRef.current?.submit()}>
-                <Form ref={this.editFormRef} onFinish={this.onEditFinish} layout="vertical"
-                      initialValues={{phone: info.phone, email: info.email, avatar: info.avatar}}
-                      style={{paddingTop: 4}}>
-                    <Form.Item label="头像" name="avatar"
-                               rules={[{required: true, message: '请选择或上传头像'}]}>
-                        <AvatarPicker/>
-                    </Form.Item>
-                    <Row gutter={16}>
-                        <Col span={12}>
-                            <Form.Item name="phone"
-                                       label="手机号码"
-                                       rules={[
-                                           {pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号'},
-                                           {max: 11, message: '手机号长度不能超过11位'},
-                                       ]}
-                            >
-                                <Input placeholder="请输入手机号" maxLength={11} allowClear/>
-                            </Form.Item>
-                        </Col>
-                        <Col span={12}>
-                            <Form.Item name="email"
-                                       label="用户邮箱"
-                                       rules={[
-                                           {type: 'email', message: '请输入正确的邮箱地址'},
-                                           {max: 30, message: '邮箱长度不能超过30位'},
-                                       ]}
-                            >
-                                <Input placeholder="请输入邮箱" maxLength={30} allowClear/>
-                            </Form.Item>
-                        </Col>
-                    </Row>
-                </Form>
-            </Modal>
+        <Modal open={sessionModalOpen} title="登录设备" width={900}
+               footer={<Button onClick={() => setSessionModalOpen(false)}>关闭</Button>}
+               onCancel={() => setSessionModalOpen(false)}>
+            <div style={{
+                marginBottom: 12,
+                fontSize: 13,
+                color: 'var(--oa-color-text-secondary, rgba(0, 0, 0, 0.65))',
+            }}>
+                当前账号共 {sessions.length} 处登录，可下线非当前设备。
+            </div>
+            <Table rowKey="id"
+                   size="middle"
+                   loading={sessionLoading}
+                   columns={sessionColumns}
+                   dataSource={sessions}
+                   pagination={false}
+                   locale={{emptyText: '暂无登录设备'}}/>
+        </Modal>
 
-            <Modal open={changePwdOpen} title="修改密码" okText="确定" cancelText="取消"
-                   width={480}
-                   onCancel={() => this.setState({changePwdOpen: false})}
-                   onOk={() => this.formRef.current?.submit()}>
-                <Form ref={this.formRef} onFinish={this.onPwdFinish} layout="vertical"
-                      style={{paddingTop: 4}}>
-                    <Form.Item name='oldPassword'
-                               label='原密码'
-                               rules={[{required: true, message: '请输入原密码'}]}
-                    >
-                        <Input.Password></Input.Password>
-                    </Form.Item>
-                    <Form.Item name='newPassword'
-                               label='新密码'
-                               extra={'请输入字母、数字、特殊字符'}
-                               rules={[
-                                   {required: true, message: '请输入新密码'},
-                                   {pattern: /^[\x20-\x7E]{1,64}$/, message: '密码仅支持英文、数字与常见符号，长度不超过64位'},
-                                   {
-                                       validator: this.pwdValidator
-                                   }
-                               ]}
-                    >
-                        <Input.Password maxLength={64}></Input.Password>
-                    </Form.Item>
-                </Form>
-            </Modal>
+        {/* destroyOnHidden：每次打开重建表单，配合 initialValues 回填当前资料（头像/手机/邮箱） */}
+        <Modal open={editOpen} title="编辑资料" okText="保存" cancelText="取消"
+               width={560}
+               destroyOnHidden
+               confirmLoading={editSaving}
+               onCancel={() => setEditOpen(false)}
+               onOk={() => editFormRef.current?.submit()}>
+            <Form ref={editFormRef} onFinish={onEditFinish} layout="vertical"
+                  initialValues={{phone: info.phone, email: info.email, avatar: info.avatar}}
+                  style={{paddingTop: 4}}>
+                <Form.Item label="头像" name="avatar"
+                           rules={[{required: true, message: '请选择或上传头像'}]}>
+                    <AvatarPicker/>
+                </Form.Item>
+                <Row gutter={16}>
+                    <Col span={12}>
+                        <Form.Item name="phone"
+                                   label="手机号码"
+                                   rules={[
+                                       {pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号'},
+                                       {max: 11, message: '手机号长度不能超过11位'},
+                                   ]}
+                        >
+                            <Input placeholder="请输入手机号" maxLength={11} allowClear/>
+                        </Form.Item>
+                    </Col>
+                    <Col span={12}>
+                        <Form.Item name="email"
+                                   label="用户邮箱"
+                                   rules={[
+                                       {type: 'email', message: '请输入正确的邮箱地址'},
+                                       {max: 30, message: '邮箱长度不能超过30位'},
+                                   ]}
+                        >
+                            <Input placeholder="请输入邮箱" maxLength={30} allowClear/>
+                        </Form.Item>
+                    </Col>
+                </Row>
+            </Form>
+        </Modal>
 
-            <Modal open={changePwdSuccess} title="提示" okText="确定"
-                   onCancel={() => this.setState({changePwdSuccess: false})}
-                   onOk={() => {
-                       this.setState({changePwdSuccess: false});
-                       history.push(LOGIN_PATH);
-                   }}>
-                修改密码成功
-            </Modal>
+        <Modal open={changePwdOpen} title="修改密码" okText="确定" cancelText="取消"
+               width={480}
+               onCancel={() => setChangePwdOpen(false)}
+               onOk={() => formRef.current?.submit()}>
+            <Form ref={formRef} onFinish={onPwdFinish} layout="vertical"
+                  style={{paddingTop: 4}}>
+                <Form.Item name='oldPassword'
+                           label='原密码'
+                           rules={[{required: true, message: '请输入原密码'}]}
+                >
+                    <Input.Password></Input.Password>
+                </Form.Item>
+                <Form.Item name='newPassword'
+                           label='新密码'
+                           extra={'请输入字母、数字、特殊字符'}
+                           rules={[
+                               {required: true, message: '请输入新密码'},
+                               {pattern: /^[\x20-\x7E]{1,64}$/, message: '密码仅支持英文、数字与常见符号，长度不超过64位'},
+                               {
+                                   validator: pwdValidator
+                               }
+                           ]}
+                >
+                    <Input.Password maxLength={64}></Input.Password>
+                </Form.Item>
+            </Form>
+        </Modal>
 
-        </Page>
-    }
+        <Modal open={changePwdSuccess} title="提示" okText="确定"
+               onCancel={() => setChangePwdSuccess(false)}
+               onOk={() => {
+                   setChangePwdSuccess(false);
+                   history.push(LOGIN_PATH);
+               }}>
+            修改密码成功
+        </Modal>
+
+    </Page>
 }

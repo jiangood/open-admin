@@ -1,10 +1,10 @@
 import React from 'react';
-import {Button, Checkbox, Form, Input} from 'antd';
+import {App, Button, Checkbox, Form, Input} from 'antd';
 import LockOutlined from '@ant-design/icons/LockOutlined';
 import SafetyCertificateOutlined from '@ant-design/icons/SafetyCertificateOutlined';
 import UserOutlined from '@ant-design/icons/UserOutlined';
 import WarningOutlined from '@ant-design/icons/WarningOutlined';
-import {EventBus, HttpClient, GlobalData, getMessageApi, history} from "../framework";
+import {EventBus, HttpClient, GlobalData, history} from "../framework";
 
 import "./login.less"
 
@@ -22,7 +22,7 @@ function getRedirect(query) {
     return redirect;
 }
 
-function postLogin(values, query) {
+function postLogin(values, query, message) {
     const {rememberMe, ...credentials} = values
     return HttpClient.post('/auth/login', credentials, {rememberMe: !!rememberMe}, {autoShowErrorMessage: false}).then(rs => {
         EventBus.emit('loginSuccess')
@@ -30,7 +30,7 @@ function postLogin(values, query) {
         return rs
     }).catch(e => {
         console.error('[Login] 登录失败:', e);
-        getMessageApi().error(HttpClient.errToMsg(e))
+        message.error(HttpClient.errToMsg(e))
     })
 }
 
@@ -41,88 +41,62 @@ function encodePassword(pwd) {
     return btoa(String.fromCodePoint(...chars));
 }
 
-export default class LoginPage extends React.Component {
+export default function LoginPage({location, formRender}) {
+    const {message} = App.useApp();
+    const [logging, setLogging] = React.useState(false);
+    const [siteInfo, setSiteInfo] = React.useState({});
+    const [logoError, setLogoError] = React.useState(false);
 
-    state = {
-        logging: false,
-        siteInfo: {},
-        /* logo.png 缺失或加载失败时，回退到矢量标记，避免首屏出现破损图 */
-        logoError: false,
-    }
-
-    componentDidMount() {
-        const siteInfo = GlobalData.getSiteInfo()
-        if (siteInfo?.title && siteInfo?.version) {
-            this.setState({siteInfo})
+    React.useEffect(() => {
+        const cached = GlobalData.getSiteInfo()
+        if (cached?.title && cached?.version) {
+            setSiteInfo(cached)
             return
         }
         // localStorage 中无站点信息，从服务端重新加载
         HttpClient.get('/public/site-info', null, {autoShowErrorMessage: false}).then(rs => {
             GlobalData.setSiteInfo(rs.data)
-            this.setState({siteInfo: rs.data})
+            setSiteInfo(rs.data)
         }).catch(() => {
             console.error('[Login] 加载站点信息失败');
-            getMessageApi().error('加载站点信息失败，请刷新页面重试')
+            message.error('加载站点信息失败，请刷新页面重试')
         })
-    }
+    }, [message]);
 
-    submit = values => {
-        this.setState({logging: true})
+    const submit = values => {
+        setLogging(true)
         try {
             values.password = encodePassword(values.password)
         } catch (e) {
             console.error('[Login] 密码编码失败:', e);
-            this.setState({logging: false})
-            getMessageApi().error('密码含不支持字符，请联系管理员重置')
+            setLogging(false)
+            message.error('密码含不支持字符，请联系管理员重置')
             return
         }
-        postLogin(values, this.props.location?.query).finally(() => {
-            this.setState({logging: false})
+        postLogin(values, location?.query, message).finally(() => {
+            setLogging(false)
         })
     }
 
-    render() {
-        const pageStyle = {
-            backgroundImage: `url("./login_bg.jpg")`
-        }
+    const renderBrand = () => (
+        <div className="login-brand">
+            <span className="login-brand-logo">
+                {logoError
+                    ? <SafetyCertificateOutlined/>
+                    : <img src="./logo.png" alt="" onError={() => setLogoError(true)}/>}
+            </span>
+            {siteInfo.title && <h1>{siteInfo.title}</h1>}
+        </div>
+    );
 
-        return (
-            <>
-                <section className='login-page' style={pageStyle}>
-                    <div className="login-content">
-                        {this.renderBrand()}
-                        {this.getForm()}
-                        {this.renderFormBottom()}
-                    </div>
-                    {this.renderFooter()}
-                </section>
-            </>
-        );
-    }
-
-    renderBrand() {
-        const {siteInfo = {}, logoError} = this.state
-        return (
-            <div className="login-brand">
-                <span className="login-brand-logo">
-                    {logoError
-                        ? <SafetyCertificateOutlined/>
-                        : <img src="./logo.png" alt="" onError={() => this.setState({logoError: true})}/>}
-                </span>
-                {siteInfo.title && <h1>{siteInfo.title}</h1>}
-            </div>
-        )
-    }
-
-    getForm = () => {
-        const {siteInfo = {}} = this.state
+    const getForm = () => {
         const rememberMeDays = Number(siteInfo.rememberMeDays)
         const form = (
             <Form
                 name="normal_login"
                 className="login-form"
                 initialValues={{rememberMe: false}}
-                onFinish={this.submit}
+                onFinish={submit}
                 requiredMark={false}
                 colon={false}
             >
@@ -144,7 +118,7 @@ export default class LoginPage extends React.Component {
                 </Form.Item>
 
                 <Form.Item className="login-submit">
-                    <Button loading={this.state.logging} type="primary" htmlType="submit"
+                    <Button loading={logging} type="primary" htmlType="submit"
                             block size='large'>
                         登录
                     </Button>
@@ -152,14 +126,13 @@ export default class LoginPage extends React.Component {
             </Form>
         );
 
-        if (this.props.formRender) {
-            return this.props.formRender(form);
+        if (formRender) {
+            return formRender(form);
         }
         return form;
     };
 
-    renderFormBottom() {
-        const siteInfo = this.state.siteInfo || {};
+    const renderFormBottom = () => {
         if (siteInfo.loginBoxBottomTip) {
             return (
                 <div className="login-bottom-tip">
@@ -167,10 +140,9 @@ export default class LoginPage extends React.Component {
                 </div>
             )
         }
-    }
+    };
 
-    renderFooter() {
-        const {siteInfo = {}} = this.state;
+    const renderFooter = () => {
         const footerText = String(siteInfo.loginFooter || '').trim();
         const rawVersion = String(siteInfo.version || '').trim();
         const version = rawVersion
@@ -186,5 +158,22 @@ export default class LoginPage extends React.Component {
                 {version && <span className="login-footer-version">{version}</span>}
             </footer>
         );
-    }
+    };
+
+    const pageStyle = {
+        backgroundImage: `url("./login_bg.jpg")`
+    };
+
+    return (
+        <>
+            <section className='login-page' style={pageStyle}>
+                <div className="login-content">
+                    {renderBrand()}
+                    {getForm()}
+                    {renderFormBottom()}
+                </div>
+                {renderFooter()}
+            </section>
+        </>
+    );
 }

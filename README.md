@@ -122,7 +122,7 @@ createRoot(document.getElementById('root')).render(
 - 页面文件放在 `src/pages/` 下，扩展名 `.jsx` 或 `.tsx`，文件名首字母小写（大写开头视为普通组件不注册路由）
 - `src/pages/product/index.jsx` → 路由 `/product`；`$code.jsx` → 动态段 `/:code`
 - 业务页面与框架页面路由冲突时业务页面优先（可覆盖框架页面）
-- 页面组件可实现 `onShow()` 方法，在首次加载或 Tab 切换激活时自动调用（详见[页面生命周期](docs/open-admin/api.md#页面生命周期)）
+- 页面组件可通过 `useDidShow(callback)` / `useDidHide(callback)`（class 组件实现 `onShow()` 方法）在首次加载或 Tab 切换激活时自动调用（详见[页面生命周期](docs/open-admin/api.md#页面生命周期)）
 - 页面文件可选导出 `pageMeta`（`title` / `requiresAuth` / `layout`），用于覆盖页面标题与页面类型（详见 [pageMeta](docs/open-admin/api.md#页面元信息-pagemeta)）
 
 **目录约定**（无需配置，自动识别）：`src/pages/` 下的页面默认需登录且使用后台布局。框架内置登录页为 `/login`（`pages/login.jsx`，公开页面例外）。免登录页面需显式声明 `pageMeta: { requiresAuth: false, layout: 'blank' }`，需登录但不使用后台布局的页面需声明 `pageMeta: { requiresAuth: true, layout: 'blank' }`，详见 [development.md](docs/open-admin/development.md#页面目录约定)。

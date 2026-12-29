@@ -1,95 +1,78 @@
-import {Form, Modal} from 'antd';
+import {App, Form, Modal} from 'antd';
 import React from 'react';
-import {FieldDictSelect, FieldRemoteSelect, FieldSysOrgTree, getMessageApi, HttpClient} from "../../../framework";
+import {FieldDictSelect, FieldRemoteSelect, FieldSysOrgTree, HttpClient} from "../../../framework";
 
 
-export default class UserPerm extends React.Component {
+const UserPerm = React.forwardRef(function UserPerm({onOk}, ref) {
+    const {message} = App.useApp();
+    const [visible, setVisible] = React.useState(false);
+    const [confirmLoading, setConfirmLoading] = React.useState(false);
+    const [formValues, setFormValues] = React.useState({dataPermType: null});
+    const formRef = React.useRef(null);
 
+    React.useImperativeHandle(ref, () => ({
+        show(item) {
+            setVisible(true)
+            HttpClient.get('sys-user/get-perm-info', {id: item.id}).then(rs => {
+                setFormValues(rs.data)
+                formRef.current.setFieldsValue(rs.data)
+            })
+        }
+    }), []);
 
-    state = {
-        visible: false,
+    const handleSave = (values) => {
+        values.grantOrgIdList = undefined;
 
-        confirmLoading: false,
-
-        formValues: {
-            dataPermType: null
-        },
-    }
-    formRef = React.createRef()
-
-    show(item) {
-        this.setState({visible: true})
-
-        HttpClient.get('sys-user/get-perm-info', {id: item.id}).then(rs => {
-            this.setState({formValues: rs.data})
-            this.formRef.current.setFieldsValue(rs.data)
-        })
-    }
-
-    handleSave = (values) => {
-        values.grantOrgIdList = this.state.checked
-
-        this.setState({
-            confirmLoading: true
-        })
-
+        setConfirmLoading(true)
 
         HttpClient.post('sys-user/grant-perm', values, null, {autoShowErrorMessage: false}).then((rs) => {
-            getMessageApi().success(rs?.message || '保存成功')
-            this.setState({
-                visible: false,
-                confirmLoading: false
-            })
-            this.props.onOk()
+            message.success(rs?.message || '保存成功')
+            setVisible(false)
+            setConfirmLoading(false)
+            onOk?.()
         }).catch(e => {
-            getMessageApi().error(HttpClient.errToMsg(e))
-            this.setState({
-                confirmLoading: false
-            })
+            message.error(HttpClient.errToMsg(e))
+            setConfirmLoading(false)
         })
     }
 
-    render() {
-        const {visible, confirmLoading} = this.state
+    return <Modal
+        title="授权"
+        destroyOnHidden
+        width={600}
+        open={visible}
+        confirmLoading={confirmLoading}
+        onCancel={() => setVisible(false)}
+        onOk={() => formRef.current.submit()}
+    >
 
-        return <Modal
-            title="授权"
-            destroyOnHidden
-            width={600}
-            open={visible}
-            confirmLoading={confirmLoading}
-            onCancel={() => this.setState({visible: false})}
-            onOk={() => this.formRef.current.submit()}
+        <Form ref={formRef}
+              onFinish={handleSave}
+              onValuesChange={(change, values) => {
+                  setFormValues(values)
+              }}
+              labelCol={{flex: '100px'}}
         >
+            <Form.Item name='id' noStyle></Form.Item>
+            <Form.Item label='角色' name='roleIds' rules={[{required: true}]}>
+                <FieldRemoteSelect url='sys-role/options' multiple />
+            </Form.Item>
+            <Form.Item label='数据权限' name='dataPermType' rules={[{required: true}]}>
+                <FieldDictSelect typeCode='dataPermType'/>
+            </Form.Item>
 
-            <Form ref={this.formRef}
-                  onFinish={this.handleSave}
-                  onValuesChange={(change, values) => {
-                      this.setState({formValues: values})
-                  }}
-                  labelCol={{flex: '100px'}}
-            >
-                <Form.Item name='id' noStyle></Form.Item>
-                <Form.Item label='角色' name='roleIds' rules={[{required: true}]}>
-                    <FieldRemoteSelect url='sys-role/options' multiple />
+
+            {formValues.dataPermType === 'CUSTOM' &&
+                <Form.Item label='组织机构' name='orgIds'>
+                    <FieldSysOrgTree/>
                 </Form.Item>
-                <Form.Item label='数据权限' name='dataPermType' rules={[{required: true}]}>
-                    <FieldDictSelect typeCode='dataPermType'/>
-                </Form.Item>
+            }
 
 
-                {this.state.formValues.dataPermType === 'CUSTOM' &&
-                    <Form.Item label='组织机构' name='orgIds'>
-                        <FieldSysOrgTree/>
-                    </Form.Item>
-                }
+        </Form>
 
 
-            </Form>
+    </Modal>
+});
 
-
-        </Modal>
-    }
-
-
-}
+export default UserPerm;

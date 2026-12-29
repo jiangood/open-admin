@@ -1,53 +1,52 @@
 import PlusOutlined from '@ant-design/icons/PlusOutlined';
 import SearchOutlined from '@ant-design/icons/SearchOutlined';
-import {Form, Input, InputNumber} from 'antd'
+import {App, Form, Input, InputNumber} from 'antd'
 import React from 'react'
-import {FieldBoolean, FormModal, getMessageApi, HttpClient, Page, PageUtils, PermActions, ProTable, UserPicker} from "../../../framework";
+import {FieldBoolean, FormModal, HttpClient, Page, PageUtils, PermActions, ProTable, UserPicker} from "../../../framework";
 
 
-export default class RolePage extends React.Component {
+export default function RolePage() {
+    const {message} = App.useApp();
+    const [pickerOpen, setPickerOpen] = React.useState(false);
+    const [usersModalLoading, setUsersModalLoading] = React.useState(false);
+    const [selectedRecord, setSelectedRecord] = React.useState(null);
+    const [targetKeys, setTargetKeys] = React.useState([]);
 
-    state = {
-        pickerOpen: false,
-        usersModalLoading: false,
-        selectedRecord: null,
+    const modalRef = React.useRef(null);
+    const tableRef = React.useRef(null);
 
-        targetKeys: [],
+    const handleAdd = () => {
+        modalRef.current.open({})
     }
 
-    modalRef = React.createRef()
-    tableRef = React.createRef()
-
-    handleAdd = () => {
-        this.modalRef.current.open({})
+    const handleEdit = record => {
+        modalRef.current.open(record)
     }
 
-    handleEdit = record => {
-        this.modalRef.current.open(record)
-    }
-
-    handleEditUser = record => {
+    const handleEditUser = record => {
         HttpClient.get('sys-role/user-list', {id: record.id}).then(rs => {
-            this.setState({pickerOpen: true, selectedRecord: record, targetKeys: rs.data?.selectedKeys || []})
+            setPickerOpen(true)
+            setSelectedRecord(record)
+            setTargetKeys(rs.data?.selectedKeys || [])
         })
     }
 
-    onFinish = async values => {
+    const onFinish = async values => {
         const isNew = !values.id;
         const url = isNew ? 'sys-role/create' : 'sys-role/update';
         const rs = await HttpClient.post(url, values)
-        getMessageApi().success(rs?.message || (isNew ? '新增成功' : '更新成功'))
-        this.tableRef.current.reload()
+        message.success(rs?.message || (isNew ? '新增成功' : '更新成功'))
+        tableRef.current.reload()
     }
 
-    handleDelete = record => {
+    const handleDelete = record => {
         HttpClient.post('sys-role/delete', {id: record.id}, null).then(rs => {
-            getMessageApi().success(rs?.message || '删除成功')
-            this.tableRef.current.reload()
+            message.success(rs?.message || '删除成功')
+            tableRef.current.reload()
         })
     }
 
-    columns = [
+    const columns = [
 
         {
             title: '名称',
@@ -99,88 +98,84 @@ export default class RolePage extends React.Component {
                 return <PermActions
                     size="small"
                     actions={[
-                        {label: '用户', perm: 'sys-role:grant-permission', onClick: () => this.handleEditUser(record)},
+                        {label: '用户', perm: 'sys-role:grant-permission', onClick: () => handleEditUser(record)},
                         {label: '权限', perm: 'sys-role:grant-permission', onClick: () => PageUtils.open('/system/role/role-perm?id=' + record.id)},
-                        {label: '编辑', perm: 'sys-role:update', onClick: () => this.handleEdit(record)},
-                        {label: '删除', perm: 'sys-role:delete', confirm: '是否确定删除系统角色', onClick: () => this.handleDelete(record)},
+                        {label: '编辑', perm: 'sys-role:update', onClick: () => handleEdit(record)},
+                        {label: '删除', perm: 'sys-role:delete', confirm: '是否确定删除系统角色', onClick: () => handleDelete(record)},
                     ]}
                 />;
             },
         },
     ]
 
-    handleSaveUsers = userIdList => {
-        this.setState({usersModalLoading: true})
+    const handleSaveUsers = userIdList => {
+        setUsersModalLoading(true)
         const params = {
-            id: this.state.selectedRecord.id,
+            id: selectedRecord.id,
             userIdList
         }
         HttpClient.post('sys-role/grant-users', params, null, {autoShowErrorMessage: false}).then((rs) => {
-            getMessageApi().success(rs?.message || '保存成功')
-            this.setState({pickerOpen: false, usersModalLoading: false})
+            message.success(rs?.message || '保存成功')
+            setPickerOpen(false)
+            setUsersModalLoading(false)
         }).catch(() => {
-            this.setState({usersModalLoading: false})
+            setUsersModalLoading(false)
         })
     }
 
-    render() {
-        return <Page
-        >
-            <ProTable
-                actionRef={this.tableRef}
-                toolBarRightRender={() => (
-                    <PermActions actions={[
-                        {label: '新增', type: 'primary', icon: <PlusOutlined/>, perm: 'sys-role:create', onClick: this.handleAdd},
-                    ]}/>
-                )}
-                request={(params) => HttpClient.get('sys-role/page', params)}
-                columns={this.columns}
-                searchInline
-                searchFormRender={() => (
-                    <Form.Item name='keyword' noStyle>
-                        <Input prefix={<SearchOutlined/>} placeholder='角色名称/编码' allowClear/>
-                    </Form.Item>
-                )}
-            />
-
-            <FormModal ref={this.modalRef} title='系统角色' onFinish={this.onFinish}>
-
-                <Form.Item label='名称' name='name' rules={[{required: true}]}>
-                    <Input/>
+    return <Page
+    >
+        <ProTable
+            actionRef={tableRef}
+            toolBarRightRender={() => (
+                <PermActions actions={[
+                    {label: '新增', type: 'primary', icon: <PlusOutlined/>, perm: 'sys-role:create', onClick: handleAdd},
+                ]}/>
+            )}
+            request={(params) => HttpClient.get('sys-role/page', params)}
+            columns={columns}
+            searchInline
+            searchFormRender={() => (
+                <Form.Item name='keyword' noStyle>
+                    <Input prefix={<SearchOutlined/>} placeholder='角色名称/编码' allowClear/>
                 </Form.Item>
+            )}
+        />
 
-                <Form.Item label='编码' name='code' rules={[{required: true}]}>
-                    <Input/>
-                </Form.Item>
+        <FormModal ref={modalRef} title='系统角色' onFinish={onFinish}>
 
-                <Form.Item label='排序' name='seq'>
-                    <InputNumber/>
-                </Form.Item>
+            <Form.Item label='名称' name='name' rules={[{required: true}]}>
+                <Input/>
+            </Form.Item>
 
-                <Form.Item label='备注' name='remark'>
-                    <Input/>
-                </Form.Item>
+            <Form.Item label='编码' name='code' rules={[{required: true}]}>
+                <Input/>
+            </Form.Item>
 
-                <Form.Item label='启用' name='enabled' rules={[{required: true}]}>
-                    <FieldBoolean/>
-                </Form.Item>
+            <Form.Item label='排序' name='seq'>
+                <InputNumber/>
+            </Form.Item>
 
-            </FormModal>
+            <Form.Item label='备注' name='remark'>
+                <Input/>
+            </Form.Item>
 
+            <Form.Item label='启用' name='enabled' rules={[{required: true}]}>
+                <FieldBoolean/>
+            </Form.Item>
 
-            <UserPicker
-                open={this.state.pickerOpen}
-                title={'为「' + (this.state.selectedRecord?.name || '') + '」角色分配用户'}
-                value={this.state.targetKeys}
-                confirmLoading={this.state.usersModalLoading}
-                requestUrl='sys-role/user-page'
-                usersUrl='sys-role/user-by-ids'
-                onOk={this.handleSaveUsers}
-                onCancel={() => this.setState({pickerOpen: false})}
-            />
-        </Page>
+        </FormModal>
 
 
-    }
+        <UserPicker
+            open={pickerOpen}
+            title={'为「' + (selectedRecord?.name || '') + '」角色分配用户'}
+            value={targetKeys}
+            confirmLoading={usersModalLoading}
+            requestUrl='sys-role/user-page'
+            usersUrl='sys-role/user-by-ids'
+            onOk={handleSaveUsers}
+            onCancel={() => setPickerOpen(false)}
+        />
+    </Page>
 }
-
