@@ -15,7 +15,7 @@ interface PageInstance {
     onShow?: () => void;
 }
 
-export function PageFrame({url, show}: PageFrameProps) {
+export function PageFrame({url, show = true}: PageFrameProps) {
     const qIndex = url.indexOf('?');
     const pathname = qIndex === -1 ? url : url.substring(0, qIndex);
     const search = qIndex === -1 ? '' : url.substring(qIndex);

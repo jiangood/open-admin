@@ -490,7 +490,7 @@ import { PermActions } from '@jiangood/open-admin';
 
 ### 页面生命周期
 
-多 Tab 布局中，所有页面保持 mounted（仅 `display` 切换）。框架提供 `useDidShow(callback)` / `useDidHide(callback)` Hook（class 组件仍支持 `onShow()` 方法）：`useDidShow` 在页面首次加载或从其他 Tab 切回时调用，`useDidHide` 在切离当前 Tab 时调用。
+多 Tab 布局中，所有页面保持 mounted（仅 `display` 切换）。框架提供 `useDidShow(callback)` / `useDidHide(callback)` Hook（class 组件仍支持 `onShow()` 方法）：`useDidShow` 在页面首次加载或从其他 Tab 切回时调用，`useDidHide` 在切离当前 Tab 时调用（关闭 Tab 导致组件卸载时不会触发，清理逻辑请放在 `useEffect` 的 cleanup 中）。
 
 ```jsx
 import {useRef} from 'react';

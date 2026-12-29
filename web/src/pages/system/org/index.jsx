@@ -29,6 +29,7 @@ export default function OrgPage() {
     const {message} = App.useApp();
     const [selectedOrg, setSelectedOrg] = React.useState(null);
     const [params, setParams] = React.useState(INITIAL_PARAMS);
+    const paramsRef = React.useRef(INITIAL_PARAMS);
     const [treeData, setTreeData] = React.useState([]);
     const [treeLoading, setTreeLoading] = React.useState(false);
     const [detailLoading, setDetailLoading] = React.useState(false);
@@ -84,14 +85,17 @@ export default function OrgPage() {
     }, [loadTree]);
 
     const updateParams = (patch) => {
-        const nextParams = {...params, ...patch};
+        clearTimeout(searchTimer.current);
+        const nextParams = {...paramsRef.current, ...patch};
+        paramsRef.current = nextParams;
         setParams(nextParams);
         loadTree(nextParams);
     };
 
     const handleSearchChange = e => {
         const searchText = e.target.value;
-        const nextParams = {...params, searchText};
+        const nextParams = {...paramsRef.current, searchText};
+        paramsRef.current = nextParams;
         setParams(nextParams);
         clearTimeout(searchTimer.current);
         searchTimer.current = setTimeout(() => loadTree(nextParams), 250);
@@ -99,7 +103,7 @@ export default function OrgPage() {
 
     const handleSearch = () => {
         clearTimeout(searchTimer.current);
-        loadTree(params);
+        loadTree(paramsRef.current);
     };
 
     const handleDelete = () => {
@@ -110,7 +114,7 @@ export default function OrgPage() {
             updateSelectedOrg(null)
             setDeleteModalOpen(false)
             setDeleteLoading(false)
-            loadTree(params)
+            loadTree(paramsRef.current)
         }).catch(() => {
             setDeleteLoading(false)
         })
@@ -139,7 +143,7 @@ export default function OrgPage() {
         const url = isNew ? 'sys-org/create' : 'sys-org/update'
         const rs = await HttpClient.post(url, values)
         message.success(rs?.message || (isNew ? '新增成功' : '更新成功'))
-        loadTree(params)
+        loadTree(paramsRef.current)
         if (!isNew && selectedOrgRef.current?.id === values.id) {
             selectOrg(values.id)
         }
@@ -158,7 +162,7 @@ export default function OrgPage() {
         const dropPosition = e.dropPosition - Number(dropPos[dropPos.length - 1]);
         HttpClient.post('sys-org/sort', {dropPosition, dropToGap, dropKey, dragKey}, null).then((rs) => {
             message.success(rs?.message || '排序已保存')
-            loadTree(params)
+            loadTree(paramsRef.current)
         })
     };
 
@@ -179,7 +183,7 @@ export default function OrgPage() {
                                       onSearch={handleSearch}
                                       style={{flex: 1}}/>
                         <Button type='text' icon={<SyncOutlined/>} loading={treeLoading}
-                                title="刷新" onClick={() => loadTree(params)}/>
+                                title="刷新" onClick={() => loadTree(paramsRef.current)}/>
                         <Popover
                             trigger='click'
                             placement='bottomRight'

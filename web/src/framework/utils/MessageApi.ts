@@ -3,20 +3,37 @@ import type {MessageInstance, MessageType} from 'antd/es/message/interface';
 let messageInstance: MessageInstance | null = null;
 const pendingCalls: Array<(instance: MessageInstance) => void> = [];
 
-function createPendingMessage(): MessageType {
-    const close = () => {};
-    const promise = Promise.resolve(false);
-    return Object.assign(close, {then: promise.then.bind(promise)}) as unknown as MessageType;
-}
-
 function enqueueMessage(run: (instance: MessageInstance) => MessageType): MessageType {
     if (messageInstance) {
         return run(messageInstance);
     }
-    pendingCalls.push(instance => {
-        run(instance);
+    let real: MessageType | null = null;
+    let closed = false;
+    let resolveClosed: (value: boolean) => void = () => {};
+    const closedPromise = new Promise<boolean>(resolve => {
+        resolveClosed = resolve;
     });
-    return createPendingMessage();
+    const syncClosed = (result: MessageType) => {
+        result.then(value => resolveClosed(value));
+    };
+    const close = () => {
+        if (closed) return;
+        closed = true;
+        if (real) {
+            real();
+        }
+    };
+    pendingCalls.push(instance => {
+        const result = run(instance);
+        real = result;
+        if (closed) {
+            result();
+        }
+        syncClosed(result);
+    });
+    return Object.assign(close, {
+        then: closedPromise.then.bind(closedPromise),
+    }) as unknown as MessageType;
 }
 
 const messageApi: MessageInstance = {
